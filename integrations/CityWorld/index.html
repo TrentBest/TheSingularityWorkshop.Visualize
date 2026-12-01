@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Singularity City — WebGPU World</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#080e14;color:#e7eef5}*{box-sizing:border-box}body{margin:0;padding:1rem;max-width:1600px;margin-inline:auto}header{display:flex;justify-content:space-between;align-items:end;gap:1rem;flex-wrap:wrap}h1{margin:.2rem 0;font-size:1.55rem}.muted{color:#a8b8c8}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1rem;margin-top:1rem}canvas{width:100%;height:min(72vh,820px);min-height:460px;display:block;background:#07101b;border:1px solid #344b5e;border-radius:10px}aside,.panel{background:#121e2a;border:1px solid #304658;border-radius:10px;padding:1rem}button{display:block;width:100%;text-align:left;margin:.35rem 0;padding:.65rem;border:1px solid #405b70;border-radius:6px;background:#172838;color:inherit;cursor:pointer}button:hover{background:#244056}dl{display:grid;grid-template-columns:1fr auto;gap:.35rem;margin:.7rem 0;font-variant-numeric:tabular-nums}dt{color:#a8b8c8}dd{margin:0;text-align:right}.status{font-size:.86rem;color:#a8d6d5;white-space:pre-wrap;overflow-wrap:anywhere}.warning{border-left:3px solid #c69b58;padding-left:.7rem;font-size:.82rem;color:#d9c59e}@media(max-width:900px){main{grid-template-columns:1fr}canvas{height:62vh;min-height:360px}}
+</style></head><body>
+<header><div><h1>Singularity City · Civic Quarter</h1><p class="muted">A WebGPU manifestation of City-owned spatial identities, with Renderer-selected representation detail.</p></div><p id="status" class="status">Loading City and Renderer data…</p></header>
+<main><section><canvas id="city-world" aria-label="Interactive three-dimensional Civic Quarter city scene"></canvas><p class="muted">Click the scene to capture the mouse. WASD moves, Shift accelerates, mouse looks, Escape releases. Detail changes as the observer moves through Renderer horizons.</p></section>
+<aside><strong>Inspectable places</strong><div id="city-destinations"></div><section class="panel"><strong>Selected place</strong><p id="selected-name">Choose a building</p><p id="selected-id" class="muted">Stable City identity</p></section><section class="panel"><strong>Renderer / Visualize telemetry</strong><dl><dt>Adapter</dt><dd id="adapter">—</dd><dt>Buildings</dt><dd id="building-count">—</dd><dt>Interactive</dt><dd id="lod-interactive">—</dd><dt>Near</dt><dd id="lod-near">—</dd><dt>Distant</dt><dd id="lod-distant">—</dd><dt>Aggregate</dt><dd id="lod-aggregate">—</dd><dt>Semantic</dt><dd id="lod-semantic">—</dd><dt>Vertices</dt><dd id="vertices">—</dd></dl></section><p id="provenance" class="warning">World provenance pending.</p></aside></main>
+<script type="module">
+import {startCityWorld} from "./city-world.mjs";
+const status=document.querySelector("#status");
+try{
+ const world=await startCityWorld({canvas:document.querySelector("#city-world"),onStatus:info=>{
+  document.querySelector("#adapter").textContent=info.adapter;
+  document.querySelector("#building-count").textContent=world?.model?.buildings?.length??"—";
+  for(const key of ["Interactive","Near","Distant","Aggregate","Semantic"])document.querySelector("#lod-"+key.toLowerCase()).textContent=info.lodCounts[key]??0;
+  document.querySelector("#vertices").textContent=info.vertexCount.toLocaleString();
+  document.querySelector("#provenance").textContent="Source: "+info.provenance+" · revision "+info.sourceRevision+" · geometry derived from City fixture";
+  status.textContent="WebGPU active · Renderer horizon policy connected";
+ },onSelection:b=>{
+  document.querySelector("#selected-name").textContent=b.name;
+  document.querySelector("#selected-id").textContent=b.id+" · parcel "+b.parcelId;
+ }});
+ status.textContent="WebGPU ready · "+world.adapter;
+}catch(error){status.textContent="WebGPU unavailable · "+error.message;console.error(error);}
+</script></body></html>
