@@ -13,7 +13,7 @@ const status=document.querySelector("#status");
 try{
  const world=await startCityWorld({canvas:document.querySelector("#city-world"),onStatus:info=>{
   document.querySelector("#adapter").textContent=info.adapter;
-  document.querySelector("#building-count").textContent=world?.model?.buildings?.length??"—";
+  document.querySelector("#building-count").textContent=info.buildingCount;
   for(const key of ["Interactive","Near","Distant","Aggregate","Semantic"])document.querySelector("#lod-"+key.toLowerCase()).textContent=info.lodCounts[key]??0;
   document.querySelector("#vertices").textContent=info.vertexCount.toLocaleString();
   document.querySelector("#provenance").textContent="Source: "+info.provenance+" · revision "+info.sourceRevision+" · geometry derived from City fixture";
