@@ -117,7 +117,7 @@ export function buildCityGeometry(model, policy, camera={x:0,z:0}) {
     addBox(out,x,0.78,z,0.18,1.5,0.18,[0.34,0.24,0.15]);
     addBox(out,x,1.85,z,1.0,1.12,1.0,[0.13,0.34,0.23]);
   }
-  return Object.freeze({vertices:new Float32Array(out),vertexCount:out.length/9,lodCounts,
+  return Object.freeze({vertices:new Float32Array(out),vertexCount:out.length/9,buildingCount:buildings.length,lodCounts,
     sourceRevision:model.provenance.revision,provenance:model.provenance.kind});
 }
 
