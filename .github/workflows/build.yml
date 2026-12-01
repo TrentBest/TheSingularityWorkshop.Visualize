@@ -168,6 +168,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Verify CityWorld WebGPU adapter contracts
+        run: |
+          node --check integrations/CityWorld/city-world.mjs
+          node --test tests/CityWorld/city-world.test.mjs
+
       - name: Checkout FSM_API development source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
