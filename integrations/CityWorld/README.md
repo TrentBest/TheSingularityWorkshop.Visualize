@@ -19,7 +19,7 @@ Host this directory from a local HTTP server in a City checkout where the distri
 
 1. Replace the synthetic district fixture with City-authoritative streamed spatial tiles while preserving source IDs and revisions.
 2. Import Physics terrain only through its declared coordinate-frame and vertical-datum contract; refuse implicit transforms.
-3. Move per-entity representation selection and cadence into the Renderer-produced frame schedule, not a browser-side approximation.
+3. Replace this adapter-side horizon/cadence interpretation with an explicit Renderer-produced per-entity frame schedule; keep Visualize as the consumer, not the policy authority.
 4. Use DataWarehouse for measured CPU-side spatial records only after a benchmark proves the access pattern; do not claim GPU zero-copy.
 5. Add ray picking, collision, streamed chunk residency, material/lighting assets, and GPU timestamp instrumentation with explicit evidence.
 
