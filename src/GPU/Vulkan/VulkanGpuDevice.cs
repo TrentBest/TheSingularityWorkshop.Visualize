@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
 
 namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
@@ -14,26 +15,23 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
     private readonly Vk _vk;
     private readonly Instance _instance;
     private readonly Device _device;
-    private readonly PhysicalDevice _physicalDevice;
     private bool _disposed;
 
     private VulkanGpuDevice(
         Vk vk,
         Instance instance,
-        PhysicalDevice physicalDevice,
         Device device,
         uint queueFamilyIndex,
         GpuDeviceInfo info)
     {
         _vk = vk;
         _instance = instance;
-        _physicalDevice = physicalDevice;
         _device = device;
         QueueFamilyIndex = queueFamilyIndex;
         Info = info;
     }
 
-    /// <summary>Gets the queue family selected for graphics and compute work.</summary>
+    /// <summary>Gets the queue family selected for graphics work.</summary>
     public uint QueueFamilyIndex { get; }
 
     /// <inheritdoc />
@@ -114,8 +112,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
 
                 for (uint queueIndex = 0; queueIndex < queueCount; queueIndex++)
                 {
-                    var flags = queues[queueIndex].QueueFlags;
-                    if ((flags & QueueFlags.GraphicsBit) == 0)
+                    if ((queues[queueIndex].QueueFlags & QueueFlags.GraphicsBit) == 0)
                         continue;
 
                     selected = candidate;
@@ -158,9 +155,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 throw new InvalidOperationException($"Vulkan logical-device creation failed: {deviceResult}.");
             deviceCreated = true;
 
-            var name = System.Text.Encoding.UTF8.GetString(
-                System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpanFromNullTerminated(
-                    selectedProperties.DeviceName));
+            var name = Marshal.PtrToStringAnsi((nint)selectedProperties.DeviceName) ?? string.Empty;
             var info = new GpuDeviceInfo(
                 string.IsNullOrWhiteSpace(name) ? "Vulkan device" : name,
                 "Vulkan",
@@ -169,7 +164,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 IsSoftware: selectedProperties.DeviceType == PhysicalDeviceType.Cpu);
 
             var result = new VulkanGpuDevice(
-                vk, instance, selected, device, selectedQueueFamily, info);
+                vk, instance, device, selectedQueueFamily, info);
 
             // Ownership has moved to the returned object.
             vk = null;
@@ -219,11 +214,15 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         if (_disposed)
             return ValueTask.CompletedTask;
 
-        _vk.DeviceWaitIdle(_device);
+        var idleResult = _vk.DeviceWaitIdle(_device);
         _vk.DestroyDevice(_device, null);
         _vk.DestroyInstance(_instance, null);
         _vk.Dispose();
         _disposed = true;
+
+        if (idleResult != Result.Success)
+            throw new InvalidOperationException($"Vulkan device idle wait failed during disposal: {idleResult}.");
+
         return ValueTask.CompletedTask;
     }
 
