@@ -41,3 +41,11 @@ test("scheduler rejects invalid cadence and frame inputs",()=>{
   assert.throws(()=>scheduler.resolve("building-a",{id:0,frameInterval:0},0,()=>null),/positive integer/);
   assert.throws(()=>scheduler.resolve("building-a",{id:0,frameInterval:1},-1,()=>null),/frame number/);
 });
+
+test("geometry builder reuses scheduled building vertices between due frames",()=>{
+  const scheduler=createRendererUpdateScheduler();
+  const first=buildCityGeometry(model,policy,{x:0,z:0},{scheduler,frameNumber:0});
+  const deferred=buildCityGeometry(model,policy,{x:0,z:0},{scheduler,frameNumber:1});
+  assert.deepEqual([...deferred.vertices],[...first.vertices]);
+  assert.deepEqual(scheduler.getStats(),{entityCount:1,updated:1,deferred:1});
+});
