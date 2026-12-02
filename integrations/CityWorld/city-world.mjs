@@ -142,7 +142,7 @@ export function buildCityGeometry(model, policy, camera={x:0,z:0}) {
         })
       : (() => { const buildingVertices=[]; addBuilding(buildingVertices,b,parcel,decision.representation); return new Float32Array(buildingVertices); })();
     lodCounts[decision.representation]=(lodCounts[decision.representation]??0)+1;
-    out.push(...geometry);
+    for (const value of geometry) out.push(value);
   }
   const square=model.publicRealm?.spaces?.[0];
   if(square && parcels.has(square.parcelId)){
