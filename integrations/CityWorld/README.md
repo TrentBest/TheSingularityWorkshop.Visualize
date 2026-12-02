@@ -22,3 +22,10 @@ Host this directory from a local HTTP server in a City checkout where the distri
 3. Move per-entity representation selection and cadence into the Renderer-produced frame schedule, not a browser-side approximation.
 4. Use DataWarehouse for measured CPU-side spatial records only after a benchmark proves the access pattern; do not claim GPU zero-copy.
 5. Add ray picking, collision, streamed chunk residency, material/lighting assets, and GPU timestamp instrumentation with explicit evidence.
+
+
+## Renderer update cadence
+
+The browser host advances a monotonically increasing animation-frame counter and passes it to the CityWorld geometry adapter. Each building is cached by its stable City building ID. Its generated vertices are refreshed when its selected Renderer horizon changes, when its representation changes, or when the frame counter reaches the selected horizon's `frameInterval` boundary. Horizon transitions bypass cadence so an observer does not retain stale distant detail after approaching a building.
+
+This is a browser-side consumer of the generated Renderer manifest, not execution of the .NET Renderer/FSM state machine. The cadence controls when this adapter rebuilds per-building geometry; it does not yet schedule independent simulation updates, GPU command submission, or entity behavior. Static streets and public-space geometry are still rebuilt when the host requests a district mesh refresh.
