@@ -85,6 +85,36 @@ function addBuilding(out,b,parcel,representation) {
   }
 }
 
+/**
+ * Per-entity Renderer cadence cache. Frame numbers are supplied by the host's render loop.
+ * A representation/horizon transition bypasses cadence so stale detail is never retained
+ * after an observer crosses a policy boundary. Stable entity IDs own cache entries.
+ */
+export function createRendererUpdateScheduler() {
+  const entries = new Map();
+  let updated = 0, deferred = 0;
+  return Object.freeze({
+    resolve(entityId, decision, frameNumber, build) {
+      if (!entityId || !Number.isInteger(frameNumber) || frameNumber < 0)
+        throw new Error("A stable entity ID and non-negative integer frame number are required.");
+      if (!Number.isInteger(decision?.frameInterval) || decision.frameInterval < 1)
+        throw new Error("Renderer frameInterval must be a positive integer.");
+      const previous = entries.get(entityId);
+      const transition = !previous || previous.horizonId !== decision.id ||
+        previous.representation !== decision.representation;
+      const due = transition || frameNumber % decision.frameInterval === 0;
+      if (!due) { deferred++; return previous.geometry; }
+      const geometry = build();
+      entries.set(entityId, { horizonId: decision.id, representation: decision.representation,
+        frameInterval: decision.frameInterval, lastUpdatedFrame: frameNumber, geometry });
+      updated++;
+      return geometry;
+    },
+    getStats() { return Object.freeze({ entityCount: entries.size, updated, deferred }); },
+    reset() { entries.clear(); updated = 0; deferred = 0; }
+  });
+}
+
 export function buildCityGeometry(model, policy, camera={x:0,z:0}) {
   const {parcels,buildings}=validateCityModel(model),out=[],lodCounts={Interactive:0,Near:0,Distant:0,Aggregate:0,Semantic:0};
   addBox(out,0,-0.16,0,84,0.28,64,[0.15,0.20,0.22]);
@@ -105,8 +135,14 @@ export function buildCityGeometry(model, policy, camera={x:0,z:0}) {
     const x=mapX(g.x+g.width/2),z=mapZ(g.y+g.height/2);
     const distance=Math.hypot(x-camera.x,z-camera.z);
     const decision=selectRendererHorizon(policy,distance);
+    const geometry = scheduler
+      ? scheduler.resolve(b.id, decision, frameNumber, () => {
+          const buildingVertices=[]; addBuilding(buildingVertices,b,parcel,decision.representation);
+          return new Float32Array(buildingVertices);
+        })
+      : (() => { const buildingVertices=[]; addBuilding(buildingVertices,b,parcel,decision.representation); return new Float32Array(buildingVertices); })();
     lodCounts[decision.representation]=(lodCounts[decision.representation]??0)+1;
-    addBuilding(out,b,parcel,decision.representation);
+    out.push(...geometry);
   }
   const square=model.publicRealm?.spaces?.[0];
   if(square && parcels.has(square.parcelId)){
@@ -118,7 +154,8 @@ export function buildCityGeometry(model, policy, camera={x:0,z:0}) {
     addBox(out,x,1.85,z,1.0,1.12,1.0,[0.13,0.34,0.23]);
   }
   return Object.freeze({vertices:new Float32Array(out),vertexCount:out.length/9,buildingCount:buildings.length,lodCounts,
-    sourceRevision:model.provenance.revision,provenance:model.provenance.kind});
+    sourceRevision:model.provenance.revision,provenance:model.provenance.kind,
+    scheduler:scheduler?.getStats()??null});
 }
 
 const shader=`
@@ -164,10 +201,11 @@ export async function startCityWorld({canvas,modelUrl="../../data/districts/civi
   const pipeline=device.createRenderPipeline({layout:"auto",vertex:{module,entryPoint:"vs",buffers:[{arrayStride:36,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"},{shaderLocation:2,offset:24,format:"float32x3"}]}]},fragment:{module,entryPoint:"fs",targets:[{format}]},primitive:{topology:"triangle-list",cullMode:"back"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
   const cameraBuffer=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const bind=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:cameraBuffer}}]});
-  const state={x:0,y:2.0,z:14,yaw:0,pitch:-0.08,keys:new Set(),last:0,selected:null,buffer:null,count:0,mesh:null,dirty:true,depth:null};
+  const scheduler=createRendererUpdateScheduler();
+  const state={x:0,y:2.0,z:14,yaw:0,pitch:-0.08,keys:new Set(),last:0,frameNumber:0,selected:null,buffer:null,count:0,mesh:null,dirty:true,depth:null,scheduler};
   const destinations=document.querySelector("#city-destinations");
   if(destinations){destinations.replaceChildren();for(const b of model.buildings){const button=document.createElement("button");button.type="button";button.textContent=b.name;button.addEventListener("click",()=>{state.selected=b;onSelection(b);});destinations.append(button);}}
-  const selectMesh=()=>{const mesh=buildCityGeometry(model,policy,{x:state.x,z:state.z});if(state.buffer)state.buffer.destroy();state.buffer=device.createBuffer({size:Math.max(4,mesh.vertices.byteLength),usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(state.buffer,0,mesh.vertices);state.count=mesh.vertexCount;state.mesh=mesh;state.dirty=false;onStatus({adapter:adapter.info?.description??"WebGPU adapter",...mesh});};
+  const selectMesh=()=>{const mesh=buildCityGeometry(model,policy,{x:state.x,z:state.z},{scheduler:state.scheduler,frameNumber:state.frameNumber});if(state.buffer)state.buffer.destroy();state.buffer=device.createBuffer({size:Math.max(4,mesh.vertices.byteLength),usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(state.buffer,0,mesh.vertices);state.count=mesh.vertexCount;state.mesh=mesh;state.dirty=false;onStatus({adapter:adapter.info?.description??"WebGPU adapter",...mesh});};
   selectMesh();
   canvas.addEventListener("click",()=>canvas.requestPointerLock?.());
   document.addEventListener("mousemove",e=>{if(document.pointerLockElement===canvas){state.yaw-=e.movementX*.002;state.pitch=Math.max(-0.55,Math.min(0.35,state.pitch-e.movementY*.0015));}});
