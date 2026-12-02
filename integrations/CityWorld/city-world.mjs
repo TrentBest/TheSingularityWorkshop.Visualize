@@ -115,8 +115,9 @@ export function createRendererUpdateScheduler() {
   });
 }
 
-export function buildCityGeometry(model, policy, camera={x:0,z:0}) {
+export function buildCityGeometry(model, policy, camera={x:0,z:0}, {scheduler=null,frameNumber=0}={}) {
   const {parcels,buildings}=validateCityModel(model),out=[],lodCounts={Interactive:0,Near:0,Distant:0,Aggregate:0,Semantic:0};
+  if (!Number.isInteger(frameNumber) || frameNumber < 0) throw new Error("frameNumber must be a non-negative integer.");
   addBox(out,0,-0.16,0,84,0.28,64,[0.15,0.20,0.22]);
   for(const street of model.streets) {
     const width=street.mode==="street"?1.55:street.mode==="local"?1.05:0.62;
