@@ -1,21 +1,25 @@
 # Visualize GPU Vulkan Adapter
 
-This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vulkan 2.23.0.
+This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vulkan 2.23.0 and now includes the first logical-device creation path.
 
 ## Current scope
 
 - Creates a minimal Vulkan 1.0 instance through the installed Vulkan loader.
 - Enumerates every physical device exposed by the loader.
 - Reports Vulkan device name/type, raw vendor and device IDs, raw driver-version bits, API version, memory-heap totals, and graphics/compute/transfer queue availability.
-- Disposes the temporary Vulkan instance after enumeration.
-- Does not create a logical device, choose a device, create a WPF/browser surface, submit commands, or claim that a Visualize workload renders.
+- Creates a logical device only when the caller explicitly selects an adapter ID returned by the inventory.
+- Selects a graphics-capable queue family by capability rather than assuming enumeration order or primary-display status.
+- Reports the selected device identity through the API-neutral `GpuDeviceInfo` contract.
+- Owns and disposes the logical device, instance, and Vulkan loader wrapper in a deterministic order.
+
+The current logical-device slice does **not** allocate GPU buffers, upload data, submit commands, render pixels, or present to a host surface. Those remain the next execution milestones. Calls to `CreateBufferAsync` and `UploadAsync` fail explicitly rather than pretending to perform GPU work.
 
 Vulkan's `driverVersion` is vendor-defined. It is preserved as a hexadecimal raw value rather than presented as a universally meaningful semantic version. Memory values are heap totals, not a promise of currently available memory or a memory budget.
 
 ## Use
 
-Register `VulkanAdapterProvider` with `GpuSystemDetector` from the application composition root. Keep this package optional; the API-neutral `Visualize.GPU` assembly does not reference Vulkan or Silk.NET.
+Register `VulkanAdapterProvider` with `GpuSystemDetector` from the application composition root. Present the returned adapter IDs for explicit user/application selection, then call `VulkanGpuDevice.CreateAsync(adapterId)`. Keep this package optional; the API-neutral `Visualize.GPU` assembly does not reference Vulkan or Silk.NET.
 
 ## Evidence boundary
 
-A returned adapter is **discovered**, not initialized or workload-verified. A software Vulkan implementation may appear in the inventory and must not be counted as physical-GPU performance evidence. Run on target hardware and record the API/device/driver before claiming hardware recognition.
+A returned adapter is **discovered**, not initialized. A successfully returned `VulkanGpuDevice` proves **logical-device-created** for that selected adapter. Neither state proves buffer upload, GPU workload execution, pixel correctness, host presentation, or physical-GPU performance. A software Vulkan implementation may appear in the inventory and must not be counted as physical-GPU performance evidence.
