@@ -39,7 +39,7 @@ public sealed class VisualizeMicroBundleTests
 
         bundle.Load(context);
 
-        Assert.True(context.WasUsed);
+        Assert.Equal(42UL, context.RuntimeId);
     }
 
     [Fact]
