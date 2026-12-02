@@ -25,8 +25,22 @@
     <FsmApiProjectReference Condition="Exists('FSM_API/FSM_API/FSM_API.csproj')">FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
     <FsmApiProjectReference Condition="'$(FsmApiProjectReference)' == '' and Exists('../FSM_API/FSM_API/FSM_API.csproj')">../FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
   </PropertyGroup>
+  <PropertyGroup>
+    <WorkshopSourceRoot Condition="'$(WorkshopSourceRoot)' == '' and Exists('$(MSBuildThisFileDirectory)../TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj')">$(MSBuildThisFileDirectory)..</WorkshopSourceRoot>
+    <WorkshopUseRepositorySources Condition="'$(WorkshopUseRepositorySources)' == '' and Exists('$(WorkshopSourceRoot)/TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj')">true</WorkshopUseRepositorySources>
+    <WorkshopUseRepositorySources Condition="'$(WorkshopUseRepositorySources)' == ''">false</WorkshopUseRepositorySources>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+    <DefineConstants>$(DefineConstants);WORKSHOP_USE_REPOSITORY_SOURCES</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(FsmApiProjectReference)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorkshopUseRepositorySources)' != 'true'">
+    <PackageReference Include="TheSingularityWorkshop.MicroBundleDomain" Version="1.0.1" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+    <ProjectReference Include="$(WorkshopSourceRoot)/TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
