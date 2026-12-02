@@ -213,6 +213,7 @@ export async function startCityWorld({canvas,modelUrl="../../data/districts/civi
   document.addEventListener("keydown",e=>{if(["KeyW","KeyA","KeyS","KeyD"].includes(e.code)){state.keys.add(e.code);if(document.pointerLockElement===canvas)e.preventDefault();}});
   document.addEventListener("keyup",e=>state.keys.delete(e.code));window.addEventListener("blur",()=>state.keys.clear());
   const draw=now=>{
+    state.frameNumber++;
     const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;
     const speed=state.keys.has("ShiftLeft")?7:3.4,forward=(state.keys.has("KeyW")?1:0)-(state.keys.has("KeyS")?1:0),side=(state.keys.has("KeyD")?1:0)-(state.keys.has("KeyA")?1:0);
     state.x+=Math.sin(state.yaw)*forward*speed*dt+Math.cos(state.yaw)*side*speed*dt;
