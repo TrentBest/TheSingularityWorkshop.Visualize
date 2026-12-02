@@ -155,7 +155,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 throw new InvalidOperationException($"Vulkan logical-device creation failed: {deviceResult}.");
             deviceCreated = true;
 
-            var name = Marshal.PtrToStringAnsi((nint)selectedProperties.DeviceName) ?? string.Empty;
+            var name = ReadDeviceName(&selectedProperties);
             var info = new GpuDeviceInfo(
                 string.IsNullOrWhiteSpace(name) ? "Vulkan device" : name,
                 "Vulkan",
@@ -224,6 +224,12 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             throw new InvalidOperationException($"Vulkan device idle wait failed during disposal: {idleResult}.");
 
         return ValueTask.CompletedTask;
+    }
+
+    private static string ReadDeviceName(PhysicalDeviceProperties* properties)
+    {
+        byte* name = properties->DeviceName;
+        return Marshal.PtrToStringAnsi((nint)name) ?? string.Empty;
     }
 
     private void ThrowIfDisposed()
