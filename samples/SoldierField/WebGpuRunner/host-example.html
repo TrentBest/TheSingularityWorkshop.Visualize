@@ -26,6 +26,7 @@ pre,output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:
 api.setObserverState({
   schemaVersion: 1,
   sceneId: api.sceneId,
+  coordinateSpaceId: api.coordinateSpaceId,
   observerId: "close-up",
   position: [0, 0.95, -3],
   orientation: [0, 0, 0, 1],
@@ -42,7 +43,7 @@ api.selectObserver("close-up");</pre>
 const frame=document.querySelector("#scene"),status=document.querySelector("#status");
 let api=null;
 const state=(observerId,position)=>({
- schemaVersion:1,sceneId:api.sceneId,observerId,position,orientation:[0,0,0,1],
+ schemaVersion:1,sceneId:api.sceneId,observerId,coordinateSpaceId:api.coordinateSpaceId,position,orientation:[0,0,0,1],
  projection:{kind:"perspective",verticalFieldOfViewRadians:0.86,near:0.1,far:1000},
  viewport:{width:1280,height:800}
 });
