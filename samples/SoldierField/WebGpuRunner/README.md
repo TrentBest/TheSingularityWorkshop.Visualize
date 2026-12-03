@@ -41,9 +41,9 @@ The research board retains each run so the baseline and funded cooling iteration
 
 The runner exposes a same-origin host API after WebGPU device and pipeline initialization:
 
-- `window.SoldierFieldObserver` reports schema version 1 and the stable scene ID `soldier-field.exoskeleton`.
+- `window.SoldierFieldObserver` reports schema version 1, the stable scene ID `soldier-field.exoskeleton`, and the required coordinate-space ID `soldier-field.world`.
 - `getCapabilities()` distinguishes `not-ready` from `ready` and reports observer pose, perspective projection, viewport resize, and multiple observer identity support.
-- `setObserverState(snapshot)` validates the scene/observer IDs, finite position, normalized quaternion, perspective FOV/near/far, and positive logical viewport dimensions. Invalid or not-ready updates are rejected without changing the active GPU camera.
+- `setObserverState(snapshot)` validates the scene/observer IDs, explicit coordinate-space ID, finite position, normalized quaternion, perspective FOV/near/far, and positive logical viewport dimensions. Position values must already be expressed in `soldier-field.world`; other spaces return `unsupported` because this runner does not invent or apply coordinate transforms. Invalid or not-ready updates are rejected without changing the active GPU camera.
 - `getObserverState(observerId)` returns the immutable accepted snapshot; `selectObserver(observerId)` switches to a previously registered observer snapshot.
 - Each observer snapshot contains `schemaVersion`, `sceneId`, `observerId`, `position`, normalized `orientation`, `projection`, and `viewport`. The renderer converts the pose/projection to its GPU camera uniform; GUI does not duplicate camera math.
 - Independent host instances can render the same stable scene identity with different observer IDs and poses. Within one runner instance, registered observers are retained and selected one at a time.
