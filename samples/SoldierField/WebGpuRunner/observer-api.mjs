@@ -1,5 +1,6 @@
 export const SOLDIER_FIELD_OBSERVER_SCHEMA_VERSION = 1;
 export const SOLDIER_FIELD_SCENE_ID = "soldier-field.exoskeleton";
+export const SOLDIER_FIELD_COORDINATE_SPACE_ID = "soldier-field.world";
 
 const finite = value => typeof value === "number" && Number.isFinite(value);
 const identifier = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
@@ -9,6 +10,7 @@ export function validateObserverState(value) {
   if (!value || typeof value !== "object") return { valid: false, error: "Observer state must be an object." };
   if (value.schemaVersion !== SOLDIER_FIELD_OBSERVER_SCHEMA_VERSION) return { valid: false, error: "Unsupported observer schema version." };
   if (!identifier(value.sceneId) || !identifier(value.observerId)) return { valid: false, error: "Scene and observer IDs must be stable non-empty identifiers." };
+  if (!identifier(value.coordinateSpaceId)) return { valid: false, error: "Position must identify its coordinate space." };
   if (!vector(value.position, 3)) return { valid: false, error: "Position must contain three finite numbers." };
   if (!vector(value.orientation, 4)) return { valid: false, error: "Orientation must contain four finite quaternion components." };
   const qLength = Math.hypot(...value.orientation);
@@ -34,6 +36,7 @@ function freezeSnapshot(value) {
     schemaVersion: value.schemaVersion,
     sceneId: value.sceneId,
     observerId: value.observerId,
+    coordinateSpaceId: value.coordinateSpaceId,
     position: Object.freeze([...value.position]),
     orientation: Object.freeze([...value.orientation]),
     projection: Object.freeze({ ...value.projection }),
@@ -43,6 +46,7 @@ function freezeSnapshot(value) {
 
 export function createSoldierFieldObserver(options = {}) {
   const sceneId = options.sceneId ?? SOLDIER_FIELD_SCENE_ID;
+  const coordinateSpaceId = options.coordinateSpaceId ?? SOLDIER_FIELD_COORDINATE_SPACE_ID;
   const apply = typeof options.apply === "function" ? options.apply : () => {};
   const observers = new Map();
   let activeObserverId = null;
@@ -57,10 +61,12 @@ export function createSoldierFieldObserver(options = {}) {
     return Object.freeze({
       schemaVersion: SOLDIER_FIELD_OBSERVER_SCHEMA_VERSION,
       sceneId,
+      coordinateSpaceId,
       status: ready ? "ready" : "not-ready",
       capabilities: Object.freeze({
         observerPoseUpdate: ready ? "supported" : "unknown",
         perspectiveProjection: ready ? "supported" : "unknown",
+        orthographicProjection: "unsupported",
         viewportResize: ready ? "supported" : "unknown",
         multipleObserverIdentities: "supported"
       }),
@@ -86,6 +92,10 @@ export function createSoldierFieldObserver(options = {}) {
     if (value.sceneId !== sceneId) {
       lastError = "Observer state targets a different scene identity.";
       return Object.freeze({ accepted: false, status: "invalid", error: lastError });
+    }
+    if (value.coordinateSpaceId !== coordinateSpaceId) {
+      lastError = "Observer position uses an unsupported coordinate space; expected " + coordinateSpaceId + ".";
+      return Object.freeze({ accepted: false, status: "unsupported", error: lastError });
     }
     if (!ready) {
       lastError = "Renderer is not ready; observer state was not applied.";
@@ -122,6 +132,7 @@ export function createSoldierFieldObserver(options = {}) {
   return Object.freeze({
     schemaVersion: SOLDIER_FIELD_OBSERVER_SCHEMA_VERSION,
     sceneId,
+    coordinateSpaceId,
     getCapabilities,
     getObserverState,
     setReady,
