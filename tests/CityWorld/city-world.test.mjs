@@ -44,8 +44,10 @@ test("scheduler rejects invalid cadence and frame inputs",()=>{
 
 test("geometry builder reuses scheduled building vertices between due frames",()=>{
   const scheduler=createRendererUpdateScheduler();
-  const first=buildCityGeometry(model,policy,{x:30,z:0},{scheduler,frameNumber:0});
-  const deferred=buildCityGeometry(model,policy,{x:30,z:0},{scheduler,frameNumber:1});
+  const stablePolicy={horizons:[{id:7,name:"Stable",maxDistance:1000,representation:"Aggregate",
+    fsmState:"Aggregate",frameInterval:4,updatesPerSecond:15}]};
+  const first=buildCityGeometry(model,stablePolicy,{x:0,z:0},{scheduler,frameNumber:0});
+  const deferred=buildCityGeometry(model,stablePolicy,{x:0,z:0},{scheduler,frameNumber:1});
   assert.deepEqual([...deferred.vertices],[...first.vertices]);
   assert.deepEqual(scheduler.getStats(),{entityCount:1,updated:1,deferred:1});
 });
