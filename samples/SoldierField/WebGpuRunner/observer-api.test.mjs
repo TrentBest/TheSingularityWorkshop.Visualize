@@ -45,7 +45,14 @@ test("keeps independent observer snapshots for one stable scene", () => {
   assert.equal(observer.getObserverState("close-up").position[2], -3);
 });
 
-test("rejects an unsupported coordinate space and reports orthographic projection as unsupported", () => {\n  const observer = createSoldierFieldObserver();\n  observer.setReady(true);\n  assert.equal(observer.setObserverState(state("overview", { coordinateSpaceId: "other.world" })).status, "unsupported");\n  assert.equal(observer.getCapabilities().capabilities.orthographicProjection, "unsupported");\n});\n\ntest("rejects a state for a different scene identity", () => {
+test("rejects an unsupported coordinate space and reports orthographic projection as unsupported", () => {
+  const observer = createSoldierFieldObserver();
+  observer.setReady(true);
+  assert.equal(observer.setObserverState(state("overview", { coordinateSpaceId: "other.world" })).status, "unsupported");
+  assert.equal(observer.getCapabilities().capabilities.orthographicProjection, "unsupported");
+});
+
+test("rejects a state for a different scene identity", () => {
   const observer = createSoldierFieldObserver();
   observer.setReady(true);
   assert.equal(observer.setObserverState(state("overview", { sceneId: "other.scene" })).status, "invalid");
