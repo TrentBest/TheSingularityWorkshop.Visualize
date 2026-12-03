@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSoldierFieldObserver, SOLDIER_FIELD_SCENE_ID, validateObserverState } from "./observer-api.mjs";
+import { createSoldierFieldObserver, SOLDIER_FIELD_SCENE_ID, SOLDIER_FIELD_COORDINATE_SPACE_ID, validateObserverState } from "./observer-api.mjs";
 
 const state = (observerId = "overview", overrides = {}) => ({
   schemaVersion: 1,
   sceneId: SOLDIER_FIELD_SCENE_ID,
+  coordinateSpaceId: SOLDIER_FIELD_COORDINATE_SPACE_ID,
   observerId,
   position: [0, 0.95, -8],
   orientation: [0, 0, 0, 1],
@@ -44,7 +45,7 @@ test("keeps independent observer snapshots for one stable scene", () => {
   assert.equal(observer.getObserverState("close-up").position[2], -3);
 });
 
-test("rejects a state for a different scene identity", () => {
+test("rejects an unsupported coordinate space and reports orthographic projection as unsupported", () => {\n  const observer = createSoldierFieldObserver();\n  observer.setReady(true);\n  assert.equal(observer.setObserverState(state("overview", { coordinateSpaceId: "other.world" })).status, "unsupported");\n  assert.equal(observer.getCapabilities().capabilities.orthographicProjection, "unsupported");\n});\n\ntest("rejects a state for a different scene identity", () => {
   const observer = createSoldierFieldObserver();
   observer.setReady(true);
   assert.equal(observer.setObserverState(state("overview", { sceneId: "other.scene" })).status, "invalid");
