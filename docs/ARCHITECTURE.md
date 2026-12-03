@@ -1,5 +1,12 @@
 # Visualizer Architecture
 
+## MicroBundle delivery and runtime composition
+
+Visualize and Renderer are runtime capabilities composed by FSM_COS as MicroBundles, not NuGet capability packages. Ordinary NuGet packages remain permissible for unrelated implementation dependencies, but they must not replace portable capability identity, exact-version artifact retrieval, integrity verification, or runtime composition. See the [Visualize MicroBundle guide](MICROBUNDLE.md) and [repository-backed AnyApp integration issue #49](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/49).
+
+The Renderer source `ProjectReference` in the adapter project exists only to compile and test the narrow adapter contract. It is not a runtime dependency resolver or evidence of FSM_COS composition. Repository/host infrastructure owns artifact retrieval and materialization; FSM_COS owns dependency closure, local runtime-handle resolution, load order, and composition; Visualize owns capability behavior and presentation execution.
+
+
 **Status:** Architecture proposal with an initial contract implementation. GPU execution remains future work.
 
 ## 1. Why this project exists
