@@ -37,6 +37,27 @@ The tablet offers a sternum-plate impact, thermal-dissipation prototype, and non
 
 The research board retains each run so the baseline and funded cooling iteration can be compared. The sternum plate is tagged as the fictional most-hit candidate, but its hit share is null and explicitly unmeasured; campaign simulation should eventually produce the distribution. The costs, temperatures, hit-rate premise, cooling gains, and dialogue are gameplay parameters, not measured engineering data. The selected specimen now uses the same procedural geometry source as the soldier mesh and is rendered as an isolated 3D WebGPU component. Impact events are retained by stable part ID; each adds a deterministic crater/ring overlay to that part's render geometry, and the experiment ledger preserves the matching event ID and condition snapshot. This is still a render-space damage overlay, not a volumetric fracture or a physically validated material response. The impact requests a short rumble through the browser gamepad vibration API when a connected controller exposes compatible support, and synthesizes a short shot report, low impact thump, breath intake, and exertion-grunt cue through Web Audio. Unsupported haptics/audio are logged without breaking the trial. Neither the audio cue nor the haptic path has been validated against physical controller hardware. Direct VR hand tracking, grab constraints, controller pose, synthesized breath/grunt audio, and a fully physical hole cut through the plate remain future presentation/simulation work.
 
+## Host-controlled observer API
+
+The runner exposes a same-origin host API after WebGPU device and pipeline initialization:
+
+- `window.SoldierFieldObserver` reports schema version 1 and the stable scene ID `soldier-field.exoskeleton`.
+- `getCapabilities()` distinguishes `not-ready` from `ready` and reports observer pose, perspective projection, viewport resize, and multiple observer identity support.
+- `setObserverState(snapshot)` validates the scene/observer IDs, finite position, normalized quaternion, perspective FOV/near/far, and positive logical viewport dimensions. Invalid or not-ready updates are rejected without changing the active GPU camera.
+- `getObserverState(observerId)` returns the immutable accepted snapshot; `selectObserver(observerId)` switches to a previously registered observer snapshot.
+- Each observer snapshot contains `schemaVersion`, `sceneId`, `observerId`, `position`, normalized `orientation`, `projection`, and `viewport`. The renderer converts the pose/projection to its GPU camera uniform; GUI does not duplicate camera math.
+- Independent host instances can render the same stable scene identity with different observer IDs and poses. Within one runner instance, registered observers are retained and selected one at a time.
+
+The initial standalone view is registered as observer `standalone` and remains the default when no host connects. The host supplies logical viewport dimensions; Visualize owns the camera transform/projection and WebGPU uniform application. The current API is same-origin only; it does not accept cross-origin `postMessage` commands.
+
+Run the deterministic contract tests with:
+
+```sh
+node --test samples/SoldierField/WebGpuRunner/observer-api.test.mjs
+```
+
+Open `host-example.html` from the same local server to see a real same-origin host embedding the runner and switching between independently registered overview and close-up observers. This is a camera/observer contract proof, not a claim of pointer orbit/pan/zoom controls.
+
 ## What it does
 
 - Renders a procedural 3D exoskeleton mesh through WebGPU.
