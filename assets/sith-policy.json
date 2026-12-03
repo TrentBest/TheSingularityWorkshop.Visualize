@@ -6,15 +6,13 @@
     "master"
   ],
   "actual_branches": [
-    "architecture/renderer-microbundle-consumption",
     "architecture/visualize-microbundle-delivery",
     "development",
-    "master",
-    "work/renderer-visualize-triview-proof"
+    "master"
   ],
-  "branch_count": 5,
+  "branch_count": 3,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-01T22:45:00Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/46762961701",
-  "triggering_commit": "a8843718f822b6f20b12086b9901a68afe3b3f9b"
+  "evaluated_at": "2026-12-03T01:50:58Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47014713923",
+  "triggering_commit": "50357d038119f4e60e5d03fb24a641b2be4b8f41"
 }
