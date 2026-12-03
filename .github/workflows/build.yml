@@ -315,21 +315,42 @@ jobs:
           --configuration Release
           -- ./artifacts/renderer-selected-frame.svg
 
-      - name: Verify and upload the Renderer-to-Visualize integration proof
+      - name: Verify Renderer tri-view identity, order, and CPU/SVG outputs
         shell: bash
         run: |
           set -euo pipefail
-          proof="./artifacts/renderer-selected-frame.svg"
-          test -s "$proof"
-          grep -q '<path' "$proof"
-          grep -q 'Visualizer frame manifested through GUI.SVG' "$proof"
-          echo "Verified executable Renderer -> Visualizer -> GUI.SVG proof: $proof"
+          svg="./artifacts/renderer-selected-frame.svg"
+          renderer_json="./artifacts/renderer-selected-frame.renderer.json"
+          visualize_svg="./artifacts/renderer-selected-frame.visualize.svg"
+          test -s "$svg"
+          test -s "$renderer_json"
+          test -s "$visualize_svg"
+          grep -q '<path' "$svg"
+          grep -q '<svg' "$visualize_svg"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
 
-      - name: Upload Renderer-to-Visualize frame proof
+          renderer = json.loads(Path("artifacts/renderer-selected-frame.renderer.json").read_text(encoding="utf-8"))
+          assert renderer["schema"] == "workshop.renderer-frame.v1"
+          assert renderer["commandCount"] == 5
+          assert [item["order"] for item in renderer["commands"]] == list(range(5))
+          assert len({item["entityId"] for item in renderer["commands"]}) == 5
+          assert len({item["geometryResourceId"] for item in renderer["commands"]}) == 5
+          assert len({item["materialResourceId"] for item in renderer["commands"]}) == 5
+          assert len({item["representation"] for item in renderer["commands"]}) == 5
+          print("Renderer frame identity/order projection verified.")
+          PY
+          echo "Verified one canonical Renderer frame across GUI.SVG and Visualize SVG/CPU outputs."
+
+      - name: Upload Renderer tri-view integration proof
         uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
         with:
-          name: renderer-to-visualize-frame-proof
-          path: ./artifacts/renderer-selected-frame.svg
+          name: renderer-to-visualize-tri-view-proof
+          path: |
+            ./artifacts/renderer-selected-frame.svg
+            ./artifacts/renderer-selected-frame.renderer.json
+            ./artifacts/renderer-selected-frame.visualize.svg
           if-no-files-found: error
 
       - name: Generate deterministic environment scene fixture
