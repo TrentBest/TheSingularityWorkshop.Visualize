@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soldier Field — Observer Host Contract Example</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#0a0d13;color:#e8eef8}
+body{max-width:1100px;margin:2rem auto;padding:0 1rem}
+iframe{display:block;width:100%;height:min(70vh,760px);border:1px solid #40516b;border-radius:8px;background:#05080e}
+button{font:inherit;color:inherit;background:#131a25;border:1px solid #40516b;border-radius:5px;padding:.6rem .9rem;margin:.5rem .5rem .5rem 0;cursor:pointer}
+pre,output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#131a25;border:1px solid #2d3b50;border-radius:8px;padding:1rem}
+</style>
+</head>
+<body>
+<h1>Soldier Field — Host-controlled observers</h1>
+<p>This same-origin example embeds the real Visualize WebGPU runner. The host owns observer selection and sends validated snapshots through the versioned renderer API; camera math and projection remain inside Visualize.</p>
+<iframe id="scene" src="./index.html" title="Soldier Field WebGPU scene"></iframe>
+<div>
+<button id="overview" type="button">Select overview observer</button>
+<button id="close" type="button">Select close-up observer</button>
+</div>
+<output id="status" role="status">Waiting for the embedded WebGPU renderer…</output>
+<h2>Host boundary</h2>
+<pre>const api = iframe.contentWindow.SoldierFieldObserver;
+api.setObserverState({
+  schemaVersion: 1,
+  sceneId: api.sceneId,
+  observerId: "close-up",
+  position: [0, 0.95, -3],
+  orientation: [0, 0, 0, 1],
+  projection: {
+    kind: "perspective",
+    verticalFieldOfViewRadians: 0.86,
+    near: 0.1,
+    far: 1000
+  },
+  viewport: { width: 1280, height: 800 }
+});
+api.selectObserver("close-up");</pre>
+<script type="module">
+const frame=document.querySelector("#scene"),status=document.querySelector("#status");
+let api=null;
+const state=(observerId,position)=>({
+ schemaVersion:1,sceneId:api.sceneId,observerId,position,orientation:[0,0,0,1],
+ projection:{kind:"perspective",verticalFieldOfViewRadians:0.86,near:0.1,far:1000},
+ viewport:{width:1280,height:800}
+});
+function report(result){status.textContent=JSON.stringify({result,capabilities:api?.getCapabilities()},null,2);}
+frame.addEventListener("load",()=>{
+ const deadline=Date.now()+15000;
+ const wait=()=>{
+  api=frame.contentWindow.SoldierFieldObserver;
+  if(api?.getCapabilities){
+   const caps=api.getCapabilities();
+   if(caps.status==="ready"){
+    const overview=api.setObserverState(state("overview",[0,0.95,-8]));
+    const close=api.setObserverState(state("close-up",[0,0.95,-3]));
+    api.selectObserver("overview");
+    report({overview,close,selected:"overview"});
+    return;
+   }
+  }
+  if(Date.now()<deadline)setTimeout(wait,100);
+  else status.textContent="Observer API did not become ready. Check WebGPU support and the embedded runner status.";
+ };
+ wait();
+});
+document.querySelector("#overview").addEventListener("click",()=>report(api?.selectObserver("overview")??{status:"not-ready"}));
+document.querySelector("#close").addEventListener("click",()=>report(api?.selectObserver("close-up")??{status:"not-ready"}));
+</script>
+</body>
+</html>
