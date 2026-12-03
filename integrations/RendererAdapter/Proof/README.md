@@ -14,7 +14,7 @@ Run from the Visualize repository root:
 dotnet run --project integrations/RendererAdapter/Proof/RendererFrameToSvgProof.csproj --configuration Release -- ./samples/PrimitiveGallery/generated/10-renderer-selected-frame.svg
 ```
 
-The project uses the source checkout path in CI when available, the shared sibling Renderer repository when `WorkshopUseRepositorySources=true`, and the declared Renderer package when neither source path is available.
+The adapter requires the Renderer source checkout (the shared sibling repository or CI's `RendererSource` checkout) to compile and test against the current API. There is no Renderer NuGet fallback. This source `ProjectReference` validates the adapter contract only; it is not runtime MicroBundle composition.
 
 ## What this proves—and what it does not
 
