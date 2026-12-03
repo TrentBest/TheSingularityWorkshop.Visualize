@@ -1,34 +1,112 @@
 # Visualize MicroBundle capability
 
-`VisualizeMicroBundle` declares the Visualize package as a composable capability in the MicroBundle ecosystem.
+## Capability and composition boundary
 
-## Identity layers
+Visualize is the Workshop capability that manifests presentation work selected by Renderer. It is intended to be acquired as a MicroBundle artifact and composed by FSM_COS, not consumed by hosts as a NuGet capability package.
 
-| Identity | Value | Owner |
-|---|---|---|
-| Portable ontology | `TheSingularityWorkshop.Visualize` | Visualize |
-| Exact artifact version | `0.1.0-alpha.1` | Visualize package |
-| Domain runtime ID | `0x56495355414C0001` | MicroBundleDomain adapter |
-| Repository address / digest | Supplied by repository resolution | MicroBundleRepository |
-| Platform slot | Assigned locally | FSM_COS |
+The .NET project in this repository is the source/build representation of the capability. The Renderer source project reference in the adapter exists only to compile and test the narrow adapter contract. It is not runtime artifact retrieval, dependency resolution, or composition.
 
-These values are not interchangeable. In particular, the numeric `BundleId` is not the ontology, repository address, or FSM_COS slot. A portable host must explicitly bind the materialized Domain runtime identity to its local platform slot and validate the mapping.
+Ownership is divided deliberately:
 
-When built against the repository-source MicroBundleDomain contract, `VisualizeMicroBundle` implements `IPortableMicroBundle` and declares its portable identity and dependency list. The normal package build keeps compatibility with the published MicroBundleDomain package surface; portable declarations become available to package consumers when that contract is included in a released Domain package.
+- **Visualize** owns its capability behavior, presentation contracts, resource validation, backend execution, and diagnostics.
+- **Renderer** owns observer-relative representation and presentation-work selection.
+- **MicroBundleRepository / host catalog** owns artifact lookup, retrieval, digest verification, and materialization.
+- **FSM_COS / platform composition boundary** owns dependency closure, local ontology-to-runtime-handle resolution, load order, validation, and runtime composition.
+- **AnyApp or another host** owns the native/browser surface, device integration, and lifecycle.
 
-## Provider boundary
+Do not build another generic repository catalog or FSM_COS loader inside Visualize. The existing AnyApp composition path and repository-backed catalog are the integration targets described in [issue #49](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/49).
 
-The bundle advertises `TheSingularityWorkshop.Visualize.Visualizer` as a provider contract. It does not instantiate a `Visualizer` or choose a backend.
+## Portable identity
 
-A host must construct the `Visualizer` with its selected `IVisualizerBackend` and `IVisualizerResourceProvider`. The host owns graphics-device lifetime, resource lifetime, scheduling, and activation. This keeps Visualize independent of AnyApp, FSM_COS, and a particular rendering backend.
+The proposed canonical ontology identity is:
 
-## Composition rules
+```text
+TheSingularityWorkshop.Visualize
+```
 
-- Resolve and verify the complete portable dependency closure before materialization.
-- Materialize the artifact and validate its declared ontology and exact version.
-- Establish the explicit platform-slot-to-Domain-runtime-ID binding.
-- Validate that portable and numeric dependency projections agree.
-- Expose the candidate to composition only after the complete mapping and materialization succeed.
-- Reject unknown, ambiguous, stale, or conflicting mappings; never infer identity from numeric equality.
+This is a semantic capability identity, not a repository URL, NuGet package coordinate, filesystem path, repository blob index, or platform-local runtime handle. Confirm/register the ontology with MicroBundleDomain and the repository workflow before producing a durable artifact.
 
-Visualize currently declares no MicroBundle dependencies. This is a capability declaration, not proof that a host has created a graphics backend or that a frame has been rendered.
+A portable artifact reference consists of:
+
+```text
+(ontology string, exact approved version, content digest)
+```
+
+- **Ontology string** identifies the capability.
+- **Exact approved version** identifies the immutable capability revision selected by the experience author.
+- **Content digest** identifies the exact artifact bytes and must be verified before loading.
+
+The repository maps that portable reference to its own private blob index. The platform/FSM_COS boundary may independently map the ontology and approved revision to a local numeric runtime handle. These are separate namespaces. Never serialize repository indexes into an experience manifest, reuse a repository index as a runtime handle, hash ontology strings into IDs, or assume that a Domain numeric ID is a platform slot.
+
+The exact approved artifact version and digest are not asserted by this document; they must be established by the publishing and repository workflow and recorded in the experience manifest.
+
+## Responsibility flow
+
+```text
+Experience manifest
+  ontology + exact approved version + integrity identity
+          |
+          v
+Host / repository catalog
+  lookup, retrieve, verify, materialize
+          |
+          v
+FSM_COS / platform boundary
+  resolve local handle, dependency closure, load order
+          |
+          v
+Renderer MicroBundle
+  observer-relative representation
+          |
+          v
+Renderer → Visualize adapter
+  contract translation; no policy rewrite
+          |
+          v
+Visualize MicroBundle
+  resources, backend execution, diagnostics
+          |
+          v
+Selected backend + host surface
+          |
+          v
+Pixels / presentation
+```
+
+Creator updates must not silently upgrade an existing experience. The author reviews and approves a new exact artifact revision, validates it, and publishes a new experience-manifest version.
+
+## Build-time source references are not runtime composition
+
+The Renderer `ProjectReference` in `integrations/RendererAdapter` is limited to build and test validation. It lets the adapter compile against the current Renderer source API and lets integration tests exercise the translation boundary.
+
+It does not:
+
+- locate a portable MicroBundle artifact;
+- retrieve or verify an artifact digest;
+- resolve a RuntimeManifest or dependency closure;
+- establish the platform-local ontology-to-runtime-handle mapping;
+- load or arbitrate a MicroBundle through FSM_COS;
+- create a composed RuntimeAssembly;
+- prove that AnyApp or another host can execute the composed capability.
+
+The Visualize project is non-packable as a NuGet capability. CI must not pack or publish it to NuGet. Ordinary NuGet dependencies remain permissible for unrelated implementation dependencies, but they do not replace the MicroBundle artifact and composition contract.
+
+## Evidence levels
+
+| Evidence | What it establishes | What it does not establish |
+| --- | --- | --- |
+| Source build and contract tests | Visualize source and contracts compile and behave as tested | Runtime MicroBundle loading |
+| Renderer adapter proof | Renderer commands cross the adapter with tested meaning/identity preservation | FSM_COS composition |
+| CPU/SVG backend proof | A frame is validated and manifested as SVG on the CPU | GPU execution or a native interactive surface |
+| Browser/WebGPU experiment | The browser experiment exercises its own WebGPU path | Execution of the C# Visualize assembly unless a real bridge is demonstrated |
+| Repository retrieval proof | Exact artifact bytes are found and their digest is verified | FSM_COS runtime composition |
+| FSM_COS integration test | The actual artifact is resolved, verified, loaded, and composed | Hardware GPU correctness |
+| Hardware-backed host proof | The selected backend executes on identified hardware and presents through the host | Unmeasured scale/performance claims |
+
+## Runtime integration still required
+
+The next implementation milestone is tracked in [issue #49](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/49). It must reuse AnyApp's existing repository-backed catalog/materializer and FSM_COS composition path rather than duplicating them.
+
+The proof must use actual Renderer and Visualize artifacts, exercise the existing composition lifecycle, and demonstrate a real Renderer frame reaching the composed Visualize CPU/SVG backend. Missing artifacts, unapproved or incompatible versions, digest mismatches, missing dependencies, duplicate/conflicting ontology registrations, invalid local mappings, malformed envelopes, and failed loads must reject composition before a host receives the result.
+
+This document defines the intended capability boundary and portable identity model. It does not claim that a durable Visualize artifact publisher, end-to-end repository resolver, FSM_COS composition proof, or hardware GPU path has already been implemented.
