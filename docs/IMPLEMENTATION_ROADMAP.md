@@ -16,6 +16,19 @@ This roadmap separates architectural preparation from evidence of a functioning 
 
 **Exit evidence:** checked-in array/resource workload, candidate comparison, and a backend decision record. The existing Direct3D 12 experiment does not count as a selection.
 
+## Milestone 0.5 — Repository-backed MicroBundle composition
+
+- Confirm/register the canonical Visualize and Renderer ontology identities and exact approved artifact versions with MicroBundleDomain and MicroBundleRepository.
+- Produce immutable capability artifacts with content digests; keep repository blob indexes out of experience manifests.
+- Reuse AnyApp's existing repository-backed catalog/materializer and FSM_COS composition path. Do not create a second repository catalog or loader in Visualize.
+- Resolve ontology + exact approved version + digest to verified artifacts, then resolve platform-local numeric runtime handles at the existing FSM_COS/platform boundary. Keep repository indexes, Domain runtime IDs, and platform handles as distinct namespaces.
+- Compose Renderer and Visualize dependency-first through FSM_COS and expose the result only after complete validation.
+- Pass a real Renderer frame through the composed Visualize capability into the existing CPU/SVG backend.
+- Fail closed for missing artifacts, unapproved/incompatible versions, digest mismatches, missing dependencies, duplicate ontology registrations, invalid local mappings, malformed envelopes, and failed loads.
+
+**Exit evidence:** a repository-backed AnyApp integration fixture proves exact artifact retrieval and digest verification, FSM_COS runtime composition, expected dependency/load order, and CPU/SVG output. This is not GPU evidence.
+
+
 ## Milestone 1 — Candidate GPU proof
 
 - Prove a real GPU-backed surface for the selected native host.
@@ -115,4 +128,4 @@ See [Physics-based lighting, shadows, and extensible math](LIGHTING_AND_SHADOWS.
 - Public APIs and package dependencies are reviewed.
 - Supported backends and hosts are explicitly named.
 - Performance claims include repeatable hardware/workload details.
-- NuGet publishing remains disabled by default and is enabled only with explicit release approval.
+- Visualize and Renderer capability artifacts are delivered through the MicroBundle/repository/FSM_COS path, not as NuGet capability packages. Ordinary NuGet implementation dependencies remain permissible. Artifact publication remains separately gated by explicit release approval.
