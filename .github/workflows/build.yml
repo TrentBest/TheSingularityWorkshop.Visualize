@@ -277,6 +277,7 @@ jobs:
           runners = {
               "array-first": Path("samples/ArrayFirstWorkload/WebGpuRunner/index.html"),
               "soldier-field": Path("samples/SoldierField/WebGpuRunner/index.html"),
+              "observer-host": Path("samples/SoldierField/WebGpuRunner/host-example.html"),
           }
           for name, source in runners.items():
               html = source.read_text(encoding="utf-8")
@@ -287,6 +288,7 @@ jobs:
           PY
           node --check /tmp/array-first-webgpu-runner.mjs
           node --check /tmp/soldier-field-webgpu-runner.mjs
+          node --check /tmp/observer-host-webgpu-runner.mjs
           node --check samples/SoldierField/WebGpuRunner/observer-api.mjs
           node --test samples/ArrayFirstWorkload/WebGpuRunner/renderer-trace.test.mjs
           node --test samples/SoldierField/WebGpuRunner/soldier-geometry.test.mjs samples/SoldierField/WebGpuRunner/soldier-cut-sheet.test.mjs samples/SoldierField/WebGpuRunner/soldier-research-simulation.test.mjs
