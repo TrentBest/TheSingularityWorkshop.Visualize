@@ -287,9 +287,11 @@ jobs:
           PY
           node --check /tmp/array-first-webgpu-runner.mjs
           node --check /tmp/soldier-field-webgpu-runner.mjs
+          node --check samples/SoldierField/WebGpuRunner/observer-api.mjs
+          node --check samples/SoldierField/WebGpuRunner/host-example.html
           node --test samples/ArrayFirstWorkload/WebGpuRunner/renderer-trace.test.mjs
           node --test samples/SoldierField/WebGpuRunner/soldier-geometry.test.mjs samples/SoldierField/WebGpuRunner/soldier-cut-sheet.test.mjs samples/SoldierField/WebGpuRunner/soldier-research-simulation.test.mjs
-          node --test samples/SoldierField/WebGpuRunner/renderer-policy.test.mjs
+          node --test samples/SoldierField/WebGpuRunner/renderer-policy.test.mjs samples/SoldierField/WebGpuRunner/observer-api.test.mjs
 
       - name: Generate Visualizer-backed SVG primitive proof
         run: dotnet run --project samples/PrimitiveGallery/VisualizeSvgProof/VisualizeSvgProof.csproj --configuration Release -- ./samples/PrimitiveGallery/generated
