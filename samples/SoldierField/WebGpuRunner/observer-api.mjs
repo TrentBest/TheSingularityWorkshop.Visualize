@@ -6,6 +6,37 @@ const finite = value => typeof value === "number" && Number.isFinite(value);
 const identifier = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
 const vector = (value, length) => Array.isArray(value) && value.length === length && value.every(finite);
 
+// Orientation is a normalized [x, y, z, w] active rotation from camera-local
+// coordinates into soldier-field.world. The returned basis is right-handed.
+export function createObserverCameraUniform(snapshot) {
+  const [qx, qy, qz, qw] = snapshot.orientation;
+  const right = [
+    1 - 2 * (qy * qy + qz * qz),
+    2 * (qx * qy + qz * qw),
+    2 * (qx * qz - qy * qw)
+  ];
+  const up = [
+    2 * (qx * qy - qz * qw),
+    1 - 2 * (qx * qx + qz * qz),
+    2 * (qy * qz + qx * qw)
+  ];
+  const forward = [
+    2 * (qx * qz + qy * qw),
+    2 * (qy * qz - qx * qw),
+    1 - 2 * (qx * qx + qy * qy)
+  ];
+  return new Float32Array([
+    ...snapshot.position, 0,
+    ...right, 0,
+    ...up, 0,
+    ...forward, 0,
+    Math.tan(snapshot.projection.verticalFieldOfViewRadians / 2),
+    snapshot.viewport.width / snapshot.viewport.height,
+    snapshot.projection.near,
+    snapshot.projection.far
+  ]);
+}
+
 export function validateObserverState(value) {
   if (!value || typeof value !== "object") return { valid: false, error: "Observer state must be an object." };
   if (value.schemaVersion !== SOLDIER_FIELD_OBSERVER_SCHEMA_VERSION) return { valid: false, error: "Unsupported observer schema version." };
