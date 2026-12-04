@@ -10,8 +10,8 @@
     <Version>0.1.0-alpha.1</Version>
     <Authors>TheSingularityWorkshop</Authors>
     <Company>The Singularity Workshop</Company>
-    <Description>Vulkan adapter enumeration provider for Visualize GPU system detection.</Description>
-    <PackageTags>visualize;gpu;vulkan;hardware;enumeration</PackageTags>
+    <Description>Optional Vulkan adapter for Visualize GPU device creation and native buffer allocation.</Description>
+    <PackageTags>visualize;gpu;vulkan;hardware;buffers;allocation</PackageTags>
     <RepositoryUrl>https://github.com/TrentBest/TheSingularityWorkshop.Visualize</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
