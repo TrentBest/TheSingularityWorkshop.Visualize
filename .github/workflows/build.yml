@@ -797,6 +797,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Restore Drone Construction proof dependency graph
+        env:
+          WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
         run: dotnet restore integrations/RendererAdapter/DroneConstructionProof/DroneConstructionFrameProof.csproj -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}"
 
       - name: Build Drone Construction proof dependency graph serially
