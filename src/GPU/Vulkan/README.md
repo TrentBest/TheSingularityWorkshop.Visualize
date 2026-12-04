@@ -1,6 +1,6 @@
 # Visualize GPU Vulkan Adapter
 
-This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vulkan 2.23.0 and includes the first logical-device creation path.
+This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vulkan 2.23.0 and includes logical-device creation plus dedicated native buffer allocation.
 
 ## Current scope
 
@@ -10,10 +10,13 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Creates a logical device only when the caller explicitly selects an adapter ID returned by the inventory.
 - Selects a graphics-capable queue family by capability, then retrieves and retains queue index zero from that family.
 - Translates all API-neutral `GpuBufferUsage` values into Vulkan buffer creation flags through the independently testable `VulkanBufferUsageMapper`.
+- Selects a compatible Vulkan memory type from the selected physical device's memory properties, preferring device-local memory without requiring it.
+- Creates a Vulkan buffer, queries its memory requirements, allocates a dedicated memory block, and binds the allocation.
+- Tracks child buffers under the device lifetime lock; disposing a buffer releases its buffer and memory, while disposing the device first waits idle and destroys every remaining child allocation before destroying the logical device.
 - Reports the selected device identity through the API-neutral `GpuDeviceInfo` contract.
 - Owns and disposes the logical device, instance, and Vulkan loader wrapper in a deterministic order.
 
-The queue is retained but not submitted to. Buffer usage translation is now explicit and covered by deterministic tests, but **native buffer allocation is not yet implemented**. The device does not allocate GPU buffers, upload data, perform readback, render pixels, or present to a host surface. `IGpuDevice.ReadbackAsync` defines a bounded, API-neutral readback contract, but this adapter explicitly throws `NotSupportedException` until native transfer and synchronization are implemented. Calls to `CreateBufferAsync` and `UploadAsync` also fail explicitly rather than pretending to perform GPU work.
+**Native buffer allocation is now implemented.** Upload, readback, command submission, rendering, pixel verification, and host presentation are not implemented. `IGpuDevice.ReadbackAsync` defines a bounded, API-neutral readback contract, but this adapter explicitly throws `NotSupportedException` until staging, transfer submission, and synchronization are implemented. `UploadAsync` also fails explicitly. Buffer allocation alone is not evidence that data has been transferred or that a GPU workload has executed.
 
 Vulkan's `driverVersion` is vendor-defined. It is preserved as a hexadecimal raw value rather than presented as a universally meaningful semantic version. Memory values are heap totals, not a promise of currently available memory or a memory budget.
 
@@ -23,4 +26,4 @@ Register `VulkanAdapterProvider` with `GpuSystemDetector` from the application c
 
 ## Evidence boundary
 
-A returned adapter is **discovered**, not initialized. A successfully returned `VulkanGpuDevice` proves **logical-device-created** for that selected adapter. The usage mapper proves only deterministic flag translation. Neither state proves native buffer allocation, upload, GPU workload execution, pixel correctness, host presentation, or physical-GPU performance. A software Vulkan implementation may appear in the inventory and must not be counted as physical-GPU performance evidence.
+A returned adapter is **discovered**, not initialized. A successfully returned `VulkanGpuDevice` proves **logical-device-created** for that selected adapter. A successfully returned `IGpuBuffer` proves **native-buffer-allocated-and-bound** for that device. It does not prove upload, GPU workload execution, pixel correctness, host presentation, or physical-GPU performance. A software Vulkan implementation may appear in the inventory and must not be counted as physical-GPU performance evidence.
