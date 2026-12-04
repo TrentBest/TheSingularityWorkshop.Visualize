@@ -209,6 +209,23 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
     }
 
     /// <inheritdoc />
+    public ValueTask<byte[]> ReadbackAsync(
+        IGpuBuffer source,
+        ulong sizeInBytes,
+        ulong sourceOffset = 0,
+        CancellationToken cancellationToken = default)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(source);
+        source.Descriptor.ValidateReadbackRange(sourceOffset, sizeInBytes);
+        if (source.IsDisposed)
+            throw new ObjectDisposedException(nameof(source));
+        cancellationToken.ThrowIfCancellationRequested();
+        throw new NotSupportedException(
+            "Vulkan buffer readback is not implemented until native allocation, transfer submission, and synchronization are available.");
+    }
+
+    /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
         if (_disposed)
