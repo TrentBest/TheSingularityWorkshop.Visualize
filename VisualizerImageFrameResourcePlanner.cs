@@ -1,0 +1,83 @@
+namespace TheSingularityWorkshop.Visualize;
+
+/// <summary>A unique retained-image payload selected for one frame.</summary>
+public sealed record VisualizerPlannedImage(
+    VisualizerImageId Id,
+    ulong ContentRevision,
+    VisualizerRetainedImagePayload Snapshot);
+
+/// <summary>A frame composition operation mapped to its unique image-payload resource.</summary>
+public sealed record VisualizerPlannedImageComposition(
+    int CompositionIndex,
+    VisualizerImageComposition Composition,
+    int ImageResourceIndex);
+
+/// <summary>A CPU-side snapshot of the retained-image payloads required by a frame.</summary>
+public sealed class VisualizerImageFrameResourcePlan
+{
+    internal VisualizerImageFrameResourcePlan(
+        IReadOnlyList<VisualizerPlannedImage> images,
+        IReadOnlyList<VisualizerPlannedImageComposition> compositions)
+    {
+        Images = images;
+        Compositions = compositions;
+    }
+
+    /// <summary>Gets unique immutable image payloads in first-use order.</summary>
+    public IReadOnlyList<VisualizerPlannedImage> Images { get; }
+
+    /// <summary>Gets image composition operations in the exact order supplied by the frame.</summary>
+    public IReadOnlyList<VisualizerPlannedImageComposition> Compositions { get; }
+}
+
+/// <summary>Resolves and de-duplicates retained-image payloads referenced by a Visualizer frame.</summary>
+public static class VisualizerImageFrameResourcePlanner
+{
+    /// <summary>
+    /// Resolves each distinct image identity once and preserves the frame's back-to-front composition order.
+    /// The returned plan is a CPU snapshot only; it does not upload pixels or execute a presentation backend.
+    /// </summary>
+    public static VisualizerImageFrameResourcePlan Plan(
+        VisualizerFrame frame,
+        IVisualizerImageResourceProvider resources)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        ArgumentNullException.ThrowIfNull(resources);
+
+        var images = new List<VisualizerPlannedImage>();
+        var imageIndices = new Dictionary<VisualizerImageId, int>();
+        var compositions = new VisualizerPlannedImageComposition[frame.ImageCompositions.Count];
+
+        for (var compositionIndex = 0;
+             compositionIndex < frame.ImageCompositions.Count;
+             compositionIndex++)
+        {
+            var composition = frame.ImageCompositions[compositionIndex];
+            if (!imageIndices.TryGetValue(composition.Image, out var imageIndex))
+            {
+                if (!resources.TryGetImage(composition.Image, out var payload) || payload is null)
+                    throw new InvalidOperationException(
+                        $"Image composition {compositionIndex} references missing retained-image payload {composition.Image.Value}.");
+                if (payload.Descriptor.Image != composition.Image)
+                    throw new InvalidOperationException(
+                        $"Image composition {compositionIndex} resolved payload identity {payload.Descriptor.Image.Value}, expected {composition.Image.Value}.");
+
+                imageIndex = images.Count;
+                imageIndices.Add(composition.Image, imageIndex);
+                images.Add(new VisualizerPlannedImage(
+                    composition.Image,
+                    payload.Descriptor.ContentRevision,
+                    payload));
+            }
+
+            compositions[compositionIndex] = new VisualizerPlannedImageComposition(
+                compositionIndex,
+                composition,
+                imageIndex);
+        }
+
+        return new VisualizerImageFrameResourcePlan(
+            Array.AsReadOnly(images.ToArray()),
+            Array.AsReadOnly(compositions));
+    }
+}
