@@ -8,11 +8,11 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Enumerates every physical device exposed by the loader.
 - Reports Vulkan device name/type, raw vendor and device IDs, raw driver-version bits, API version, memory-heap totals, and graphics/compute/transfer queue availability.
 - Creates a logical device only when the caller explicitly selects an adapter ID returned by the inventory.
-- Selects a graphics-capable queue family by capability rather than assuming enumeration order or primary-display status.
+- Selects a graphics-capable queue family by capability rather than assuming enumeration order or primary-display status, then retrieves and retains queue index zero from that family.
 - Reports the selected device identity through the API-neutral `GpuDeviceInfo` contract.
 - Owns and disposes the logical device, instance, and Vulkan loader wrapper in a deterministic order.
 
-The current logical-device slice does **not** retrieve a queue handle, allocate GPU buffers, upload data, submit commands, perform readback, render pixels, or present to a host surface. Those remain the next execution milestones. `IGpuDevice.ReadbackAsync` now defines a bounded, API-neutral readback contract (including `TransferSource` validation and a caller-owned snapshot), but this Vulkan adapter explicitly throws `NotSupportedException` until native transfer and synchronization are implemented. Calls to `CreateBufferAsync` and `UploadAsync` also fail explicitly rather than pretending to perform GPU work.
+The current device slice retrieves and retains a graphics queue handle, but does **not** submit commands, allocate GPU buffers, upload data, perform readback, render pixels, or present to a host surface. Those remain the next execution milestones. `IGpuDevice.ReadbackAsync` now defines a bounded, API-neutral readback contract (including `TransferSource` validation and a caller-owned snapshot), but this Vulkan adapter explicitly throws `NotSupportedException` until native transfer and synchronization are implemented. Calls to `CreateBufferAsync` and `UploadAsync` also fail explicitly rather than pretending to perform GPU work.
 
 Vulkan's `driverVersion` is vendor-defined. It is preserved as a hexadecimal raw value rather than presented as a universally meaningful semantic version. Memory values are heap totals, not a promise of currently available memory or a memory budget.
 
