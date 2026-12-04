@@ -1,6 +1,6 @@
 # Native Vulkan GPU Proof — First Device-Backed Milestone
 
-**Status (2026-12-04):** the first logical-device creation slice is implemented on `development`. The Vulkan adapter now creates a Vulkan 1.0 instance, enumerates physical devices, matches an explicitly selected inventory ID, selects a graphics-capable queue family, and creates a logical device. It does not yet retrieve/use a queue handle, allocate buffers, upload data, submit commands, render pixels, or establish hardware execution. The API-neutral bounded readback contract and descriptor validation are now defined; the Vulkan operation remains explicitly unsupported. The remaining milestones below are still implementation work.
+**Status (2026-12-04):** the first logical-device creation slice is implemented on `development`. The Vulkan adapter now creates a Vulkan 1.0 instance, enumerates physical devices, matches an explicitly selected inventory ID, selects a graphics-capable queue family, and creates a logical device. It now retrieves and retains the selected graphics queue handle, but does not yet submit commands, allocate buffers, upload data, render pixels, or establish hardware execution. The API-neutral bounded readback contract and descriptor validation are now defined; the Vulkan operation remains explicitly unsupported. The remaining milestones below are still implementation work.
 
 This is the first implementation slice under [Visualize #2](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/2). It deliberately starts below the WPF surface boundary so native GPU execution can be proven without waiting for AnyApp's host integration.
 
@@ -17,7 +17,7 @@ This is the first implementation slice under [Visualize #2](https://github.com/T
 
 1. Reuse `VulkanAdapterProvider` for physical-device inventory; do not duplicate discovery.
 2. Add explicit device creation for a caller-selected enumerated adapter. Select queue families by required capabilities, not enumeration order.
-3. Report device-created state separately from discovered state, including selected queue-family/capabilities and actionable initialization failures. **Current slice:** explicit adapter matching, graphics-family selection, and logical-device creation are present; queue retrieval and submission are not yet implemented.
+3. Report device-created state separately from discovered state, including selected queue-family/capabilities and actionable initialization failures. **Current slice:** explicit adapter matching, graphics-family selection, logical-device creation, and graphics queue retrieval/retention are present; queue submission is not yet implemented.
 4. Implement `IGpuDevice` and `IGpuBuffer` in the optional Vulkan adapter. Validate descriptors and usage flags before allocation.
 5. Implement bounded contiguous upload through a host-visible staging/mapped allocation and the required Vulkan transfer/synchronization path. Do not assume device-local memory is host-mappable.
 6. **Contract now present:** `IGpuDevice.ReadbackAsync` returns a caller-owned byte-array snapshot for an explicit bounded range. `GpuBufferDescriptor.ValidateReadbackRange` requires `TransferSource`, checks overflow-safe bounds, and rejects lengths above `int.MaxValue`. The Vulkan adapter still throws `NotSupportedException`; native transfer, completion, and byte verification remain unimplemented. Add deterministic readback/verification of uploaded bytes, repeated upload, range rejection, disposal, and in-flight lifetime tests.
@@ -62,7 +62,7 @@ Record cold initialization, CPU preparation, bytes encoded, bytes submitted, phy
 Use these evidence labels consistently:
 
 - **discovered** — API enumerated an adapter;
-- **device-created** — a logical device was created for the explicitly selected adapter (queue retrieval is separately tracked until implemented);
+- **device-created** — a logical device was created for the explicitly selected adapter and its selected graphics queue was retrieved;
 - **GPU-executed** — commands actually ran on the selected device;
 - **pixel-verified** — GPU-produced image readback matched deterministic expectations;
 - **host-presented** — pixels were presented through the actual AnyApp surface;
