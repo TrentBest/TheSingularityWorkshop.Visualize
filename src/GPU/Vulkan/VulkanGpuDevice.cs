@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
+using VulkanBuffer = Silk.NET.Vulkan.Buffer;
 
 namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
@@ -17,7 +18,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
     private readonly Instance _instance;
     private readonly PhysicalDevice _physicalDevice;
     private readonly Device _device;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     private VulkanGpuDevice(
         Vk vk,
@@ -202,7 +203,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             descriptor.Validate();
             cancellationToken.ThrowIfCancellationRequested();
 
-            Buffer buffer = default;
+            VulkanBuffer buffer = default;
             DeviceMemory memory = default;
             var bufferCreated = false;
 
