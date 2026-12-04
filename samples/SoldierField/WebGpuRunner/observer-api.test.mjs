@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSoldierFieldObserver, SOLDIER_FIELD_SCENE_ID, SOLDIER_FIELD_COORDINATE_SPACE_ID, validateObserverState } from "./observer-api.mjs";
+import { createSoldierFieldObserver, createObserverCameraUniform, SOLDIER_FIELD_SCENE_ID, SOLDIER_FIELD_COORDINATE_SPACE_ID, validateObserverState } from "./observer-api.mjs";
 
 const state = (observerId = "overview", overrides = {}) => ({
   schemaVersion: 1,
@@ -56,4 +56,36 @@ test("rejects a state for a different scene identity", () => {
   const observer = createSoldierFieldObserver();
   observer.setReady(true);
   assert.equal(observer.setObserverState(state("overview", { sceneId: "other.scene" })).status, "invalid");
+});
+
+test("maps identity orientation to a right-handed +X right, +Y up, +Z forward camera basis", () => {
+  const uniform = createObserverCameraUniform(state());
+  assert.deepEqual(Array.from(uniform.slice(4, 7)), [1, 0, 0]);
+  assert.deepEqual(Array.from(uniform.slice(8, 11)), [0, 1, 0]);
+  assert.deepEqual(Array.from(uniform.slice(12, 15)), [0, 0, 1]);
+});
+
+test("maps a positive quarter-turn about +Y using the [x, y, z, w] camera-local-to-world convention", () => {
+  const half = Math.SQRT1_2;
+  const uniform = createObserverCameraUniform(state("overview", {
+    orientation: [0, half, 0, half]
+  }));
+  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `expected ${actual} ≈ ${expected}`);
+  [0, 0, -1].forEach((value, i) => close(uniform[4 + i], value));
+  [0, 1, 0].forEach((value, i) => close(uniform[8 + i], value));
+  [1, 0, 0].forEach((value, i) => close(uniform[12 + i], value));
+});
+
+test("viewport resize preserves observer identity and pose while updating perspective aspect", () => {
+  const observer = createSoldierFieldObserver();
+  observer.setReady(true);
+  const initial = state("overview");
+  assert.equal(observer.setObserverState(initial).accepted, true);
+  const resized = state("overview", { viewport: { width: 1600, height: 900 } });
+  assert.equal(observer.setObserverState(resized).accepted, true);
+  const snapshot = observer.getObserverState("overview");
+  assert.equal(snapshot.observerId, "overview");
+  assert.deepEqual(snapshot.position, initial.position);
+  assert.deepEqual(snapshot.orientation, initial.orientation);
+  assert.equal(createObserverCameraUniform(snapshot)[17], 1600 / 900);
 });
