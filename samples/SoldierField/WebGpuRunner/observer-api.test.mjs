@@ -87,5 +87,6 @@ test("viewport resize preserves observer identity and pose while updating perspe
   assert.equal(snapshot.observerId, "overview");
   assert.deepEqual(snapshot.position, initial.position);
   assert.deepEqual(snapshot.orientation, initial.orientation);
-  assert.equal(createObserverCameraUniform(snapshot)[17], 1600 / 900);
+  const aspect = createObserverCameraUniform(snapshot)[17];
+  assert.ok(Math.abs(aspect - (1600 / 900)) < 1e-6, `expected ${aspect} ≈ ${1600 / 900}`);
 });
