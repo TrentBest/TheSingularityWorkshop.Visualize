@@ -40,6 +40,22 @@ The repository maps that portable reference to its own private blob index. The p
 
 The exact approved artifact version and digest are not asserted by this document; they must be established by the publishing and repository workflow and recorded in the experience manifest.
 
+## Host activation contract
+
+After FSM_COS has successfully composed the bundle, the host may call
+`VisualizeMicroBundle.CreateVisualizer(backend, resources)` on the composed
+bundle instance. The bundle records the composition runtime during `Load`,
+rejects activation before that lifecycle step, and creates the existing
+`Visualizer` using the backend and resource provider supplied by the host.
+
+The returned `Visualizer` owns disposal of the supplied backend; the host
+controls that lifetime by disposing the Visualizer. The MicroBundle itself does
+not create a graphics device, select a backend, or acquire native resources.
+
+This is the executable activation contract, not proof that a repository artifact
+has been retrieved, digest-verified, resolved through FSM_COS, or exercised by
+AnyApp. Those remain separate acceptance requirements in issue #49.
+
 ## Responsibility flow
 
 ```text
