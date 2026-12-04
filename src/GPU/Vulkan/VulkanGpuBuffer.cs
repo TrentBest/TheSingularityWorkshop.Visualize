@@ -1,4 +1,5 @@
 using Silk.NET.Vulkan;
+using VulkanBuffer = Silk.NET.Vulkan.Buffer;
 
 namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
@@ -11,7 +12,7 @@ internal sealed class VulkanGpuBuffer : IGpuBuffer
 
     internal VulkanGpuBuffer(
         VulkanGpuDevice owner,
-        Buffer buffer,
+        VulkanBuffer buffer,
         DeviceMemory memory,
         GpuBufferDescriptor descriptor)
     {
@@ -27,7 +28,7 @@ internal sealed class VulkanGpuBuffer : IGpuBuffer
     /// <inheritdoc />
     public bool IsDisposed => _isDisposed;
 
-    internal Buffer NativeBuffer { get; private set; }
+    internal VulkanBuffer NativeBuffer { get; private set; }
 
     internal DeviceMemory NativeMemory { get; private set; }
 
