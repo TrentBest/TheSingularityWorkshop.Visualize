@@ -41,16 +41,17 @@ public sealed class VisualizeMicroBundleTests
 
         Assert.Equal(42UL, bundle.RuntimeId);
         Assert.True(bundle.IsLoaded);
-        Assert.True(context.WasUsed);
+        Assert.False(context.WasUsed);
     }
 
     [Fact]
-    public void VisualizerActivationFailsBeforeComposition()
+    public async Task VisualizerActivationFailsBeforeComposition()
     {
         var bundle = new VisualizeMicroBundle();
+        await using var backend = new TestBackend();
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
-            bundle.CreateVisualizer(new TestBackend(), new VisualizerResourceCatalog()));
+            bundle.CreateVisualizer(backend, new VisualizerResourceCatalog()));
 
         Assert.Contains("must be composed by FSM_COS", exception.Message);
     }
