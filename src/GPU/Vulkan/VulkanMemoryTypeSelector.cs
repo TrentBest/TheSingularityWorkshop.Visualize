@@ -23,6 +23,12 @@ public static class VulkanMemoryTypeSelector
         if (memoryProperties.MemoryTypeCount > 32)
             throw new ArgumentOutOfRangeException(nameof(memoryProperties), "Vulkan reported more than 32 memory types.");
 
+        var validTypeMask = memoryProperties.MemoryTypeCount == 32
+            ? uint.MaxValue
+            : (1u << checked((int)memoryProperties.MemoryTypeCount)) - 1u;
+        if ((typeFilter & ~validTypeMask) != 0)
+            throw new ArgumentOutOfRangeException(nameof(typeFilter), "The memory type filter references an index outside the reported memory type count.");
+
         var preferred = requiredProperties | preferredProperties;
         for (uint i = 0; i < memoryProperties.MemoryTypeCount; i++)
         {
