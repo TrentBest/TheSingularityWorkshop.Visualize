@@ -7,7 +7,7 @@ namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 internal sealed class VulkanGpuBuffer : IGpuBuffer
 {
     private readonly VulkanGpuDevice _owner;
-    private bool _isDisposed;
+    private volatile bool _isDisposed;
 
     internal VulkanGpuBuffer(
         VulkanGpuDevice owner,
