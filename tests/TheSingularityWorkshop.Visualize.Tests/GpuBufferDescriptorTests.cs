@@ -89,6 +89,39 @@ public sealed class GpuBufferDescriptorTests
     }
 
     [Fact]
+    public void ValidateReadbackRange_AcceptsExactFitAndZeroLengthAtEnd()
+    {
+        var descriptor = new GpuBufferDescriptor(16, GpuBufferUsage.TransferSource);
+        descriptor.ValidateReadbackRange(8, 8);
+        descriptor.ValidateReadbackRange(16, 0);
+    }
+
+    [Fact]
+    public void ValidateReadbackRange_RejectsMissingTransferSourceUsage()
+    {
+        var descriptor = new GpuBufferDescriptor(16, GpuBufferUsage.TransferDestination);
+        Assert.Throws<InvalidOperationException>(() => descriptor.ValidateReadbackRange(0, 1));
+    }
+
+    [Fact]
+    public void ValidateReadbackRange_RejectsOutOfBoundsAndOverflowingRanges()
+    {
+        var descriptor = new GpuBufferDescriptor(16, GpuBufferUsage.TransferSource);
+        Assert.Throws<ArgumentOutOfRangeException>(() => descriptor.ValidateReadbackRange(17, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => descriptor.ValidateReadbackRange(8, 9));
+        var huge = new GpuBufferDescriptor(ulong.MaxValue, GpuBufferUsage.TransferSource);
+        Assert.Throws<ArgumentOutOfRangeException>(() => huge.ValidateReadbackRange(ulong.MaxValue - 3, 4));
+    }
+
+    [Fact]
+    public void ValidateReadbackRange_RejectsManagedArrayLengthOverflow()
+    {
+        var descriptor = new GpuBufferDescriptor((ulong)int.MaxValue + 1, GpuBufferUsage.TransferSource);
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => descriptor.ValidateReadbackRange(0, (ulong)int.MaxValue + 1));
+    }
+
+    [Fact]
     public void GpuDeviceInfo_PreservesAvailableDeviceDiagnostics()
     {
         var info = new GpuDeviceInfo(
