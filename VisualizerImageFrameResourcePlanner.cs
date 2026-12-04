@@ -1,12 +1,18 @@
 namespace TheSingularityWorkshop.Visualize;
 
 /// <summary>A unique retained-image payload selected for one frame.</summary>
+/// <param name="Id">Stable retained-image identity.</param>
+/// <param name="ContentRevision">Content revision represented by the immutable payload snapshot.</param>
+/// <param name="Snapshot">The CPU-side immutable pixel payload.</param>
 public sealed record VisualizerPlannedImage(
     VisualizerImageId Id,
     ulong ContentRevision,
     VisualizerRetainedImagePayload Snapshot);
 
 /// <summary>A frame composition operation mapped to its unique image-payload resource.</summary>
+/// <param name="CompositionIndex">Original composition index in the frame.</param>
+/// <param name="Composition">The original image identity and back-to-front layer.</param>
+/// <param name="ImageResourceIndex">Index into the plan's unique image list.</param>
 public sealed record VisualizerPlannedImageComposition(
     int CompositionIndex,
     VisualizerImageComposition Composition,
