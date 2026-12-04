@@ -12,7 +12,7 @@ public static class VulkanMemoryTypeSelector
     /// <exception cref="ArgumentOutOfRangeException">The memory type filter is empty or the reported type count is invalid.</exception>
     /// <exception cref="InvalidOperationException">No compatible memory type satisfies the required properties.</exception>
     public static uint Find(
-        in PhysicalDeviceMemoryProperties memoryProperties,
+        PhysicalDeviceMemoryProperties memoryProperties,
         uint typeFilter,
         MemoryPropertyFlags requiredProperties,
         MemoryPropertyFlags preferredProperties = 0)
