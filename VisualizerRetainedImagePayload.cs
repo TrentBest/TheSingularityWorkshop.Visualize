@@ -196,6 +196,7 @@ public sealed class VisualizerRetainedImagePayloadStore : IVisualizerImageResour
                 throw new ArgumentException(
                     "A bounded patch must preserve image extent and source bucket; use a full payload replacement otherwise.",
                     nameof(updatedDescriptor));
+            _ = VisualizerRetainedImagePayload.GetBytesPerPixel(pixelFormat);
             if (pixelFormat != current.PixelFormat)
                 throw new ArgumentException(
                     "A bounded patch must use the current image pixel format.",
