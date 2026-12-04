@@ -98,7 +98,7 @@ public sealed class VisualizerRetainedImagePayloadTests
         Assert.Null(stale);
         Assert.True(store.TryGetImage(new VisualizerImageId(1), out var current));
         Assert.Same(payload, current);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, current.CopyPixels());
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, current!.CopyPixels());
     }
 
     [Fact]
