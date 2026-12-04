@@ -5,7 +5,7 @@ namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
 /// <summary>A device-owned Vulkan buffer and its dedicated memory allocation.</summary>
 /// <remarks>Native handles remain internal to the Vulkan adapter.</remarks>
-internal sealed class VulkanGpuBuffer : IGpuBuffer
+internal sealed unsafe class VulkanGpuBuffer : IGpuBuffer
 {
     private readonly VulkanGpuDevice _owner;
     private volatile bool _isDisposed;
