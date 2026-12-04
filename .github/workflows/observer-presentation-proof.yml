@@ -74,6 +74,8 @@ jobs:
           test -s ./artifacts/observer-frame/observer-x-000.svg
           test -s ./artifacts/observer-frame/observer-x-050.svg
           test -s ./artifacts/observer-frame/observer-frame-report.json
+          test -s ./artifacts/observer-frame/handoff-pending.svg
+          test -s ./artifacts/observer-frame/handoff-committed.svg
           grep -q 'Observer-driven frame / X=0' ./artifacts/observer-frame/observer-x-000.svg
           grep -q 'Observer-driven frame / X=50' ./artifacts/observer-frame/observer-x-050.svg
           python - <<'PY'
@@ -87,6 +89,12 @@ jobs:
           assert a["commandCount"] == b["commandCount"] == report["subjects"] == 4, report
           assert [r["representation"] for r in a["rows"]] != [r["representation"] for r in b["rows"]], report
           assert all(row["selectedIndices"] > 0 for frame in report["frames"] for row in frame["rows"]), report
+          handoff = report["handoff"]
+          assert handoff["backend"] == "CPU/SVG", handoff
+          assert handoff["pendingRepresentation"] == "Semantic", handoff
+          assert handoff["committedRepresentation"] == "Near", handoff
+          assert handoff["pendingCommandCount"] == handoff["committedCommandCount"] == 1, handoff
+          assert handoff["pendingFrameRendered"] and handoff["committedFrameRendered"], handoff
           print(json.dumps(report, indent=2))
           PY
       - name: Upload observer-driven SVG frames and report
