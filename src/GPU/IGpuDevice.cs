@@ -27,4 +27,18 @@ public interface IGpuDevice : IAsyncDisposable
         ReadOnlyMemory<byte> source,
         ulong destinationOffset = 0,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Copies a bounded GPU buffer region into a new caller-owned byte array.</summary>
+    /// <remarks>
+    /// The source must declare <see cref="GpuBufferUsage.TransferSource"/>. A successful return
+    /// means the transfer has completed and the returned snapshot is independent of the GPU
+    /// allocation. Implementations must not return while the requested bytes are in flight.
+    /// Cancellation may prevent work not yet submitted; after submission, resources must remain
+    /// alive until native work is safely complete before cancellation is reported.
+    /// </remarks>
+    ValueTask<byte[]> ReadbackAsync(
+        IGpuBuffer source,
+        ulong sizeInBytes,
+        ulong sourceOffset = 0,
+        CancellationToken cancellationToken = default);
 }
