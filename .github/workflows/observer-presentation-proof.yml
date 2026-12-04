@@ -62,7 +62,7 @@ jobs:
       - name: Build observer presentation proof
         env:
           WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
-        run: dotnet build integrations/GuiSvg/ObserverFrameProof/ObserverFrameProof.csproj --configuration Release --no-restore
+        run: dotnet build integrations/GuiSvg/ObserverFrameProof/ObserverFrameProof.csproj --configuration Release --no-restore -m:1
       - name: Generate two observer-driven GUI.SVG frames
         env:
           WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
