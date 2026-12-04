@@ -21,18 +21,24 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         Vk vk,
         Instance instance,
         Device device,
+        Queue graphicsQueue,
         uint queueFamilyIndex,
         GpuDeviceInfo info)
     {
         _vk = vk;
         _instance = instance;
         _device = device;
+        GraphicsQueue = graphicsQueue;
         QueueFamilyIndex = queueFamilyIndex;
         Info = info;
     }
 
-    /// <summary>Gets the queue family selected for graphics work.</summary>
+    /// <summary>Gets the graphics queue family selected for this device.</summary>
     public uint QueueFamilyIndex { get; }
+
+    /// <summary>Gets the graphics queue retrieved from the owned logical device.</summary>
+    /// <remarks>Internal until queue submission and synchronization contracts are implemented.</remarks>
+    internal Queue GraphicsQueue { get; }
 
     /// <inheritdoc />
     public GpuDeviceInfo Info { get; }
@@ -155,6 +161,10 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 throw new InvalidOperationException($"Vulkan logical-device creation failed: {deviceResult}.");
             deviceCreated = true;
 
+            // Vulkan queues are retrieved from the logical device after creation. Queue index zero
+            // is valid because the matching queue-create info requested one queue from this family.
+            vk.GetDeviceQueue(device, selectedQueueFamily, 0, out var graphicsQueue);
+
             var name = ReadDeviceName(&selectedProperties);
             var info = new GpuDeviceInfo(
                 string.IsNullOrWhiteSpace(name) ? "Vulkan device" : name,
@@ -164,7 +174,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 IsSoftware: selectedProperties.DeviceType == PhysicalDeviceType.Cpu);
 
             var result = new VulkanGpuDevice(
-                vk, instance, device, selectedQueueFamily, info);
+                vk, instance, device, graphicsQueue, selectedQueueFamily, info);
 
             // Ownership has moved to the returned object.
             vk = null;
