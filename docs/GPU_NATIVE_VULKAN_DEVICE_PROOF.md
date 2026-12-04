@@ -1,6 +1,6 @@
 # Native Vulkan GPU Proof — First Device-Backed Milestone
 
-**Status:** implementation plan; no logical device, native buffer upload, GPU render target, or hardware execution is claimed yet.
+**Status (2026-12-04):** the first logical-device creation slice is implemented on `development`. The Vulkan adapter now creates a Vulkan 1.0 instance, enumerates physical devices, matches an explicitly selected inventory ID, selects a graphics-capable queue family, and creates a logical device. It does not yet retrieve/use a queue handle, allocate buffers, upload data, submit commands, render pixels, or establish hardware execution. The remaining milestones below are still implementation work.
 
 This is the first implementation slice under [Visualize #2](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/2). It deliberately starts below the WPF surface boundary so native GPU execution can be proven without waiting for AnyApp's host integration.
 
@@ -17,11 +17,15 @@ This is the first implementation slice under [Visualize #2](https://github.com/T
 
 1. Reuse `VulkanAdapterProvider` for physical-device inventory; do not duplicate discovery.
 2. Add explicit device creation for a caller-selected enumerated adapter. Select queue families by required capabilities, not enumeration order.
-3. Report device-created state separately from discovered state, including selected queue/capabilities and actionable initialization failures.
+3. Report device-created state separately from discovered state, including selected queue/capabilities and actionable initialization failures. **Current slice:** explicit adapter matching, graphics-family selection, and logical-device creation are present; queue retrieval and submission are not yet implemented.
 4. Implement `IGpuDevice` and `IGpuBuffer` in the optional Vulkan adapter. Validate descriptors and usage flags before allocation.
 5. Implement bounded contiguous upload through a host-visible staging/mapped allocation and the required Vulkan transfer/synchronization path. Do not assume device-local memory is host-mappable.
 6. Add deterministic readback/verification of uploaded bytes, repeated upload, range rejection, disposal, and in-flight lifetime tests.
 7. Run on at least one named physical GPU and preserve device, driver, API, runtime, source SHA, and raw verification output. A software Vulkan device is correctness evidence only and must be labelled as such.
+
+## Host-owned Vulkan context (MyVR / OpenXR follow-on)
+
+The standalone owned-device path must remain independent of host integration. MyVR's OpenXR runtime creates the Vulkan instance, physical device, logical device, and graphics queue through its Vulkan enable2 initialization. Visualize must therefore add a separate borrowed-context mode for MyVR: accept trusted host-owned handles and queue identity, create only Visualize-owned child resources, and never destroy or replace host-owned instance/device/queue handles. Queue submission, synchronization, and image-layout transitions need an explicit contract. MyVR retains ownership of OpenXR frame pacing, swapchain acquire/wait/release, projection views, and `xrEndFrame`; Visualize must not advance or block that lifecycle. Offscreen pixel proof does not close this integration gate.
 
 ## Milestone 2 — GPU-owned pixels
 
