@@ -70,4 +70,23 @@ public readonly record struct GpuBufferDescriptor(
                 "GPU upload range exceeds the destination buffer size.");
         }
     }
+
+    /// <summary>Validates a contiguous readback range and its transfer-source usage.</summary>
+    /// <remarks>The result is a managed byte array, so the requested length cannot exceed <see cref="int.MaxValue"/>.</remarks>
+    public void ValidateReadbackRange(ulong sourceOffset, ulong readbackSizeInBytes)
+    {
+        Validate();
+
+        if ((Usage & GpuBufferUsage.TransferSource) == 0)
+            throw new InvalidOperationException("GPU readback requires the buffer to declare TransferSource usage.");
+
+        if (sourceOffset > SizeInBytes)
+            throw new ArgumentOutOfRangeException(nameof(sourceOffset), sourceOffset, "GPU readback offset exceeds the source buffer size.");
+
+        if (readbackSizeInBytes > SizeInBytes - sourceOffset)
+            throw new ArgumentOutOfRangeException(nameof(readbackSizeInBytes), readbackSizeInBytes, "GPU readback range exceeds the source buffer size.");
+
+        if (readbackSizeInBytes > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(readbackSizeInBytes), readbackSizeInBytes, "GPU readback cannot exceed the maximum managed byte-array length.");
+    }
 }
