@@ -254,10 +254,10 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             }
             catch
             {
-                if (memory.Handle != 0)
-                    _vk.FreeMemory(_device, memory, null);
                 if (bufferCreated)
                     _vk.DestroyBuffer(_device, buffer, null);
+                if (memory.Handle != 0)
+                    _vk.FreeMemory(_device, memory, null);
                 throw;
             }
         }
