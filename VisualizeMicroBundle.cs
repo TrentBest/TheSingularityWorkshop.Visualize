@@ -7,8 +7,9 @@ namespace TheSingularityWorkshop.Visualize;
 /// </summary>
 /// <remarks>
 /// The bundle declares the Visualize capability but does not construct a
-/// <see cref="Visualizer"/>. A host must supply the backend and resource provider,
-/// preserving host ownership of graphics-device and resource lifetimes.
+/// <see cref="Visualizer"/> during composition. A host supplies the backend and
+/// resource provider when it activates the capability, preserving host ownership
+/// of graphics-device and resource lifetimes.
 /// </remarks>
 #if WORKSHOP_USE_REPOSITORY_SOURCES
 public sealed class VisualizeMicroBundle : IPortableMicroBundle
@@ -50,6 +51,12 @@ public sealed class VisualizeMicroBundle : IMicroBundle
     /// <summary>Gets the numeric runtime dependency requests.</summary>
     public IReadOnlyList<MicroBundleDependencyRequest> Dependencies { get; }
 
+    /// <summary>Gets the runtime assembly identity assigned during composition.</summary>
+    public ulong RuntimeId { get; private set; }
+
+    /// <summary>Gets whether FSM_COS has completed loading this capability.</summary>
+    public bool IsLoaded { get; private set; }
+
 #if WORKSHOP_USE_REPOSITORY_SOURCES
     /// <summary>Gets the canonical portable ontology and exact artifact revision.</summary>
     public PortableMicroBundleReference PortableIdentity { get; }
@@ -58,11 +65,26 @@ public sealed class VisualizeMicroBundle : IMicroBundle
     public IReadOnlyList<PortableMicroBundleDependency> PortableDependencies { get; }
 #endif
 
+    /// <summary>
+    /// Creates a Visualizer using backend and resource-provider instances supplied by the host.
+    /// The returned Visualizer owns disposal of the supplied backend; the host controls when
+    /// that disposal occurs by disposing the Visualizer.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The MicroBundle has not completed composition.</exception>
+    public Visualizer CreateVisualizer(IVisualizerBackend backend, IVisualizerResourceProvider resources)
+    {
+        if (!IsLoaded)
+            throw new InvalidOperationException("Visualize must be composed by FSM_COS before the host activates its Visualizer capability.");
+
+        return new Visualizer(backend, resources);
+    }
+
     /// <inheritdoc />
     public void Load(IMicroBundleLoadContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        // The host owns Visualizer construction because it owns the backend and resource provider.
+        RuntimeId = context.RuntimeId;
+        IsLoaded = true;
     }
 
     /// <inheritdoc />
