@@ -1,0 +1,61 @@
+using Silk.NET.Vulkan;
+
+namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
+
+/// <summary>A device-owned Vulkan buffer and its dedicated memory allocation.</summary>
+/// <remarks>Native handles remain internal to the Vulkan adapter.</remarks>
+internal sealed class VulkanGpuBuffer : IGpuBuffer
+{
+    private readonly VulkanGpuDevice _owner;
+    private bool _isDisposed;
+
+    internal VulkanGpuBuffer(
+        VulkanGpuDevice owner,
+        Buffer buffer,
+        DeviceMemory memory,
+        GpuBufferDescriptor descriptor)
+    {
+        _owner = owner;
+        NativeBuffer = buffer;
+        NativeMemory = memory;
+        Descriptor = descriptor;
+    }
+
+    /// <inheritdoc />
+    public GpuBufferDescriptor Descriptor { get; }
+
+    /// <inheritdoc />
+    public bool IsDisposed => _isDisposed;
+
+    internal Buffer NativeBuffer { get; private set; }
+
+    internal DeviceMemory NativeMemory { get; private set; }
+
+    /// <summary>Destroys the allocation while the owning logical device is still alive.</summary>
+    internal void DestroyNative(Vk vk, Device device)
+    {
+        if (_isDisposed)
+            return;
+
+        if (NativeBuffer.Handle != 0)
+        {
+            vk.DestroyBuffer(device, NativeBuffer, null);
+            NativeBuffer = default;
+        }
+
+        if (NativeMemory.Handle != 0)
+        {
+            vk.FreeMemory(device, NativeMemory, null);
+            NativeMemory = default;
+        }
+
+        _isDisposed = true;
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        _owner.DisposeBuffer(this);
+        return ValueTask.CompletedTask;
+    }
+}
