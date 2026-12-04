@@ -3,23 +3,26 @@ using Silk.NET.Vulkan;
 
 namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
-/// <summary>
-/// Creates and owns a Vulkan logical device for one explicitly selected adapter.
-/// </summary>
+/// <summary>Creates and owns a Vulkan logical device and its child buffer allocations.</summary>
 /// <remarks>
-/// This first execution slice establishes device and queue ownership only. Buffer allocation,
-/// command submission, and workload execution are deliberately not reported as supported yet.
+/// Buffer allocation is supported. Upload, readback, command submission, and workload execution
+/// remain unsupported until their staging and synchronization paths are implemented.
+/// All native buffer resources are destroyed before the owning logical device.
 /// </remarks>
 public sealed unsafe class VulkanGpuDevice : IGpuDevice
 {
+    private readonly object _sync = new();
+    private readonly HashSet<VulkanGpuBuffer> _buffers = [];
     private readonly Vk _vk;
     private readonly Instance _instance;
+    private readonly PhysicalDevice _physicalDevice;
     private readonly Device _device;
     private bool _disposed;
 
     private VulkanGpuDevice(
         Vk vk,
         Instance instance,
+        PhysicalDevice physicalDevice,
         Device device,
         Queue graphicsQueue,
         uint queueFamilyIndex,
@@ -27,6 +30,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
     {
         _vk = vk;
         _instance = instance;
+        _physicalDevice = physicalDevice;
         _device = device;
         GraphicsQueue = graphicsQueue;
         QueueFamilyIndex = queueFamilyIndex;
@@ -43,10 +47,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
     /// <inheritdoc />
     public GpuDeviceInfo Info { get; }
 
-    /// <summary>
-    /// Creates a logical device for an adapter ID previously returned by
-    /// <see cref="VulkanAdapterProvider.EnumerateAdaptersAsync"/>.
-    /// </summary>
+    /// <summary>Creates a logical device for an adapter ID returned by the Vulkan adapter inventory.</summary>
     public static ValueTask<VulkanGpuDevice> CreateAsync(
         string adapterId,
         CancellationToken cancellationToken = default)
@@ -161,8 +162,6 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 throw new InvalidOperationException($"Vulkan logical-device creation failed: {deviceResult}.");
             deviceCreated = true;
 
-            // Vulkan queues are retrieved from the logical device after creation. Queue index zero
-            // is valid because the matching queue-create info requested one queue from this family.
             vk.GetDeviceQueue(device, selectedQueueFamily, 0, out var graphicsQueue);
 
             var name = ReadDeviceName(&selectedProperties);
@@ -174,7 +173,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 IsSoftware: selectedProperties.DeviceType == PhysicalDeviceType.Cpu);
 
             var result = new VulkanGpuDevice(
-                vk, instance, device, graphicsQueue, selectedQueueFamily, info);
+                vk, instance, selected, device, graphicsQueue, selectedQueueFamily, info);
 
             // Ownership has moved to the returned object.
             vk = null;
@@ -197,11 +196,84 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         GpuBufferDescriptor descriptor,
         CancellationToken cancellationToken = default)
     {
-        ThrowIfDisposed();
-        descriptor.Validate();
-        cancellationToken.ThrowIfCancellationRequested();
-        throw new NotSupportedException(
-            "Vulkan buffer allocation is the next implementation slice; this device currently proves logical-device creation only.");
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            descriptor.Validate();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Buffer buffer = default;
+            DeviceMemory memory = default;
+            var bufferCreated = false;
+
+            try
+            {
+                var bufferCreateInfo = new BufferCreateInfo
+                {
+                    SType = StructureType.BufferCreateInfo,
+                    Size = descriptor.SizeInBytes,
+                    Usage = VulkanBufferUsageMapper.Map(descriptor.Usage),
+                    SharingMode = SharingMode.Exclusive
+                };
+
+                var createResult = _vk.CreateBuffer(_device, &bufferCreateInfo, null, out buffer);
+                if (createResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan buffer creation failed: {createResult}.");
+                bufferCreated = true;
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                _vk.GetBufferMemoryRequirements(_device, buffer, out var requirements);
+                _vk.GetPhysicalDeviceMemoryProperties(_physicalDevice, out var memoryProperties);
+                var memoryTypeIndex = VulkanMemoryTypeSelector.Find(
+                    memoryProperties,
+                    requirements.MemoryTypeBits,
+                    requiredProperties: 0,
+                    preferredProperties: MemoryPropertyFlags.DeviceLocalBit);
+
+                var allocationInfo = new MemoryAllocateInfo
+                {
+                    SType = StructureType.MemoryAllocateInfo,
+                    AllocationSize = requirements.Size,
+                    MemoryTypeIndex = memoryTypeIndex
+                };
+
+                var allocationResult = _vk.AllocateMemory(_device, &allocationInfo, null, out memory);
+                if (allocationResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan buffer memory allocation failed: {allocationResult}.");
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var bindResult = _vk.BindBufferMemory(_device, buffer, memory, 0);
+                if (bindResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan buffer memory binding failed: {bindResult}.");
+
+                var result = new VulkanGpuBuffer(this, buffer, memory, descriptor);
+                _buffers.Add(result);
+                return ValueTask.FromResult<IGpuBuffer>(result);
+            }
+            catch
+            {
+                if (memory.Handle != 0)
+                    _vk.FreeMemory(_device, memory, null);
+                if (bufferCreated)
+                    _vk.DestroyBuffer(_device, buffer, null);
+                throw;
+            }
+        }
+    }
+
+    /// <summary>Releases a child allocation while holding the device lifetime lock.</summary>
+    internal void DisposeBuffer(VulkanGpuBuffer buffer)
+    {
+        lock (_sync)
+        {
+            if (_disposed || buffer.IsDisposed)
+                return;
+
+            buffer.DestroyNative(_vk, _device);
+            _buffers.Remove(buffer);
+        }
     }
 
     /// <inheritdoc />
@@ -215,7 +287,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         ArgumentNullException.ThrowIfNull(destination);
         cancellationToken.ThrowIfCancellationRequested();
         throw new NotSupportedException(
-            "Vulkan buffer upload is not implemented until native buffer allocation and synchronization are available.");
+            "Vulkan buffer upload is not implemented until staging resources, transfer submission, and synchronization are available.");
     }
 
     /// <inheritdoc />
@@ -232,25 +304,34 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             throw new ObjectDisposedException(nameof(source));
         cancellationToken.ThrowIfCancellationRequested();
         throw new NotSupportedException(
-            "Vulkan buffer readback is not implemented until native allocation, transfer submission, and synchronization are available.");
+            "Vulkan buffer readback is not implemented until staging resources, transfer submission, and synchronization are available.");
     }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
-        if (_disposed)
+        lock (_sync)
+        {
+            if (_disposed)
+                return ValueTask.CompletedTask;
+
+            // There is not yet a command-submission path, so no adapter-owned buffer can be in flight.
+            var idleResult = _vk.DeviceWaitIdle(_device);
+
+            foreach (var buffer in _buffers)
+                buffer.DestroyNative(_vk, _device);
+            _buffers.Clear();
+
+            _vk.DestroyDevice(_device, null);
+            _vk.DestroyInstance(_instance, null);
+            _vk.Dispose();
+            _disposed = true;
+
+            if (idleResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan device idle wait failed during disposal: {idleResult}.");
+
             return ValueTask.CompletedTask;
-
-        var idleResult = _vk.DeviceWaitIdle(_device);
-        _vk.DestroyDevice(_device, null);
-        _vk.DestroyInstance(_instance, null);
-        _vk.Dispose();
-        _disposed = true;
-
-        if (idleResult != Result.Success)
-            throw new InvalidOperationException($"Vulkan device idle wait failed during disposal: {idleResult}.");
-
-        return ValueTask.CompletedTask;
+        }
     }
 
     private static string ReadDeviceName(PhysicalDeviceProperties* properties)
