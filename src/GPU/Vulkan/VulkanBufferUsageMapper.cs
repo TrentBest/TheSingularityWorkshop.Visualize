@@ -21,7 +21,7 @@ public static class VulkanBufferUsageMapper
         if (usage == GpuBufferUsage.None || (usage & ~known) != 0)
             throw new ArgumentOutOfRangeException(nameof(usage), usage, "A non-empty set of known GPU buffer usages is required.");
 
-        var result = BufferUsageFlags(0);
+        var result = (BufferUsageFlags)0;
         if ((usage & GpuBufferUsage.Vertex) != 0)
             result |= BufferUsageFlags.VertexBufferBit;
         if ((usage & GpuBufferUsage.Index) != 0)
