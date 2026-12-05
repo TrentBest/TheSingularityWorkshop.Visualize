@@ -48,6 +48,35 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
     /// <inheritdoc />
     public GpuDeviceInfo Info { get; }
 
+    /// <summary>
+    /// Queries the selected physical device and chooses a color format suitable for an offscreen
+    /// render target that will be copied back to host memory.
+    /// </summary>
+    public Format SelectOffscreenColorFormat()
+    {
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+
+            var candidates = new[]
+            {
+                Format.R8G8B8A8Unorm,
+                Format.B8G8R8A8Unorm
+            };
+            var support = new List<VulkanOffscreenColorFormatSupport>(candidates.Length);
+
+            foreach (var format in candidates)
+            {
+                _vk.GetPhysicalDeviceFormatProperties(_physicalDevice, format, out var properties);
+                support.Add(new VulkanOffscreenColorFormatSupport(
+                    format,
+                    properties.OptimalTilingFeatures));
+            }
+
+            return VulkanOffscreenColorFormatSelector.Select(support);
+        }
+    }
+
     /// <summary>Creates a logical device for an adapter ID returned by the Vulkan adapter inventory.</summary>
     public static ValueTask<VulkanGpuDevice> CreateAsync(
         string adapterId,
