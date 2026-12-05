@@ -20,8 +20,8 @@ public static class VulkanOffscreenColorFormatSelector
     ];
 
     /// <summary>
-    /// Selects the first preferred format whose optimal tiling supports both color attachment
-    /// rendering and transfer-source readback.
+    /// Selects the first preferred format whose optimal tiling supports color attachment rendering,
+    /// transfer-destination clearing, and transfer-source readback.
     /// </summary>
     /// <param name="supportedFormats">Formats and optimal-tiling feature flags queried from the physical device.</param>
     /// <returns>A supported format in deterministic preference order.</returns>
