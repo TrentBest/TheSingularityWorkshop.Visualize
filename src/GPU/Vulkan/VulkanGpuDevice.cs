@@ -430,6 +430,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         Fence fence = default;
         var commandAllocated = false;
         var submitted = false;
+        var completed = false;
 
         try
         {
@@ -532,10 +533,11 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             var waitResult = _vk.WaitForFences(_device, 1, &fence, true, ulong.MaxValue);
             if (waitResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan transfer fence wait failed: {waitResult}.");
+            completed = true;
         }
         finally
         {
-            if (submitted)
+            if (submitted && !completed)
             {
                 // A failed fence wait is exceptional (normally device loss); make a best-effort
                 // idle wait before releasing objects referenced by the submission.
