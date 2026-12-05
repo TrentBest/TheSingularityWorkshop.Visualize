@@ -14,6 +14,9 @@ await using var device = await VulkanGpuDevice.CreateAsync(software.AdapterId);
 if (!device.Info.IsSoftware)
     throw new InvalidOperationException("The selected Vulkan adapter was not classified as software.");
 
+var offscreenColorFormat = device.SelectOffscreenColorFormat();
+Console.WriteLine($"OFFSCREEN_COLOR_FORMAT={offscreenColorFormat}");
+
 await using var buffer = await device.CreateBufferAsync(new GpuBufferDescriptor(
     4096,
     GpuBufferUsage.TransferDestination | GpuBufferUsage.TransferSource,
