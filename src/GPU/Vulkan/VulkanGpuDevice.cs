@@ -722,6 +722,142 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         _buffers.Remove(buffer);
     }
 
+    /// <summary>Transitions an owned offscreen image between the supported graphics/readback layouts.</summary>
+    public ValueTask TransitionOffscreenImageLayoutAsync(
+        VulkanOffscreenImage image,
+        ImageLayout newLayout,
+        CancellationToken cancellationToken = default)
+    {
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(image);
+            if (!ReferenceEquals(image.Owner, this) || image.IsDisposed)
+                throw new ArgumentException("The image is not a live resource owned by this Vulkan device.", nameof(image));
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var oldLayout = image.CurrentLayout;
+            if (oldLayout == newLayout)
+                return ValueTask.CompletedTask;
+
+            var (sourceStage, destinationStage, sourceAccess, destinationAccess) =
+                (oldLayout, newLayout) switch
+                {
+                    (ImageLayout.Undefined, ImageLayout.ColorAttachmentOptimal) =>
+                        (PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.ColorAttachmentOutputBit,
+                            (AccessFlags)0, AccessFlags.ColorAttachmentReadBit | AccessFlags.ColorAttachmentWriteBit),
+                    (ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal) =>
+                        (PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.TransferBit,
+                            AccessFlags.ColorAttachmentWriteBit, AccessFlags.TransferReadBit),
+                    (ImageLayout.TransferSrcOptimal, ImageLayout.ColorAttachmentOptimal) =>
+                        (PipelineStageFlags.TransferBit, PipelineStageFlags.ColorAttachmentOutputBit,
+                            AccessFlags.TransferReadBit, AccessFlags.ColorAttachmentReadBit | AccessFlags.ColorAttachmentWriteBit),
+                    _ => throw new NotSupportedException(
+                        $"The Vulkan offscreen image transition {oldLayout} → {newLayout} is not supported.")
+                };
+
+            SubmitImageTransition(image, oldLayout, newLayout,
+                sourceStage, destinationStage, sourceAccess, destinationAccess);
+            image.SetCurrentLayout(newLayout);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private void SubmitImageTransition(
+        VulkanOffscreenImage image,
+        ImageLayout oldLayout,
+        ImageLayout newLayout,
+        PipelineStageFlags sourceStage,
+        PipelineStageFlags destinationStage,
+        AccessFlags sourceAccess,
+        AccessFlags destinationAccess)
+    {
+        CommandBuffer commandBuffer = default;
+        Fence fence = default;
+        var commandAllocated = false;
+        var submitted = false;
+        var completed = false;
+
+        try
+        {
+            var allocateInfo = new CommandBufferAllocateInfo
+            {
+                SType = StructureType.CommandBufferAllocateInfo,
+                CommandPool = _commandPool,
+                Level = CommandBufferLevel.Primary,
+                CommandBufferCount = 1
+            };
+            var allocateResult = _vk.AllocateCommandBuffers(_device, &allocateInfo, &commandBuffer);
+            if (allocateResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-transition command-buffer allocation failed: {allocateResult}.");
+            commandAllocated = true;
+
+            var beginInfo = new CommandBufferBeginInfo
+            {
+                SType = StructureType.CommandBufferBeginInfo,
+                Flags = CommandBufferUsageFlags.OneTimeSubmitBit
+            };
+            var beginResult = _vk.BeginCommandBuffer(commandBuffer, &beginInfo);
+            if (beginResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-transition command-buffer begin failed: {beginResult}.");
+
+            var barrier = new ImageMemoryBarrier
+            {
+                SType = StructureType.ImageMemoryBarrier,
+                SrcAccessMask = sourceAccess,
+                DstAccessMask = destinationAccess,
+                OldLayout = oldLayout,
+                NewLayout = newLayout,
+                SrcQueueFamilyIndex = uint.MaxValue,
+                DstQueueFamilyIndex = uint.MaxValue,
+                Image = image.NativeImage,
+                SubresourceRange = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, 1, 0, 1)
+            };
+            _vk.CmdPipelineBarrier(
+                commandBuffer,
+                sourceStage,
+                destinationStage,
+                0,
+                0, null,
+                0, null,
+                1, &barrier);
+
+            var endResult = _vk.EndCommandBuffer(commandBuffer);
+            if (endResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-transition command-buffer end failed: {endResult}.");
+
+            var fenceInfo = new FenceCreateInfo { SType = StructureType.FenceCreateInfo };
+            var fenceResult = _vk.CreateFence(_device, &fenceInfo, null, out fence);
+            if (fenceResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-transition fence creation failed: {fenceResult}.");
+
+            var submitInfo = new SubmitInfo
+            {
+                SType = StructureType.SubmitInfo,
+                CommandBufferCount = 1,
+                PCommandBuffers = &commandBuffer
+            };
+            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            if (submitResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-transition queue submission failed: {submitResult}.");
+            submitted = true;
+
+            var waitResult = _vk.WaitForFences(_device, 1, &fence, true, ulong.MaxValue);
+            if (waitResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-transition fence wait failed: {waitResult}.");
+            completed = true;
+        }
+        finally
+        {
+            if (submitted && !completed)
+                _vk.DeviceWaitIdle(_device);
+            if (fence.Handle != 0)
+                _vk.DestroyFence(_device, fence, null);
+            if (commandAllocated)
+                _vk.FreeCommandBuffers(_device, _commandPool, 1, &commandBuffer);
+        }
+    }
+
     /// <summary>Releases an offscreen image while holding the device lifetime lock.</summary>
     internal void DisposeImage(VulkanOffscreenImage image)
     {
