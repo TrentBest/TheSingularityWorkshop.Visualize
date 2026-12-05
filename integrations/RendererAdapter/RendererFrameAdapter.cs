@@ -61,6 +61,23 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
             commands);
     }
 
+    /// <summary>
+    /// Adapts a frame while retaining Renderer source provenance beside the Visualizer frame.
+    /// </summary>
+    /// <remarks>
+    /// Source identity and revision are adapter metadata, not graphics-backend state. This keeps
+    /// VisualizerFrame API-neutral while allowing hosts and proof manifests to retain the exact
+    /// authoritative snapshot that produced the ordered commands.
+    /// </remarks>
+    public RendererVisualizerFrame AdaptWithProvenance(RenderFrame sourceFrame)
+    {
+        ArgumentNullException.ThrowIfNull(sourceFrame);
+        return new RendererVisualizerFrame(
+            Adapt(sourceFrame),
+            sourceFrame.SourceId,
+            sourceFrame.SourceRevision);
+    }
+
     private VisualizerResourceId MapResource(RenderResourceId sourceId, string resourceRole)
     {
         var mapped = _resourceIdMapper.Map(sourceId);

@@ -137,6 +137,45 @@ public sealed class RendererFrameAdapterTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new RendererFrameAdapter().Adapt(source));
     }
 
+    [Fact]
+    public void AdaptWithProvenance_PreservesRendererSourceIdentityAndRevisionBesideVisualizerFrame()
+    {
+        var source = new RenderFrame(
+            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [
+                new RenderDrawCommand(
+                    new RenderResourceId(1),
+                    new RenderResourceId(2),
+                    Matrix4x4.Identity,
+                    3,
+                    0,
+                    0,
+                    RendererRepresentation.Near,
+                    entity: new RenderEntityId(777))
+            ],
+            "capsule-clinic-session",
+            42);
+
+        var actual = new RendererFrameAdapter().AdaptWithProvenance(source);
+
+        Assert.True(actual.HasSourceProvenance);
+        Assert.Equal("capsule-clinic-session", actual.SourceId);
+        Assert.Equal(42, actual.SourceRevision);
+        Assert.Single(actual.Frame.Commands);
+        Assert.Equal(777UL, actual.Frame.Commands[0].Entity.Value);
+    }
+
+    [Fact]
+    public void AdaptWithProvenance_LeavesUnprovenancedFramesExplicitlyUnprovenanced()
+    {
+        var actual = new RendererFrameAdapter().AdaptWithProvenance(CreateSingleCommandFrame());
+
+        Assert.False(actual.HasSourceProvenance);
+        Assert.Null(actual.SourceId);
+        Assert.Equal(0, actual.SourceRevision);
+        Assert.Single(actual.Frame.Commands);
+    }
+
     private static RenderFrame CreateSingleCommandFrame() =>
         new(
             new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
