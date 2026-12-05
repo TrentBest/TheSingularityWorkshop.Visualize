@@ -88,7 +88,7 @@ The core package now contains:
 
 Focused tests cover multiple providers/devices, raw identifier preservation, unknown values, software adapters, partial backend failure, provider identity validation, cancellation, and current host capture.
 
-This slice is intentionally not a native hardware detector yet: no Vulkan, Direct3D, WebGPU, WMI, SetupAPI, NVML, or CUDA provider has been added. A report from a fake/test provider proves the contract behavior only. Real hardware recognition begins when a native provider is implemented and run on a machine with the relevant driver/runtime. Device initialization, workload verification, explicit selection policy, hot-plug refresh, and benchmarking remain subsequent evidence stages.
+The API-neutral detector remains a contract and aggregation layer; the optional Vulkan provider below is the first native enumeration implementation. Fake-provider tests prove only the core contract. A Vulkan report proves that the installed loader/ICD exposed a physical-device record, not that the device can be initialized or execute a Visualize workload. Direct3D, WebGPU, WMI, SetupAPI, NVML, and CUDA providers have not been added. Device initialization, workload verification, explicit selection policy, hot-plug refresh, and benchmarking remain subsequent evidence stages.
 
 
 ## First native enumeration provider
