@@ -16,9 +16,10 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Uploads through host-visible staging buffers, flushes non-coherent mapped memory, submits a buffer copy, publishes transfer writes to subsequent device accesses, and waits on a fence.
 - Reads back through host-visible staging buffers, submits a source-to-staging copy, waits on a fence, invalidates non-coherent mapped memory, and returns an independent managed byte array.
 - Serializes device operations under a lifetime lock. Submitted work is fence-completed before temporary staging resources are reclaimed or cancellation is reported.
-- Tracks child buffers and destroys them before the command pool and logical device.\n- Includes a deterministic offscreen color-format selector that requires both optimal-tiling color-attachment and transfer-source support, preferring `R8G8B8A8_UNORM` and falling back to `B8G8R8A8_UNORM`.
+- Tracks child buffers and destroys them before the command pool and logical device.
+- Queries the selected physical device's optimal-tiling format features and exposes deterministic offscreen color-format selection through `VulkanGpuDevice.SelectOffscreenColorFormat()`. The selector requires both color-attachment and transfer-source support, preferring `R8G8B8A8_UNORM` and falling back to `B8G8R8A8_UNORM`.
 
-**Implemented evidence level:** logical-device-created, native-buffer-allocated-and-bound, and transfer-submitted-and-fence-completed when upload/readback calls succeed. GitHub Actions run [47460214195](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47460214195), job `145483626244`, ran `samples/VulkanTransferProof` on Mesa 25.2.8 `llvmpipe` (LLVM 20.1.2) with .NET SDK 10.0.404. The harness reported successful software-device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal. This is native software-Vulkan execution evidence, not physical-GPU performance evidence. The adapter has not yet produced a rendered image or verified pixels. A successful transfer is not a graphics workload or presentation proof.
+**Implemented evidence level:** logical-device-created, native-buffer-allocated-and-bound, and transfer-submitted-and-fence-completed when upload/readback calls succeed. GitHub Actions run [47460214195](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47460214195), job `145483626244`, ran `samples/VulkanTransferProof` on Mesa 25.2.8 `llvmpipe` (LLVM 20.1.2) with .NET SDK 10.0.404. The harness reported successful software-device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal. This is native software-Vulkan execution evidence, not physical-GPU performance evidence. The adapter has not yet created an offscreen image, produced a rendered image, or verified pixels. A successful transfer and a supported-format query are not a graphics workload or presentation proof.
 
 ## Deliberate first-pass limits
 
@@ -27,7 +28,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - The adapter uses the selected graphics queue for transfers. Dedicated transfer-queue selection and overlap are later optimizations.
 - Upload/readback staging allocations are temporary and per operation. Persistent staging rings, batching, and timeline-semaphore scheduling are later optimizations.
 - The CI transfer proof deliberately selects Mesa lavapipe and must be counted only as software-Vulkan correctness evidence, never physical-GPU performance evidence.
-- Offscreen color/depth image allocation, render-pass/pipeline creation, rendering, pixel verification, compute-to-render, and host presentation remain separate gates. The format selector is implemented and unit-tested; physical-device format querying and image creation are not yet wired.
+- Offscreen color/depth image allocation, render-pass/pipeline creation, rendering, pixel verification, compute-to-render, and host presentation remain separate gates. The format selector is implemented, unit-tested, and wired to physical-device capability queries; image creation remains the next implementation gate.
 
 ## Use
 
