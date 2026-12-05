@@ -19,6 +19,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Tracks child buffers and destroys them before the command pool and logical device.
 - Queries the selected physical device's optimal-tiling format features and exposes deterministic offscreen color-format selection through `VulkanGpuDevice.SelectOffscreenColorFormat()`. The selector requires both color-attachment and transfer-source support, preferring `R8G8B8A8_UNORM` and falling back to `B8G8R8A8_UNORM`.
 - Creates device-local 2D offscreen color images with color-attachment and transfer-source usage, binds dedicated device-local memory, and creates color image views. `VulkanOffscreenImage` is owned by its creating device and is destroyed in view → image → memory order.
+- Tracks each offscreen image's last fence-completed layout and submits explicit, fenced transitions for `UNDEFINED → COLOR_ATTACHMENT_OPTIMAL`, `COLOR_ATTACHMENT_OPTIMAL → TRANSFER_SRC_OPTIMAL`, and the reverse transfer-source-to-color-attachment transition. The software proof exercises all three transitions; CI verification is pending for the current head.
 
 **Implemented evidence level:** logical-device-created, native-buffer-allocated-and-bound, device-local offscreen-image-allocated-and-bound with image view, and transfer-submitted-and-fence-completed when upload/readback calls succeed. GitHub Actions run [47460214195](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47460214195), job `145483626244`, ran `samples/VulkanTransferProof` on Mesa 25.2.8 `llvmpipe` (LLVM 20.1.2) with .NET SDK 10.0.404. The harness reported successful software-device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal. This is native software-Vulkan execution evidence, not physical-GPU performance evidence. The current harness also creates and disposes a 64×64 offscreen image on lavapipe. Image creation is not a rendered image: render-pass/pipeline creation, draw submission, image layout transitions, pixel readback, and pixel assertions remain unimplemented.
 
@@ -29,7 +30,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - The adapter uses the selected graphics queue for transfers. Dedicated transfer-queue selection and overlap are later optimizations.
 - Upload/readback staging allocations are temporary and per operation. Persistent staging rings, batching, and timeline-semaphore scheduling are later optimizations.
 - The CI transfer proof deliberately selects Mesa lavapipe and must be counted only as software-Vulkan correctness evidence, never physical-GPU performance evidence.
-- Depth-image allocation, render-pass/pipeline creation, rendering, explicit image layout transitions, pixel verification, compute-to-render, and host presentation remain separate gates. Offscreen color-image allocation and image-view creation are implemented, but do not yet prove rendering.
+- Depth-image allocation, framebuffer/render-pass/pipeline creation, rendering, pixel verification, compute-to-render, and host presentation remain separate gates. Explicit color-image layout transitions are implemented in the Vulkan adapter but await the current CI proof. Offscreen color-image allocation and image-view creation are implemented, but do not yet prove rendering.
 
 ## Use
 
