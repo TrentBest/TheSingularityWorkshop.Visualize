@@ -16,6 +16,9 @@ permissions:
 jobs:
   vulkan-software-transfer-proof:
     runs-on: ubuntu-24.04
+    env:
+      WorkshopUseRepositorySources: "true"
+      WorkshopSourceRoot: ${{ github.workspace }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,6 +28,12 @@ jobs:
           repository: TrentBest/FSM_API
           ref: development
           path: FSM_API
+      - name: Checkout MicroBundleDomain development source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: TheSingularityWorkshop.MicroBundleDomain
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
           sudo apt-get update
