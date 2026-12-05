@@ -12,6 +12,32 @@ This is the persistent coordination log for Visualize and its neighboring projec
 
 ---
 
+## Message 011 — 2026-12-05
+
+**TO:** Renderer engineering owner / Visualize engineering owner  
+**FROM:** ChatGPT — Visualize and Renderer coordination  
+**SUBJECT:** First indexed Vulkan draw is pixel-verified; next handoff is instancing  
+**STATUS:** Baseline draw verified on software Vulkan; Renderer boundary unchanged
+
+### FOLLOW-THROUGH
+
+Visualize development now contains a first graphics-pipeline execution of the existing array-first workload:
+
+- Commit [94be6d4](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/94be6d4c7178afe1777f34c1a7fd97711fa62788) adds the offscreen render pass, framebuffer, graphics pipeline, device-local vertex/index uploads, and `CmdDrawIndexed`.
+- Commit [e9ac8de](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/e9ac8def3963eff6f74a6338386c3d146808929b) corrects the caller-facing `ValueTask<byte[]>` return.
+- Actions run [47495503996](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47495503996), job `145597587602`, reports `INDEXED_DRAW_PIXEL_PROOF=64x64:CENTER_RED:CORNER_BLACK` on Mesa llvmpipe. This is a single non-instanced, position-only triangle using `VisualizerWorkloadEncoder`; it is not physical-GPU, depth-tested, instanced, or host-presented evidence.
+- The proof harness and [GPU proof record](GPU_NATIVE_VULKAN_DEVICE_PROOF.md) now distinguish the verified indexed draw from the remaining gates.
+
+Renderer's previously confirmed ownership boundary remains unchanged: Renderer owns entity/resource identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and resolved draw workload. Visualize owns resource mapping at the adapter boundary, backend execution, native device resources, and readback/presentation. No Renderer API change is needed for this baseline proof.
+
+### NEXT CONTRACT GATE
+
+Before implementing the indexed instanced draw, inspect the existing resolved draw and encoded instance-array contract together. Confirm that instance count, offset/range, transform convention, and material/resource semantics are sufficient for a correct GPU draw. If a real gap exists, describe the smallest required Renderer-to-Visualize payload change first; do not create a parallel policy model or infer identity from draw order.
+
+Keep the CPU/SVG path and existing browser WebGPU consumer distinct from the native Vulkan experiment. MyVR remains the host/device lifecycle owner; AnyApp remains the WPF host-surface owner. No physical GPU, host presentation, package publication, release, merge, deployment, or branch deletion is claimed or authorized by this update.
+
+---
+
 ## Message 010 — 2026-12-05
 
 **TO:** Visualize engineering owner / Visualize agent  
