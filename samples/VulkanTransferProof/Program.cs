@@ -36,6 +36,22 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     if (offscreenImage.CurrentLayout != Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal)
         throw new InvalidOperationException("Vulkan image did not return to the color-attachment layout.");
     Console.WriteLine($"OFFSCREEN_LAYOUT={offscreenImage.CurrentLayout}");
+
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.TransferDstOptimal);
+    await device.ClearOffscreenImageAsync(offscreenImage, new System.Numerics.Vector4(1f, 0f, 1f, 1f));
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.TransferSrcOptimal);
+    var pixels = await device.ReadbackOffscreenImageAsync(offscreenImage);
+    if (pixels.Length != 64 * 64 * 4)
+        throw new InvalidOperationException($"Unexpected Vulkan image readback size: {pixels.Length}.");
+    for (var pixel = 0; pixel < pixels.Length; pixel += 4)
+    {
+        if (pixels[pixel] != 255 || pixels[pixel + 1] != 0 ||
+            pixels[pixel + 2] != 255 || pixels[pixel + 3] != 255)
+            throw new InvalidOperationException($"Vulkan clear pixel mismatch at byte offset {pixel}: " +
+                $"{pixels[pixel]},{pixels[pixel + 1]},{pixels[pixel + 2]},{pixels[pixel + 3]}.");
+    }
+    Console.WriteLine($"GPU_CLEAR_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:MAGENTA:ALL_PIXELS_MATCH");
+    Console.WriteLine($"OFFSCREEN_LAYOUT={offscreenImage.CurrentLayout}");
 }
 Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
 
