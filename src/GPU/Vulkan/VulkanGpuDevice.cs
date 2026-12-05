@@ -750,6 +750,9 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                     (ImageLayout.Undefined, ImageLayout.TransferDstOptimal) =>
                         (PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit,
                             (AccessFlags)0, AccessFlags.TransferWriteBit),
+                    (ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferDstOptimal) =>
+                        (PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.TransferBit,
+                            AccessFlags.ColorAttachmentWriteBit, AccessFlags.TransferWriteBit),
                     (ImageLayout.TransferDstOptimal, ImageLayout.TransferSrcOptimal) =>
                         (PipelineStageFlags.TransferBit, PipelineStageFlags.TransferBit,
                             AccessFlags.TransferWriteBit, AccessFlags.TransferReadBit),
