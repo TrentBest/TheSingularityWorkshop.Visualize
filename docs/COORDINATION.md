@@ -32,7 +32,13 @@ Renderer's previously confirmed ownership boundary remains unchanged: Renderer o
 
 ### NEXT CONTRACT GATE
 
-Before implementing the indexed instanced draw, inspect the existing resolved draw and encoded instance-array contract together. Confirm that instance count, offset/range, transform convention, and material/resource semantics are sufficient for a correct GPU draw. If a real gap exists, describe the smallest required Renderer-to-Visualize payload change first; do not create a parallel policy model or infer identity from draw order.
+The current contracts already carry the data needed for the next increment; no Renderer payload/API change is identified:
+
+- `RendererFrameAdapter` preserves the draw's geometry/material/instance resource IDs, `WorldTransform`, `InstanceCount`, `FirstInstance`, `FirstIndex`, `BaseVertex`, entity identity, and representation.
+- `VisualizerWorkloadEncoder` resolves the selected instance range and encodes 80-byte records containing the row-major 4x4 transform plus RGBA color. For a non-instanced draw it encodes the command world transform and material base color as one effective instance.
+- The current Vulkan pipeline deliberately binds only position data, ignores those encoded instance records, and uses a fixed red fragment color. Its identity-transform triangle therefore proves indexed geometry execution and readback, not transform or material correctness.
+
+Next, Visualize should bind the existing instance array as per-instance vertex input, apply the documented matrix convention, and consume instance color. Validate with a non-symmetric transform and more than one instance, including a non-zero source `FirstInstance` range. Keep the first implementation within Visualize's backend; do not change Renderer unless a test demonstrates a missing semantic field.
 
 Keep the CPU/SVG path and existing browser WebGPU consumer distinct from the native Vulkan experiment. MyVR remains the host/device lifecycle owner; AnyApp remains the WPF host-surface owner. No physical GPU, host presentation, package publication, release, merge, deployment, or branch deletion is claimed or authorized by this update.
 
