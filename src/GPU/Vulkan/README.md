@@ -18,7 +18,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Serializes device operations under a lifetime lock. Submitted work is fence-completed before temporary staging resources are reclaimed or cancellation is reported.
 - Tracks child buffers and destroys them before the command pool and logical device.
 
-**Implemented evidence level:** logical-device-created, native-buffer-allocated-and-bound, and transfer-submitted-and-fence-completed when upload/readback calls succeed. The adapter has not yet produced a rendered image or verified pixels. A successful transfer is not a graphics workload or presentation proof.
+**Implemented evidence level:** logical-device-created, native-buffer-allocated-and-bound, and transfer-submitted-and-fence-completed when upload/readback calls succeed. The `samples/VulkanTransferProof` harness and dedicated Ubuntu CI lane install Mesa lavapipe, select its software ICD, upload deterministic byte ranges, read them back, and assert byte-for-byte equality. This is native software-Vulkan execution evidence, not physical-GPU performance evidence. The adapter has not yet produced a rendered image or verified pixels. A successful transfer is not a graphics workload or presentation proof.
 
 ## Deliberate first-pass limits
 
@@ -26,7 +26,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Transfers are synchronous from the caller's perspective and serialized. This prioritizes explicit lifetime correctness over throughput while the contract is established.
 - The adapter uses the selected graphics queue for transfers. Dedicated transfer-queue selection and overlap are later optimizations.
 - Upload/readback staging allocations are temporary and per operation. Persistent staging rings, batching, and timeline-semaphore scheduling are later optimizations.
-- A software Vulkan implementation may appear in inventory and must not be counted as physical-GPU performance evidence.
+- The CI transfer proof deliberately selects Mesa lavapipe and must be counted only as software-Vulkan correctness evidence, never physical-GPU performance evidence.
 - Rendering, offscreen color/depth targets, pixel verification, compute-to-render, and host presentation remain separate gates.
 
 ## Use
