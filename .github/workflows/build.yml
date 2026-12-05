@@ -14,6 +14,28 @@ permissions:
   contents: read
 
 jobs:
+  vulkan-software-transfer-proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libvulkan1 mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd" || { echo "Mesa lavapipe ICD manifest was not installed."; exit 1; }
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+      - name: Verify software Vulkan adapter is visible
+        run: |
+          vulkaninfo --summary
+      - name: Setup .NET
+        uses: actions/setup-dotnet@6df8cefd1440cf9313e76b8fdb8aaf90cfa745a3 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Execute native Vulkan upload/readback byte proof
+        run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
+
   # Exercise the reusable GUI.SVG package as its own deliverable while the
   # Visualize contract/build lane runs independently. This creates a CI artifact
   # only; it does not publish anything to NuGet.
