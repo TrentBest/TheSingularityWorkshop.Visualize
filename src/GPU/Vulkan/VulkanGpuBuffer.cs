@@ -14,12 +14,16 @@ internal sealed unsafe class VulkanGpuBuffer : IGpuBuffer
         VulkanGpuDevice owner,
         VulkanBuffer buffer,
         DeviceMemory memory,
-        GpuBufferDescriptor descriptor)
+        GpuBufferDescriptor descriptor,
+        MemoryPropertyFlags memoryProperties,
+        ulong allocationSize)
     {
         _owner = owner;
         NativeBuffer = buffer;
         NativeMemory = memory;
         Descriptor = descriptor;
+        MemoryProperties = memoryProperties;
+        AllocationSize = allocationSize;
     }
 
     /// <inheritdoc />
@@ -28,9 +32,15 @@ internal sealed unsafe class VulkanGpuBuffer : IGpuBuffer
     /// <inheritdoc />
     public bool IsDisposed => _isDisposed;
 
+    internal VulkanGpuDevice Owner => _owner;
+
     internal VulkanBuffer NativeBuffer { get; private set; }
 
     internal DeviceMemory NativeMemory { get; private set; }
+
+    internal MemoryPropertyFlags MemoryProperties { get; }
+
+    internal ulong AllocationSize { get; }
 
     /// <summary>Destroys the allocation while the owning logical device is still alive.</summary>
     internal void DestroyNative(Vk vk, Device device)
