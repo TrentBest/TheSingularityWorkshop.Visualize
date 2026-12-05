@@ -22,6 +22,20 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     if (offscreenImage.Width != 64 || offscreenImage.Height != 64 || offscreenImage.IsDisposed)
         throw new InvalidOperationException("Vulkan offscreen image metadata or lifetime check failed.");
     Console.WriteLine($"OFFSCREEN_IMAGE_CREATED={offscreenImage.Width}x{offscreenImage.Height}:{offscreenImage.Format}");
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
+    if (offscreenImage.CurrentLayout != Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal)
+        throw new InvalidOperationException("Vulkan image did not publish the completed color-attachment layout.");
+    Console.WriteLine($"OFFSCREEN_LAYOUT={offscreenImage.CurrentLayout}");
+
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.TransferSrcOptimal);
+    if (offscreenImage.CurrentLayout != Silk.NET.Vulkan.ImageLayout.TransferSrcOptimal)
+        throw new InvalidOperationException("Vulkan image did not publish the completed transfer-source layout.");
+    Console.WriteLine($"OFFSCREEN_LAYOUT={offscreenImage.CurrentLayout}");
+
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
+    if (offscreenImage.CurrentLayout != Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal)
+        throw new InvalidOperationException("Vulkan image did not return to the color-attachment layout.");
+    Console.WriteLine($"OFFSCREEN_LAYOUT={offscreenImage.CurrentLayout}");
 }
 Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
 
