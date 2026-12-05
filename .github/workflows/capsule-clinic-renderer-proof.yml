@@ -68,12 +68,12 @@ jobs:
         env:
           WorkshopVisualizeRoot: ${{ github.workspace }}
           WorkshopGuiSvgProjectPath: ${{ github.workspace }}/integrations/GuiSvg/GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
-        run: dotnet restore integrations/RendererAdapter/CapsuleClinicProof/CapsuleClinicFrameProof.csproj
+        run: dotnet restore integrations/RendererAdapter/CapsuleClinicProof/CapsuleClinicFrameProof.csproj -p:WorkshopUseFsmApiRepositorySource=true -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}"
       - name: Build Capsule Clinic proof
         env:
           WorkshopVisualizeRoot: ${{ github.workspace }}
           WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
-        run: dotnet build integrations/RendererAdapter/CapsuleClinicProof/CapsuleClinicFrameProof.csproj --configuration Release --no-restore --maxcpucount:1
+        run: dotnet build integrations/RendererAdapter/CapsuleClinicProof/CapsuleClinicFrameProof.csproj --configuration Release --no-restore --maxcpucount:1 -p:WorkshopUseFsmApiRepositorySource=true -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}"
       - name: Render Capsule Clinic snapshot
         env:
           WorkshopVisualizeRoot: ${{ github.workspace }}
