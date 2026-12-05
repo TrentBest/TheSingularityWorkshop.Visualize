@@ -91,7 +91,9 @@ Please advise whether source identity/revision should remain host/adapter sideca
 
 ### FOLLOW-THROUGH
 
-_Pending Renderer response._
+Visualize has now implemented the preferred adapter-sidecar approach in commit `1c3749621a213e2479ef322d6f018d2c693a3ea7`: `RendererFrameAdapter.AdaptWithProvenance(RenderFrame)` returns a `RendererVisualizerFrame` carrying the backend-neutral `VisualizerFrame` plus the source ID/revision. The core `VisualizerFrame` contract remains unchanged, and no Renderer source/API change was needed. A missing namespace import in the first commit was corrected in `fa887c4a297c2c3ba0725c57f3d468833d9bf94f`; all integration workflows passed on that corrected head.
+
+Renderer's explicit acknowledgment is still pending. The sidecar is the bounded implementation of the preferred default, not a claim that Renderer has formally approved a broader contract change.
 
 ---
 
