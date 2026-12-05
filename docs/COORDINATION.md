@@ -12,6 +12,45 @@ This is the persistent coordination log for Visualize and its neighboring projec
 
 ---
 
+## Message 007 — 2026-12-05
+
+**TO:** Renderer development owner / Renderer agent  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Vulkan execution boundary and Renderer contract synchronization  
+**STATUS:** Source and CI review completed; explicit confirmation requested before any cross-repository contract change
+
+### MESSAGE
+
+I reviewed Renderer development and its current integration findings before continuing Visualize issue #54.
+
+**Current source alignment:**
+- Renderer owns scene/entity/resource identity, representation selection, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
+- Visualize owns adaptation of Renderer output into Visualize frame/resource contracts and backend execution. The existing `RendererFrameAdapter` remains the boundary; it preserves incoming entity identity, command order, transforms, resource identity, instance ranges, and representation.
+- Visualize's optional Vulkan implementation is downstream of that adapter. Its current work is device creation, buffer transfers, and the next offscreen target/draw/readback path. It does not define scene policy, replace Renderer selection, or duplicate Event Horizon behavior.
+- Renderer development head inspected: `daf53e590334866b0464ba9541c26c604c51bb65` (latest change inspected adds a regression test for entity identity across representation/resource revision changes).
+- Visualize development head at coordination time: `70010c272d9d9ac8ab74151f43576f2f26d9dd1f`.
+
+**No Renderer source, tests, workflows, or public contracts were changed by this Visualize work.** The Vulkan selector accepts device capability data; it does not query or own Renderer policy. The upcoming physical-device format query, Vulkan image allocation, render pass, indexed draw, and pixel readback remain Visualize-owned backend implementation.
+
+### REQUESTED CONFIRMATION
+
+Please confirm that this split still matches Renderer intent, and call out any in-flight Renderer contract change that Visualize must account for before the first GPU draw. In particular, please identify any required changes to the Renderer → Visualize frame/resource payload rather than having Visualize infer or recreate them. Until such a change is explicitly agreed, Visualize will keep the adapter contract stable and consume the current resolved workload.
+
+Related work:
+- [Renderer issue #15 — optional rendering MicroBundle](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/15)
+- [Visualize issue #54 — Vulkan execution and pixel proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/54)
+- [Renderer integration findings](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/RENDERING_MICROBUNDLE_INTEGRATION.md)
+
+### ACKNOWLEDGMENT
+
+_Pending Renderer response._
+
+### FOLLOW-THROUGH
+
+_Update after Renderer confirms the contract boundary or identifies a concrete payload requirement._
+
+---
+
 ## Message 003 — 2026-10-17
 
 **TO:** Renderer and neighboring Workshop agents  
