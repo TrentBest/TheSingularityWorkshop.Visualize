@@ -21,7 +21,7 @@ We will measure allocation, transfer, submission, synchronization, and end-to-en
 - **Native adapters** translate our small contracts to a selected explicit graphics/compute API.
 - **The OS and vendor driver** still perform hardware initialization, scheduling, and device-specific operations.
 
-The core contract stays dependency-light. Optional API adapters may carry platform-specific dependencies in isolated projects. No Unity dependency is introduced. The first API-neutral detector slice now captures host/runtime facts, aggregates reports from independent adapter providers, preserves raw hardware identifiers and unknown values, and records per-backend failures without suppressing successful providers. It does not yet enumerate real hardware; native provider implementations and selection policy remain future work. See [System Detection and Hardware Inventory](../../docs/GPU_SYSTEM_DETECTION.md).
+The core contract stays dependency-light. Optional API adapters may carry platform-specific dependencies in isolated projects. No Unity dependency is introduced. The detector captures host/runtime facts, aggregates reports from independent adapter providers, preserves raw hardware identifiers and unknown values, and records per-backend failures without suppressing successful providers. The optional Vulkan provider now performs real physical-device enumeration and reports API-provided identity, queue-family support, and device-local/non-device-local heap totals. Enumeration is not logical-device creation, workload execution, pixel rendering, or a hardware benchmark; other native providers and selection policy remain future work. See [System Detection and Hardware Inventory](../../docs/GPU_SYSTEM_DETECTION.md).
 
 ## Renderer integration boundary
 
