@@ -11,7 +11,7 @@ namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 /// staging resources are reclaimed or cancellation is reported. This first implementation
 /// intentionally serializes operations; asynchronous multi-queue scheduling is a later layer.
 /// </remarks>
-public sealed unsafe class VulkanGpuDevice : IGpuDevice
+public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
 {
     private readonly object _sync = new();
     private readonly HashSet<VulkanGpuBuffer> _buffers = [];
