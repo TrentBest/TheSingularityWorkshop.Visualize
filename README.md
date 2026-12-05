@@ -8,7 +8,7 @@
 
 ![](docs/assets/dividers/star-gold.svg)
 
-[![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml)
+[![Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml/badge.svg?branch=master)](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml)
 > **Make the living world visible. Keep the world independent of its display.**
 
 **[Gallery](docs/GALLERY.md)** — short visual index · [MicroBundle delivery](docs/MICROBUNDLE.md) — capability identity and FSM_COS composition boundary · [SVG authoring model](docs/SVG_AUTHORING_MODEL.md) — typed authored vector scenes · [FSM_API boundary](docs/FSM_API_BOUNDARY.md) — direct vs. integration dependency · [Visualize-owned SVG backend](docs/STATIC_SVG_BACKEND.md) · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [GUI panel handoff](docs/GUI_PANEL_HANDOFF.md) — panel routing boundary and staged multi-panel plan
