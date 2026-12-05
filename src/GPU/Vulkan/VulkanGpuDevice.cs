@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
 using VulkanBuffer = Silk.NET.Vulkan.Buffer;
@@ -812,6 +813,8 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             cancellationToken.ThrowIfCancellationRequested();
 
             var byteCount = checked((ulong)image.Width * image.Height * 4UL);
+            if (byteCount > int.MaxValue)
+                throw new ArgumentOutOfRangeException(nameof(image), "Offscreen image readback exceeds the maximum managed byte-array length.");
             var staging = AllocateBuffer(
                 new GpuBufferDescriptor(byteCount, GpuBufferUsage.TransferDestination, "Vulkan image readback staging"),
                 MemoryPropertyFlags.HostVisibleBit,
