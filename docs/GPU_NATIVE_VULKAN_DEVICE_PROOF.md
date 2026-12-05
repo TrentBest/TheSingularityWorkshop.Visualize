@@ -92,7 +92,7 @@ The first graphics proof should be deliberately smaller than the full Renderer w
 
 ### Native execution stages
 
-1. Query and validate an offscreen color format supporting color attachment and transfer-source usage. Select a depth format only when the chosen baseline pipeline actually enables depth testing; do not allocate unused depth resources.
+1. **Format-selection primitive implemented:** `VulkanOffscreenColorFormatSelector` deterministically prefers `R8G8B8A8_UNORM`, falls back to `B8G8R8A8_UNORM`, and rejects formats missing either optimal-tiling color-attachment or transfer-source support. Unit tests cover preference, fallback, and unsupported-feature rejection. Next: query these capabilities from the selected physical device and use the result to create the image. Select a depth format only when the chosen baseline pipeline actually enables depth testing; do not allocate unused depth resources.
 2. Allocate a device-local 2D color image, bind memory, create its view, and create a framebuffer/render target. Track image layout explicitly; initialize it through a recorded transition rather than assuming an implicit layout.
 3. Create a graphics render pass and pipeline with explicit viewport/scissor, rasterization, multisample, blend, vertex-input, and attachment state. Keep shader sources and compiled SPIR-V reproducible and checked by CI; do not depend on a developer machine's shader compiler being present at runtime.
 4. Upload the existing vertex and index arrays through the proven staging path. Bind the vertex/index buffers and issue `CmdDrawIndexed` for the baseline triangle.
