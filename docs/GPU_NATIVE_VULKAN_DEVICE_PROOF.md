@@ -1,6 +1,6 @@
 # Native Vulkan GPU Proof — First Device-Backed Milestone
 
-**Status (2026-12-04):** the first logical-device creation slice is implemented on `development`. The Vulkan adapter now creates a Vulkan 1.0 instance, enumerates physical devices, matches an explicitly selected inventory ID, selects a graphics-capable queue family, and creates a logical device. It now retrieves and retains the selected graphics queue handle, but does not yet submit commands, allocate buffers, upload data, render pixels, or establish hardware execution. The API-neutral bounded readback contract and descriptor validation are now defined; the Vulkan operation remains explicitly unsupported. The remaining milestones below are still implementation work.
+**Status (2026-12-05):** the Vulkan adapter on `development` now creates a logical device for an explicitly selected adapter, allocates and binds native buffers, and implements bounded staging-buffer upload/readback through a command pool, one-time command buffers, queue submission, and per-transfer fences. Host-visible memory is required for staging; host-coherent memory is preferred, with explicit flush/invalidate for non-coherent fallback. The caller-facing transfer methods are synchronous and serialized under the device lifetime lock. The main build has passed on the implementation commit; the full integration/test matrix is still running. No rendered pixel, host-presentation, or physical-hardware performance proof exists yet.
 
 This is the first implementation slice under [Visualize #2](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/2). It deliberately starts below the WPF surface boundary so native GPU execution can be proven without waiting for AnyApp's host integration.
 
@@ -17,10 +17,10 @@ This is the first implementation slice under [Visualize #2](https://github.com/T
 
 1. Reuse `VulkanAdapterProvider` for physical-device inventory; do not duplicate discovery.
 2. Add explicit device creation for a caller-selected enumerated adapter. Select queue families by required capabilities, not enumeration order.
-3. Report device-created state separately from discovered state, including selected queue-family/capabilities and actionable initialization failures. **Current slice:** explicit adapter matching, graphics-family selection, logical-device creation, and graphics queue retrieval/retention are present; queue submission is not yet implemented.
+3. Report device-created state separately from discovered state, including selected queue-family/capabilities and actionable initialization failures. **Implemented:** explicit adapter matching, graphics-family selection, logical-device creation, graphics queue retrieval, and a command pool for that family.
 4. Implement `IGpuDevice` and `IGpuBuffer` in the optional Vulkan adapter. Validate descriptors and usage flags before allocation.
-5. Implement bounded contiguous upload through a host-visible staging/mapped allocation and the required Vulkan transfer/synchronization path. Do not assume device-local memory is host-mappable.
-6. **Contract now present:** `IGpuDevice.ReadbackAsync` returns a caller-owned byte-array snapshot for an explicit bounded range. `GpuBufferDescriptor.ValidateReadbackRange` requires `TransferSource`, checks overflow-safe bounds, and rejects lengths above `int.MaxValue`. The Vulkan adapter still throws `NotSupportedException`; native transfer, completion, and byte verification remain unimplemented. Add deterministic readback/verification of uploaded bytes, repeated upload, range rejection, disposal, and in-flight lifetime tests.
+5. **Implemented first transfer path:** bounded contiguous upload through a host-visible staging allocation; host-coherent memory is preferred and non-coherent memory is flushed before submission. A one-time command buffer copies into the destination and publishes transfer writes to later device accesses. The transfer is fence-completed before staging cleanup. Device-local memory is never assumed to be host-mappable.
+6. **Implemented first readback path:** `IGpuDevice.ReadbackAsync` returns a caller-owned byte-array snapshot for an explicit bounded range. `GpuBufferDescriptor.ValidateReadbackRange` requires `TransferSource`, checks overflow-safe bounds, and rejects lengths above `int.MaxValue`. Vulkan copies into host-visible staging memory, waits for its fence, invalidates non-coherent mapped memory, then copies into the managed result. Runtime byte-for-byte verification, repeated-update stress, cancellation/failure injection, and in-flight lifetime tests remain required.
 7. Run on at least one named physical GPU and preserve device, driver, API, runtime, source SHA, and raw verification output. A software Vulkan device is correctness evidence only and must be labelled as such.
 
 ## Host-owned Vulkan context (MyVR / OpenXR follow-on)
@@ -63,7 +63,7 @@ Use these evidence labels consistently:
 
 - **discovered** — API enumerated an adapter;
 - **device-created** — a logical device was created for the explicitly selected adapter and its selected graphics queue was retrieved;
-- **GPU-executed** — commands actually ran on the selected device;
+- **GPU-executed** — transfer commands actually ran on the selected device and completed through a fence; graphics-workload execution remains a separate proof;
 - **pixel-verified** — GPU-produced image readback matched deterministic expectations;
 - **host-presented** — pixels were presented through the actual AnyApp surface;
 - **hardware-benchmarked** — repeatable measurements exist on named physical hardware.
