@@ -71,4 +71,4 @@ A clear-screen test is useful for bring-up, but it is not the end-to-end proof. 
 
 ## Status
 
-**Foundation plus CPU-side frame/resource validation, frame-level resource planning, first array encoder, and API-neutral host/adapter discovery contracts.** No native provider currently enumerates physical hardware; this project does not yet contain a working native GPU backend and does not claim to render pixels.
+**Foundation plus CPU-side frame/resource validation, frame-level resource planning, first array encoder, API-neutral host/adapter discovery contracts, and an optional native Vulkan adapter.** Vulkan physical-device enumeration is implemented; software-Vulkan buffer transfer execution is separately proven by the lavapipe transfer sample. Offscreen graphics rendering, GPU-produced pixel proof, physical-GPU execution, and host presentation remain unproven.
