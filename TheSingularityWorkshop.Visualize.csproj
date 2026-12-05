@@ -11,7 +11,7 @@
   <PropertyGroup>
     <!-- In the standalone repository CI, FSM_API is checked out beneath this repository.
          In a Workshop workspace, FSM_API is a sibling repository beside Visualize. -->
-    <FsmApiProjectReference Condition="Exists('FSM_API/FSM_API.csproj')">FSM_API/FSM_API.csproj</FsmApiProjectReference>
+    <FsmApiProjectReference Condition="Exists('FSM_API/FSM_API/FSM_API.csproj')">FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
     <FsmApiProjectReference Condition="'$(FsmApiProjectReference)' == '' and Exists('../FSM_API/FSM_API/FSM_API.csproj')">../FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
   </PropertyGroup>
   <PropertyGroup>
