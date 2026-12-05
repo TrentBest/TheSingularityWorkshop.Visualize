@@ -1,3 +1,5 @@
+using TheSingularityWorkshop.Visualize;
+
 namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
 
 /// <summary>
