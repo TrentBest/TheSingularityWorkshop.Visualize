@@ -8,6 +8,7 @@ public sealed unsafe class VulkanOffscreenImage : IAsyncDisposable
 {
     private readonly VulkanGpuDevice _owner;
     private bool _isDisposed;
+    private ImageLayout _currentLayout = ImageLayout.Undefined;
 
     internal VulkanOffscreenImage(
         VulkanGpuDevice owner,
@@ -38,8 +39,15 @@ public sealed unsafe class VulkanOffscreenImage : IAsyncDisposable
     /// <summary>Gets the selected Vulkan pixel format.</summary>
     public Format Format { get; }
 
+    /// <summary>Gets the last fence-completed Vulkan image layout.</summary>
+    public ImageLayout CurrentLayout => _currentLayout;
+
     /// <summary>Gets whether this resource has been disposed.</summary>
     public bool IsDisposed => _isDisposed;
+
+    internal VulkanGpuDevice Owner => _owner;
+
+    internal void SetCurrentLayout(ImageLayout layout) => _currentLayout = layout;
 
     internal Image NativeImage { get; private set; }
 
