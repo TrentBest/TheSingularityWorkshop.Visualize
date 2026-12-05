@@ -1,3 +1,5 @@
+using System.Numerics;
+using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 using TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
@@ -52,6 +54,48 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     }
     Console.WriteLine($"GPU_CLEAR_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:MAGENTA:ALL_PIXELS_MATCH");
     Console.WriteLine($"OFFSCREEN_LAYOUT={offscreenImage.CurrentLayout}");
+
+    var geometry = new VisualizerGeometry(
+        1,
+        [
+            new VisualizerVertex(new Vector3(-0.5f, -0.5f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One),
+            new VisualizerVertex(new Vector3(0.5f, -0.5f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One),
+            new VisualizerVertex(new Vector3(0f, 0.5f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One)
+        ],
+        [0u, 1u, 2u]);
+    var material = new VisualizerMaterial(1, new Vector4(1f, 0f, 0f, 1f));
+    var command = new VisualizerDrawCommand(
+        new VisualizerResourceId(1),
+        new VisualizerResourceId(2),
+        Matrix4x4.Identity,
+        3,
+        0,
+        0,
+        VisualizerRepresentation.Near);
+    var workload = VisualizerWorkloadEncoder.Encode(
+        new ResolvedVisualizerDrawCommand(command, geometry, material, null));
+
+    var shaderDirectory = Environment.GetEnvironmentVariable("VULKAN_SHADER_DIR")
+        ?? throw new InvalidOperationException("VULKAN_SHADER_DIR must point to the compiled deterministic SPIR-V shaders.");
+    var vertexShader = await File.ReadAllBytesAsync(Path.Combine(shaderDirectory, "triangle.vert.spv"));
+    var fragmentShader = await File.ReadAllBytesAsync(Path.Combine(shaderDirectory, "triangle.frag.spv"));
+
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
+    var drawPixels = await device.RenderIndexedAsync(
+        offscreenImage, workload, vertexShader, fragmentShader);
+    var centerOffset = (32 * 64 + 32) * 4;
+    var cornerOffset = (2 * 64 + 2) * 4;
+    var expectedRed = offscreenImage.Format == Silk.NET.Vulkan.Format.B8G8R8A8Unorm
+        ? new byte[] { 0, 0, 255, 255 }
+        : new byte[] { 255, 0, 0, 255 };
+    if (!drawPixels.AsSpan(centerOffset, 4).SequenceEqual(expectedRed))
+        throw new InvalidOperationException(
+            $"Indexed triangle center pixel mismatch: {string.Join(',', drawPixels.AsSpan(centerOffset, 4).ToArray())}.");
+    if (drawPixels[cornerOffset] != 0 || drawPixels[cornerOffset + 1] != 0 ||
+        drawPixels[cornerOffset + 2] != 0 || drawPixels[cornerOffset + 3] != 255)
+        throw new InvalidOperationException(
+            $"Indexed triangle background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
+    Console.WriteLine($"INDEXED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:CENTER_RED:CORNER_BLACK");
 }
 Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
 
