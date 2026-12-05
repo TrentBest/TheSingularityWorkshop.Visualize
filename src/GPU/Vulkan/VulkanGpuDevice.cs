@@ -14,6 +14,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
 {
     private readonly object _sync = new();
     private readonly HashSet<VulkanGpuBuffer> _buffers = [];
+    private readonly HashSet<VulkanOffscreenImage> _images = [];
     private readonly Vk _vk;
     private readonly Instance _instance;
     private readonly PhysicalDevice _physicalDevice;
@@ -74,6 +75,111 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
             }
 
             return VulkanOffscreenColorFormatSelector.Select(support);
+        }
+    }
+
+    /// <summary>Creates a device-local offscreen color image and its color image view.</summary>
+    /// <remarks>The image starts in <see cref="ImageLayout.Undefined"/>; rendering and transitions are separate steps.</remarks>
+    public ValueTask<VulkanOffscreenImage> CreateOffscreenColorImageAsync(
+        uint width,
+        uint height,
+        CancellationToken cancellationToken = default)
+    {
+        if (width == 0)
+            throw new ArgumentOutOfRangeException(nameof(width), "Image width must be greater than zero.");
+        if (height == 0)
+            throw new ArgumentOutOfRangeException(nameof(height), "Image height must be greater than zero.");
+
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+            var format = SelectOffscreenColorFormat();
+            Image image = default;
+            DeviceMemory memory = default;
+            ImageView view = default;
+            var imageCreated = false;
+            var memoryAllocated = false;
+            var viewCreated = false;
+
+            try
+            {
+                var imageInfo = new ImageCreateInfo
+                {
+                    SType = StructureType.ImageCreateInfo,
+                    ImageType = ImageType.Type2D,
+                    Format = format,
+                    Extent = new Extent3D(width, height, 1),
+                    MipLevels = 1,
+                    ArrayLayers = 1,
+                    Samples = SampleCountFlags.Count1Bit,
+                    Tiling = ImageTiling.Optimal,
+                    Usage = ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.TransferSrcBit,
+                    SharingMode = SharingMode.Exclusive,
+                    InitialLayout = ImageLayout.Undefined
+                };
+                var createResult = _vk.CreateImage(_device, &imageInfo, null, out image);
+                if (createResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen image creation failed: {createResult}.");
+                imageCreated = true;
+
+                cancellationToken.ThrowIfCancellationRequested();
+                _vk.GetImageMemoryRequirements(_device, image, out var requirements);
+                _vk.GetPhysicalDeviceMemoryProperties(_physicalDevice, out var memoryProperties);
+                var memoryTypeIndex = VulkanMemoryTypeSelector.Find(
+                    memoryProperties,
+                    requirements.MemoryTypeBits,
+                    MemoryPropertyFlags.DeviceLocalBit);
+                var allocationInfo = new MemoryAllocateInfo
+                {
+                    SType = StructureType.MemoryAllocateInfo,
+                    AllocationSize = requirements.Size,
+                    MemoryTypeIndex = memoryTypeIndex
+                };
+                var allocationResult = _vk.AllocateMemory(_device, &allocationInfo, null, out memory);
+                if (allocationResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen image memory allocation failed: {allocationResult}.");
+                memoryAllocated = true;
+
+                cancellationToken.ThrowIfCancellationRequested();
+                var bindResult = _vk.BindImageMemory(_device, image, memory, 0);
+                if (bindResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen image memory binding failed: {bindResult}.");
+
+                var viewInfo = new ImageViewCreateInfo
+                {
+                    SType = StructureType.ImageViewCreateInfo,
+                    Image = image,
+                    ViewType = ImageViewType.Type2D,
+                    Format = format,
+                    Components = new ComponentMapping(
+                        ComponentSwizzle.Identity,
+                        ComponentSwizzle.Identity,
+                        ComponentSwizzle.Identity,
+                        ComponentSwizzle.Identity),
+                    SubresourceRange = new ImageSubresourceRange(
+                        ImageAspectFlags.ColorBit, 0, 1, 0, 1)
+                };
+                var viewResult = _vk.CreateImageView(_device, &viewInfo, null, out view);
+                if (viewResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen image-view creation failed: {viewResult}.");
+                viewCreated = true;
+
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = new VulkanOffscreenImage(this, image, memory, view, width, height, format, requirements.Size);
+                _images.Add(result);
+                return ValueTask.FromResult(result);
+            }
+            catch
+            {
+                if (viewCreated)
+                    _vk.DestroyImageView(_device, view, null);
+                if (imageCreated)
+                    _vk.DestroyImage(_device, image, null);
+                if (memoryAllocated)
+                    _vk.FreeMemory(_device, memory, null);
+                throw;
+            }
         }
     }
 
@@ -616,6 +722,18 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
         _buffers.Remove(buffer);
     }
 
+    /// <summary>Releases an offscreen image while holding the device lifetime lock.</summary>
+    internal void DisposeImage(VulkanOffscreenImage image)
+    {
+        lock (_sync)
+        {
+            if (_disposed || image.IsDisposed)
+                return;
+            image.DestroyNative(_vk, _device);
+            _images.Remove(image);
+        }
+    }
+
     /// <summary>Releases a child allocation while holding the device lifetime lock.</summary>
     internal void DisposeBuffer(VulkanGpuBuffer buffer)
     {
@@ -637,6 +755,9 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 return ValueTask.CompletedTask;
 
             var idleResult = _vk.DeviceWaitIdle(_device);
+            foreach (var image in _images)
+                image.DestroyNative(_vk, _device);
+            _images.Clear();
             foreach (var buffer in _buffers)
                 buffer.DestroyNative(_vk, _device);
             _buffers.Clear();
