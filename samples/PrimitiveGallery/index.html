@@ -11,6 +11,8 @@ main{max-width:1200px;margin:auto;padding:24px 18px 44px}h1{font-size:clamp(1.7r
 svg{display:block;width:100%;height:auto;min-height:260px;background:#0b1725;touch-action:manipulation}.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px;background:#13263a;border-top:1px solid var(--line)}.field{display:grid;gap:5px;color:#d5e2ee;font-size:.86rem}.field input,.field select{width:100%;min-width:0;background:#0c1a29;color:var(--ink);border:1px solid #456078;border-radius:8px;padding:9px;font:inherit}.field input[type=range]{padding:0;accent-color:var(--mint)}button{border:1px solid #456078;background:#20394f;color:var(--ink);border-radius:9px;padding:10px 13px;font:inherit;font-weight:750;cursor:pointer}button:hover{background:#2b4b65}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.primary{background:#1f6558;border-color:#4fba9c}.readout{display:flex;gap:10px 20px;flex-wrap:wrap;padding:12px 16px;background:#0d1a28;color:var(--muted);font-size:.88rem}.readout strong{color:var(--ink);font-variant-numeric:tabular-nums}.below{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:16px}.card{padding:16px;background:var(--panel);border:1px solid #2a4055;border-radius:13px}.card p{margin:.35rem 0}.code{font: .88rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#d6e7f5;overflow-wrap:anywhere}.note{font-size:.85rem}.step{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#23465a;color:var(--mint);font-weight:850;margin-right:7px}
 @media(max-width:760px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.below{grid-template-columns:1fr}}@media(max-width:420px){.controls{grid-template-columns:1fr}}
 </style>
+
+<style id="singularity-jazz-hands-style">#singularity-jazz-hands{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #f4cf78;border-radius:999px;background:rgba(10,14,25,.94);color:#ffe6a3;text-decoration:none;box-shadow:0 0 22px #f4cf7833;font:800 10px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.14em}#singularity-jazz-hands .hands{display:inline-block;font:normal 22px/1 system-ui,sans-serif;transform-origin:50% 70%;animation:singularity-jazz 1.8s ease-in-out infinite}@keyframes singularity-jazz{0%,100%{transform:rotate(-9deg) scale(1)}50%{transform:rotate(9deg) scale(1.12)}}@media(prefers-reduced-motion:reduce){#singularity-jazz-hands .hands{animation:none}}@media(max-width:520px){#singularity-jazz-hands{left:7px;bottom:7px}}</style>
 </head>
 <body>
 <main>
@@ -115,5 +117,7 @@ svg{display:block;width:100%;height:auto;min-height:260px;background:#0b1725;tou
  render();
 })();
 </script>
+
+<a id="singularity-jazz-hands" href="https://github.com/TrentBest/StoryBuilder" aria-label="Jazz hands: explore the connected repository story"><span class="hands" aria-hidden="true">👐</span><span>JAZZ HANDS</span></a>
 </body>
 </html>
