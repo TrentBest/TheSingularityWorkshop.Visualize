@@ -2,7 +2,7 @@
 
 **Status (2026-12-05):** the Vulkan adapter on `development` creates a logical device for an explicitly selected adapter, allocates and binds native buffers, and implements bounded staging-buffer upload/readback through a command pool, one-time command buffers, queue submission, and per-transfer fences. Host-visible memory is required for staging; host-coherent memory is preferred, with explicit flush/invalidate for non-coherent fallback. The caller-facing transfer methods are synchronous and serialized under the device lifetime lock. GitHub Actions run [47460214195](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47460214195), job `145483626244`, completed the native transfer harness on Mesa 25.2.8 `llvmpipe` (LLVM 20.1.2) using .NET SDK 10.0.404. The harness reported successful software-device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal. This is software-Vulkan execution evidence only. No rendered pixel, host-presentation, or physical-hardware performance proof exists yet.
 
-This is the first implementation slice under [Visualize #2](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/2). It deliberately starts below the WPF surface boundary so native GPU execution can be proven without waiting for AnyApp's host integration.
+This is the first implementation slice under [Visualize #54](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/54). It deliberately starts below the WPF surface boundary so native GPU execution can be proven without waiting for AnyApp's host integration.
 
 ## Ownership
 
