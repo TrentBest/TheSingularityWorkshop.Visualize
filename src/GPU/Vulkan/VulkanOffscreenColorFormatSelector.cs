@@ -11,7 +11,7 @@ public readonly record struct VulkanOffscreenColorFormatSupport(
 public static class VulkanOffscreenColorFormatSelector
 {
     private const FormatFeatureFlags RequiredFeatures =
-        FormatFeatureFlags.ColorAttachmentBit | FormatFeatureFlags.TransferSrcBit;
+        FormatFeatureFlags.ColorAttachmentBit | FormatFeatureFlags.TransferSrcBit | FormatFeatureFlags.TransferDstBit;
 
     private static readonly Format[] PreferredFormats =
     [
@@ -43,6 +43,6 @@ public static class VulkanOffscreenColorFormatSelector
         }
 
         throw new NotSupportedException(
-            "The Vulkan device exposes no preferred offscreen color format supporting both color attachment and transfer-source usage.");
+            "The Vulkan device exposes no preferred offscreen color format supporting color attachment, transfer-destination, and transfer-source usage.");
     }
 }
