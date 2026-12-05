@@ -114,7 +114,7 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                     ArrayLayers = 1,
                     Samples = SampleCountFlags.Count1Bit,
                     Tiling = ImageTiling.Optimal,
-                    Usage = ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.TransferSrcBit,
+                    Usage = ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit,
                     SharingMode = SharingMode.Exclusive,
                     InitialLayout = ImageLayout.Undefined
                 };
@@ -746,6 +746,15 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                     (ImageLayout.Undefined, ImageLayout.ColorAttachmentOptimal) =>
                         (PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.ColorAttachmentOutputBit,
                             (AccessFlags)0, AccessFlags.ColorAttachmentReadBit | AccessFlags.ColorAttachmentWriteBit),
+                    (ImageLayout.Undefined, ImageLayout.TransferDstOptimal) =>
+                        (PipelineStageFlags.TopOfPipeBit, PipelineStageFlags.TransferBit,
+                            (AccessFlags)0, AccessFlags.TransferWriteBit),
+                    (ImageLayout.TransferDstOptimal, ImageLayout.TransferSrcOptimal) =>
+                        (PipelineStageFlags.TransferBit, PipelineStageFlags.TransferBit,
+                            AccessFlags.TransferWriteBit, AccessFlags.TransferReadBit),
+                    (ImageLayout.TransferSrcOptimal, ImageLayout.TransferDstOptimal) =>
+                        (PipelineStageFlags.TransferBit, PipelineStageFlags.TransferBit,
+                            AccessFlags.TransferReadBit, AccessFlags.TransferWriteBit),
                     (ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal) =>
                         (PipelineStageFlags.ColorAttachmentOutputBit, PipelineStageFlags.TransferBit,
                             AccessFlags.ColorAttachmentWriteBit, AccessFlags.TransferReadBit),
@@ -760,6 +769,253 @@ public sealed unsafe class VulkanGpuDevice : IGpuDevice
                 sourceStage, destinationStage, sourceAccess, destinationAccess);
             image.SetCurrentLayout(newLayout);
             return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>Clears an owned offscreen image using the transfer engine after it has entered transfer-destination layout.</summary>
+    public ValueTask ClearOffscreenImageAsync(
+        VulkanOffscreenImage image,
+        Vector4 color,
+        CancellationToken cancellationToken = default)
+    {
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(image);
+            if (!ReferenceEquals(image.Owner, this) || image.IsDisposed)
+                throw new ArgumentException("The image is not a live resource owned by this Vulkan device.", nameof(image));
+            if (image.CurrentLayout != ImageLayout.TransferDstOptimal)
+                throw new InvalidOperationException("The offscreen image must be in TransferDstOptimal before it can be cleared.");
+            if (!float.IsFinite(color.X) || !float.IsFinite(color.Y) ||
+                !float.IsFinite(color.Z) || !float.IsFinite(color.W))
+                throw new ArgumentOutOfRangeException(nameof(color), "Clear color components must be finite.");
+            cancellationToken.ThrowIfCancellationRequested();
+
+            SubmitImageClear(image, color);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>Copies a transfer-source offscreen image into a tightly packed RGBA/BGRA byte array.</summary>
+    public ValueTask<byte[]> ReadbackOffscreenImageAsync(
+        VulkanOffscreenImage image,
+        CancellationToken cancellationToken = default)
+    {
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(image);
+            if (!ReferenceEquals(image.Owner, this) || image.IsDisposed)
+                throw new ArgumentException("The image is not a live resource owned by this Vulkan device.", nameof(image));
+            if (image.CurrentLayout != ImageLayout.TransferSrcOptimal)
+                throw new InvalidOperationException("The offscreen image must be in TransferSrcOptimal before readback.");
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var byteCount = checked((ulong)image.Width * image.Height * 4UL);
+            var staging = AllocateBuffer(
+                new GpuBufferDescriptor(byteCount, GpuBufferUsage.TransferDestination, "Vulkan image readback staging"),
+                MemoryPropertyFlags.HostVisibleBit,
+                MemoryPropertyFlags.HostCoherentBit,
+                cancellationToken);
+            try
+            {
+                SubmitImageReadback(image, staging);
+
+                void* mapped = null;
+                var mapResult = _vk.MapMemory(_device, staging.NativeMemory, 0, staging.AllocationSize, 0, &mapped);
+                if (mapResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan image readback memory map failed: {mapResult}.");
+
+                try
+                {
+                    if ((staging.MemoryProperties & MemoryPropertyFlags.HostCoherentBit) == 0)
+                        InvalidateMappedMemory(staging);
+                    var result = new byte[checked((int)byteCount)];
+                    new ReadOnlySpan<byte>(mapped, result.Length).CopyTo(result);
+                    return ValueTask.FromResult(result);
+                }
+                finally
+                {
+                    _vk.UnmapMemory(_device, staging.NativeMemory);
+                }
+            }
+            finally
+            {
+                ReleaseBuffer(staging);
+            }
+        }
+    }
+
+    private void SubmitImageClear(VulkanOffscreenImage image, Vector4 color)
+    {
+        CommandBuffer commandBuffer = default;
+        Fence fence = default;
+        var commandAllocated = false;
+        var submitted = false;
+        var completed = false;
+        try
+        {
+            var allocateInfo = new CommandBufferAllocateInfo
+            {
+                SType = StructureType.CommandBufferAllocateInfo,
+                CommandPool = _commandPool,
+                Level = CommandBufferLevel.Primary,
+                CommandBufferCount = 1
+            };
+            var allocateResult = _vk.AllocateCommandBuffers(_device, &allocateInfo, &commandBuffer);
+            if (allocateResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-clear command-buffer allocation failed: {allocateResult}.");
+            commandAllocated = true;
+
+            var beginInfo = new CommandBufferBeginInfo
+            {
+                SType = StructureType.CommandBufferBeginInfo,
+                Flags = CommandBufferUsageFlags.OneTimeSubmitBit
+            };
+            var beginResult = _vk.BeginCommandBuffer(commandBuffer, &beginInfo);
+            if (beginResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-clear command-buffer begin failed: {beginResult}.");
+
+            var clear = default(ClearColorValue);
+            ((float*)&clear)[0] = color.X;
+            ((float*)&clear)[1] = color.Y;
+            ((float*)&clear)[2] = color.Z;
+            ((float*)&clear)[3] = color.W;
+            var range = new ImageSubresourceRange
+            {
+                AspectMask = ImageAspectFlags.ColorBit,
+                BaseMipLevel = 0,
+                LevelCount = 1,
+                BaseArrayLayer = 0,
+                LayerCount = 1
+            };
+            _vk.CmdClearColorImage(commandBuffer, image.NativeImage, ImageLayout.TransferDstOptimal, &clear, 1, &range);
+
+            var endResult = _vk.EndCommandBuffer(commandBuffer);
+            if (endResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-clear command-buffer end failed: {endResult}.");
+            var fenceInfo = new FenceCreateInfo { SType = StructureType.FenceCreateInfo };
+            var fenceResult = _vk.CreateFence(_device, &fenceInfo, null, out fence);
+            if (fenceResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-clear fence creation failed: {fenceResult}.");
+            var submitInfo = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &commandBuffer };
+            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            if (submitResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-clear queue submission failed: {submitResult}.");
+            submitted = true;
+            var waitResult = _vk.WaitForFences(_device, 1, &fence, true, ulong.MaxValue);
+            if (waitResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-clear fence wait failed: {waitResult}.");
+            completed = true;
+        }
+        finally
+        {
+            if (submitted && !completed)
+                _vk.DeviceWaitIdle(_device);
+            if (fence.Handle != 0)
+                _vk.DestroyFence(_device, fence, null);
+            if (commandAllocated)
+                _vk.FreeCommandBuffers(_device, _commandPool, 1, &commandBuffer);
+        }
+    }
+
+    private void SubmitImageReadback(VulkanOffscreenImage image, VulkanGpuBuffer destination)
+    {
+        CommandBuffer commandBuffer = default;
+        Fence fence = default;
+        var commandAllocated = false;
+        var submitted = false;
+        var completed = false;
+        try
+        {
+            var allocateInfo = new CommandBufferAllocateInfo
+            {
+                SType = StructureType.CommandBufferAllocateInfo,
+                CommandPool = _commandPool,
+                Level = CommandBufferLevel.Primary,
+                CommandBufferCount = 1
+            };
+            var allocateResult = _vk.AllocateCommandBuffers(_device, &allocateInfo, &commandBuffer);
+            if (allocateResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-readback command-buffer allocation failed: {allocateResult}.");
+            commandAllocated = true;
+            var beginInfo = new CommandBufferBeginInfo
+            {
+                SType = StructureType.CommandBufferBeginInfo,
+                Flags = CommandBufferUsageFlags.OneTimeSubmitBit
+            };
+            var beginResult = _vk.BeginCommandBuffer(commandBuffer, &beginInfo);
+            if (beginResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-readback command-buffer begin failed: {beginResult}.");
+
+            var copy = new BufferImageCopy
+            {
+                BufferOffset = 0,
+                BufferRowLength = 0,
+                BufferImageHeight = 0,
+                ImageSubresource = new ImageSubresourceLayers
+                {
+                    AspectMask = ImageAspectFlags.ColorBit,
+                    MipLevel = 0,
+                    BaseArrayLayer = 0,
+                    LayerCount = 1
+                },
+                ImageOffset = new Offset3D(0, 0, 0),
+                ImageExtent = new Extent3D(image.Width, image.Height, 1)
+            };
+            _vk.CmdCopyImageToBuffer(
+                commandBuffer,
+                image.NativeImage,
+                ImageLayout.TransferSrcOptimal,
+                destination.NativeBuffer,
+                1,
+                &copy);
+
+            var hostBarrier = new BufferMemoryBarrier
+            {
+                SType = StructureType.BufferMemoryBarrier,
+                SrcAccessMask = AccessFlags.TransferWriteBit,
+                DstAccessMask = AccessFlags.HostReadBit,
+                SrcQueueFamilyIndex = uint.MaxValue,
+                DstQueueFamilyIndex = uint.MaxValue,
+                Buffer = destination.NativeBuffer,
+                Offset = 0,
+                Size = ulong.MaxValue
+            };
+            _vk.CmdPipelineBarrier(
+                commandBuffer,
+                PipelineStageFlags.TransferBit,
+                PipelineStageFlags.HostBit,
+                0,
+                0, null,
+                1, &hostBarrier,
+                0, null);
+
+            var endResult = _vk.EndCommandBuffer(commandBuffer);
+            if (endResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-readback command-buffer end failed: {endResult}.");
+            var fenceInfo = new FenceCreateInfo { SType = StructureType.FenceCreateInfo };
+            var fenceResult = _vk.CreateFence(_device, &fenceInfo, null, out fence);
+            if (fenceResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-readback fence creation failed: {fenceResult}.");
+            var submitInfo = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &commandBuffer };
+            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            if (submitResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-readback queue submission failed: {submitResult}.");
+            submitted = true;
+            var waitResult = _vk.WaitForFences(_device, 1, &fence, true, ulong.MaxValue);
+            if (waitResult != Result.Success)
+                throw new InvalidOperationException($"Vulkan image-readback fence wait failed: {waitResult}.");
+            completed = true;
+        }
+        finally
+        {
+            if (submitted && !completed)
+                _vk.DeviceWaitIdle(_device);
+            if (fence.Handle != 0)
+                _vk.DestroyFence(_device, fence, null);
+            if (commandAllocated)
+                _vk.FreeCommandBuffers(_device, _commandPool, 1, &commandBuffer);
         }
     }
 
