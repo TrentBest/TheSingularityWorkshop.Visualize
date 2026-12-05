@@ -350,7 +350,7 @@ public sealed unsafe partial class VulkanGpuDevice
                 completed = true;
 
                 TransitionOffscreenImageLayoutAsync(image, ImageLayout.TransferSrcOptimal).GetAwaiter().GetResult();
-                return ReadbackOffscreenImageAsync(image, cancellationToken).GetAwaiter().GetResult();
+                return ValueTask.FromResult(ReadbackOffscreenImageAsync(image, cancellationToken).GetAwaiter().GetResult());
             }
             finally
             {
