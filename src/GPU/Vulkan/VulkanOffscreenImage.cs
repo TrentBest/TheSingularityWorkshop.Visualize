@@ -4,7 +4,7 @@ namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
 /// <summary>A device-owned offscreen color image, device-local allocation, and color image view.</summary>
 /// <remarks>The initial layout is undefined. This resource does not submit rendering or transition commands.</remarks>
-public sealed class VulkanOffscreenImage : IAsyncDisposable
+public sealed unsafe class VulkanOffscreenImage : IAsyncDisposable
 {
     private readonly VulkanGpuDevice _owner;
     private bool _isDisposed;
