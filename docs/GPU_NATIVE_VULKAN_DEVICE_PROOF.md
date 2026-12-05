@@ -77,3 +77,37 @@ Build success, fake providers, and software adapters must never be promoted to p
 - Do not add a mandatory CUDA dependency or choose a vendor-specific path by vendor name.
 - Keep CPU/SVG as deterministic reference/fallback.
 - No NuGet publication, release, merge, deployment, master edits, or branch deletion is part of this milestone.
+
+
+## Phase 2 implementation sequence — offscreen indexed pixels
+
+The first graphics proof should be deliberately smaller than the full Renderer workload, but it must use the repository's real array contract rather than a hand-authored GPU-only vertex format.
+
+### Boundary and input
+
+- Keep graphics execution inside the optional Vulkan adapter. Do not add Vulkan/Silk.NET references to Visualize core or the API-neutral `IGpuDevice` / `IGpuBuffer` contracts merely to get the first pixels.
+- Consume a resolved Visualize draw (or its existing `VisualizerFrameResourcePlan`) and encode it with `VisualizerWorkloadEncoder`. The current v1 layout is position-only XYZ float32 vertices (12-byte stride), uint32 indices, and 80-byte instance records (row-major 4x4 float32 matrix followed by RGBA float32).
+- The deterministic baseline is the existing ArrayFirstWorkload triangle: three vertices and indices `0, 1, 2`. Its dataset generator and manifest remain the source of truth for byte order, layout, seed, and hashes.
+- The first pixel proof may render one non-instanced triangle to isolate pipeline correctness. The next increment must consume the same instance array and issue an indexed instanced draw; do not silently substitute per-instance draw calls.
+
+### Native execution stages
+
+1. Query and validate an offscreen color format supporting color attachment and transfer-source usage. Select a depth format only when the chosen baseline pipeline actually enables depth testing; do not allocate unused depth resources.
+2. Allocate a device-local 2D color image, bind memory, create its view, and create a framebuffer/render target. Track image layout explicitly; initialize it through a recorded transition rather than assuming an implicit layout.
+3. Create a graphics render pass and pipeline with explicit viewport/scissor, rasterization, multisample, blend, vertex-input, and attachment state. Keep shader sources and compiled SPIR-V reproducible and checked by CI; do not depend on a developer machine's shader compiler being present at runtime.
+4. Upload the existing vertex and index arrays through the proven staging path. Bind the vertex/index buffers and issue `CmdDrawIndexed` for the baseline triangle.
+5. End rendering, transition the color image from color-attachment optimal to transfer-source optimal with a color-write-to-transfer-read dependency, and copy the image into a host-visible readback buffer.
+6. Account for `VkSubresourceLayout` row pitch and image offset when reading mapped memory. Do not assume tightly packed rows merely because the image is small.
+7. Verify image dimensions, byte count, and known interior/background pixel regions. Preserve raw RGBA plus a PNG and a machine-readable manifest containing adapter/device, driver/API, format, extent, shader hashes, workload seed and dataset hashes, source SHA, and evidence class.
+8. Add the array-first instanced draw as a separate assertion after the single-draw path is stable. Validate matrix convention explicitly (System.Numerics row-major input versus shader column/row interpretation) with a non-symmetric transform so a transposition bug cannot pass accidentally.
+
+### Failure and lifecycle coverage
+
+- Exercise unsupported color-format selection with a diagnostic instead of proceeding with an invalid image.
+- Exercise command recording/submission failure cleanup so image, view, framebuffer, memory, shader modules, pipeline, and temporary buffers are destroyed in dependency-safe order.
+- Keep queue submission serialized under the current device lock for the first proof. Do not add staging rings, timeline semaphores, multiple queues, or asynchronous presentation before correctness is established.
+- Check cancellation before submission; after submission, wait for safe completion before reclaiming any resource, matching the transfer contract.
+
+### Evidence gate
+
+The first passing lavapipe run earns **pixel-verified (software Vulkan)** only. It does not earn physical-GPU, host-presented, or benchmarked status. The proof must fail if the expected pixels are absent, and the uploaded/readback data and image manifest must be retained as CI artifacts. A later named physical GPU/driver run is a separate evidence record.
