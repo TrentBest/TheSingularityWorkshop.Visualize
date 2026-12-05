@@ -37,7 +37,7 @@ jobs:
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libvulkan1 mesa-vulkan-drivers vulkan-tools
+          sudo apt-get install --yes libvulkan1 mesa-vulkan-drivers vulkan-tools glslang-tools
           icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
           test -n "$icd" || { echo "Mesa lavapipe ICD manifest was not installed."; exit 1; }
           echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
@@ -48,7 +48,14 @@ jobs:
         uses: actions/setup-dotnet@6df8cefd1440cf9313e76b8fdb8aaf90cfa745a3 # v6.0.0
         with:
           dotnet-version: 10.0.x
-      - name: Execute native Vulkan upload/readback byte proof
+      - name: Compile deterministic Vulkan triangle shaders
+        run: |
+          mkdir -p ./artifacts/vulkan-shaders
+          glslangValidator -V samples/VulkanTransferProof/Shaders/triangle.vert -o ./artifacts/vulkan-shaders/triangle.vert.spv
+          glslangValidator -V samples/VulkanTransferProof/Shaders/triangle.frag -o ./artifacts/vulkan-shaders/triangle.frag.spv
+      - name: Execute native Vulkan upload/readback and indexed-draw proof
+        env:
+          VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
         run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
 
   # Exercise the reusable GUI.SVG package as its own deliverable while the
