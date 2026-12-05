@@ -27,7 +27,7 @@ jobs:
         with:
           repository: TrentBest/FSM_API
           ref: development
-          path: FSM_API/FSM_API
+          path: FSM_API
       - name: Checkout MicroBundleDomain development source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,7 +209,7 @@ jobs:
         with:
           repository: TrentBest/FSM_API
           ref: development
-          path: FSM_API/FSM_API
+          path: FSM_API
       - name: Checkout ProtocolAi development source
         uses: actions/checkout@v7
         with:
@@ -792,7 +792,7 @@ jobs:
         with:
           repository: TrentBest/FSM_API
           ref: development
-          path: FSM_API/FSM_API
+          path: FSM_API
       - name: Checkout ProtocolAi development source
         uses: actions/checkout@v7
         with:
