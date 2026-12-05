@@ -22,6 +22,7 @@ await using var buffer = await device.CreateBufferAsync(new GpuBufferDescriptor(
 var first = Enumerable.Range(0, 1024).Select(index => (byte)((index * 37 + 11) & 0xff)).ToArray();
 var second = Enumerable.Range(0, 1536).Select(index => (byte)((index * 19 + 73) & 0xff)).ToArray();
 var third = Enumerable.Range(0, 512).Select(index => (byte)((index * 13 + 191) & 0xff)).ToArray();
+var replacement = Enumerable.Range(0, 1536).Select(index => (byte)((index * 29 + 101) & 0xff)).ToArray();
 
 await device.UploadAsync(buffer, first, 0);
 await device.UploadAsync(buffer, second, 1024);
@@ -35,12 +36,42 @@ AssertEqual(first, firstReadback, "first upload/readback");
 AssertEqual(second, secondReadback, "second upload/readback");
 AssertEqual(third, thirdReadback, "third upload/readback");
 
+// Rewrite an existing range to prove that a later submission supersedes earlier bytes.
+await device.UploadAsync(buffer, replacement, 1024);
+var replacementReadback = await device.ReadbackAsync(buffer, (ulong)replacement.Length, 1024);
+AssertEqual(replacement, replacementReadback, "repeated upload to an existing range");
+
 var full = await device.ReadbackAsync(buffer, 4096);
 AssertEqual(first, full.AsSpan(0, first.Length).ToArray(), "full-buffer first range");
-AssertEqual(second, full.AsSpan(1024, second.Length).ToArray(), "full-buffer second range");
+AssertEqual(replacement, full.AsSpan(1024, replacement.Length).ToArray(), "full-buffer overwritten range");
 AssertEqual(third, full.AsSpan(3072, third.Length).ToArray(), "full-buffer third range");
 
-Console.WriteLine("PASS: software Vulkan device creation, native allocation, three fenced uploads, bounded readbacks, and byte-for-byte verification.");
+await AssertThrowsAsync<ArgumentOutOfRangeException>(
+    async () => await device.UploadAsync(buffer, new byte[16], 4090),
+    "out-of-range upload");
+await AssertThrowsAsync<ArgumentOutOfRangeException>(
+    async () => await device.ReadbackAsync(buffer, 16, 4090),
+    "out-of-range readback");
+
+using (var cancelled = new CancellationTokenSource())
+{
+    cancelled.Cancel();
+    await AssertThrowsAsync<OperationCanceledException>(
+        async () => await device.UploadAsync(buffer, first, 0, cancelled.Token),
+        "pre-submission upload cancellation");
+    await AssertThrowsAsync<OperationCanceledException>(
+        async () => await device.ReadbackAsync(buffer, 16, 0, cancelled.Token),
+        "pre-submission readback cancellation");
+}
+
+await buffer.DisposeAsync();
+if (!buffer.IsDisposed)
+    throw new InvalidOperationException("Disposing the Vulkan buffer did not publish its disposed state.");
+await AssertThrowsAsync<ObjectDisposedException>(
+    async () => await device.ReadbackAsync(buffer, 16),
+    "readback from a disposed buffer");
+
+Console.WriteLine("PASS: software Vulkan device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal.");
 Console.WriteLine("EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY");
 Console.WriteLine("NOT_PROVEN=physical GPU performance, rendering, pixels, host presentation");
 
@@ -48,4 +79,19 @@ static void AssertEqual(byte[] expected, byte[] actual, string operation)
 {
     if (!expected.AsSpan().SequenceEqual(actual))
         throw new InvalidOperationException($"Byte mismatch during {operation}.");
+}
+
+static async Task AssertThrowsAsync<TException>(Func<Task> operation, string description)
+    where TException : Exception
+{
+    try
+    {
+        await operation();
+    }
+    catch (TException)
+    {
+        return;
+    }
+
+    throw new InvalidOperationException($"Expected {typeof(TException).Name} during {description}.");
 }
