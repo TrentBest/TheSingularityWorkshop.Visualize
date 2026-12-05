@@ -17,6 +17,14 @@ if (!device.Info.IsSoftware)
 var offscreenColorFormat = device.SelectOffscreenColorFormat();
 Console.WriteLine($"OFFSCREEN_COLOR_FORMAT={offscreenColorFormat}");
 
+await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64, 64))
+{
+    if (offscreenImage.Width != 64 || offscreenImage.Height != 64 || offscreenImage.IsDisposed)
+        throw new InvalidOperationException("Vulkan offscreen image metadata or lifetime check failed.");
+    Console.WriteLine($"OFFSCREEN_IMAGE_CREATED={offscreenImage.Width}x{offscreenImage.Height}:{offscreenImage.Format}");
+}
+Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
+
 await using var buffer = await device.CreateBufferAsync(new GpuBufferDescriptor(
     4096,
     GpuBufferUsage.TransferDestination | GpuBufferUsage.TransferSource,
