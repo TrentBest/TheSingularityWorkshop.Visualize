@@ -24,7 +24,7 @@ jobs:
         with:
           repository: TrentBest/FSM_API
           ref: development
-          path: FSM_API/FSM_API
+          path: FSM_API
       - name: Checkout ProtocolAi development source
         uses: actions/checkout@v7
         with:
