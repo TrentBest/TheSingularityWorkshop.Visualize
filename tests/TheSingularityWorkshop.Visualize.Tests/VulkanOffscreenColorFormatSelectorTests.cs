@@ -33,6 +33,7 @@ public sealed class VulkanOffscreenColorFormatSelectorTests
     [Theory]
     [InlineData(FormatFeatureFlags.ColorAttachmentBit)]
     [InlineData(FormatFeatureFlags.TransferSrcBit)]
+    [InlineData(FormatFeatureFlags.TransferDstBit)]
     [InlineData(FormatFeatureFlags.SampledImageBit)]
     public void Select_RejectsCandidatesMissingEitherRequiredFeature(FormatFeatureFlags features)
     {
@@ -50,6 +51,6 @@ public sealed class VulkanOffscreenColorFormatSelectorTests
 
     private static VulkanOffscreenColorFormatSupport Support(
         Format format,
-        FormatFeatureFlags features = FormatFeatureFlags.ColorAttachmentBit | FormatFeatureFlags.TransferSrcBit) =>
+        FormatFeatureFlags features = FormatFeatureFlags.ColorAttachmentBit | FormatFeatureFlags.TransferSrcBit | FormatFeatureFlags.TransferDstBit) =>
         new(format, features);
 }
