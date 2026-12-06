@@ -1,7 +1,7 @@
 # StoryBuilder Handoff — Visualize
 
 **Status:** Current Pages artifact build is verified; deployment is not claimed. Depth-tested Vulkan rendering is now pixel-verified on Mesa lavapipe in [run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), including order-independent occlusion of overlapping geometry.  
-**Evidence baseline:** companion workflow run [#1711](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029) passed all four jobs on the indexed-instancing implementation. The Vulkan job passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. Indexed-instancing is now pixel-verified software-Vulkan evidence; it is not physical-GPU performance evidence.
+**Evidence baseline:** Vulkan depth run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832) passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW`, and `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. Indexed-instancing and depth occlusion are pixel-verified software-Vulkan evidence; they are not physical-GPU performance evidence.
 
 ## Visitor identity
 
@@ -9,11 +9,23 @@ Visualize is the **Visualization Laboratory**: the place to inspect what present
 
 It should not be introduced as a finished general-purpose GPU renderer. The lab's job is to make the work observable and let visitors experiment without confusing a demonstration with production capability.
 
+## Arrival sequence now on development
+
+The landing page now opens with **Make the invisible work visible**: a five-beat guided arrival that frames Visualize as the Workshop's Visualization Laboratory.
+
+1. Arrival — Visualize turns selected presentation work into an inspectable frame.
+2. Purpose — geometry, materials, instances, and draw commands become host-presentable output.
+3. Composition — Renderer selects the observer-relative workload; Visualize executes it through distinct CPU/SVG, browser WebGPU, and native Vulkan paths.
+4. Proof — the software-Vulkan depth and instancing evidence is linked directly, with its physical-GPU, compute-to-render, AnyApp, and live-Renderer limits stated.
+5. Handoff — visitors enter the interactive Primitive Lab.
+
+The sequence is silent, caption-led, keyboard-skippable with Escape, manually advanceable, replayable, and respects reduced-motion preferences. It does not autoplay audio or claim that the browser lab invokes the C# backend. The existing lab cards—including Starbase 01—remain in the landing experience. Source assets are `docs/experience/visualize-cinematic.css` and `docs/experience/visualize-cinematic.js`.
+
 ## First interaction that works today
 
 The current landing experience embeds **Primitive Lab — your first execution** from `samples/PrimitiveGallery/index.html`.
 
-A visitor can change primitive type, count, spread, size, and colour, then observe the generated SVG scene and the page's reported mark/element count and browser-side build time. This is a real browser-side interaction and is the strongest first-click entrypoint currently exposed by the landing page.
+A visitor first receives a five-beat, silent arrival sequence, then enters Primitive Lab and can change primitive type, count, spread, size, and colour. The lab shows the generated SVG scene and its reported mark/element count and browser-side build time. The arrival can be skipped, replayed, or exited with Escape; reduced-motion preferences suppress transitions and animation.
 
 Evidence boundary:
 - This interaction is browser JavaScript + SVG. It does not call the C# Visualize assembly or its backend.
@@ -44,7 +56,7 @@ The Vulkan panel should be an evidence instrument, not the landing-page hero and
 
 Run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), Vulkan job `146003369827`, passed and emitted `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT` alongside the indexed-instancing pixel assertions. This is verified software-Vulkan graphics execution and pixel readback, not physical-GPU execution/performance, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.
 
-Suggested visitor-facing framing: **“Two transformed instances made it through one indexed Vulkan draw and came back as verified pixels.”** Show the selected adapter name and evidence class beside the pixel result; make unproven gates visibly pending rather than implied.
+Suggested visitor-facing framing: **“Three selected instance records made it through one indexed Vulkan draw; near/far depth occlusion came back as verified pixels.”** Show the selected adapter name and evidence class beside the pixel result; make unproven gates visibly pending rather than implied.
 
 ## Ownership and next engineering boundary
 
@@ -61,6 +73,8 @@ Suggested visitor-facing framing: **“Two transformed instances made it through
 - [Primitive Lab evidence and limits](../samples/PrimitiveGallery/README.md)
 - [Vulkan proof record](GPU_NATIVE_VULKAN_DEVICE_PROOF.md)
 - [Vulkan implementation issue #54](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/54)
+- [Cinematic arrival styling](experience/visualize-cinematic.css)
+- [Cinematic arrival behavior](experience/visualize-cinematic.js)
 - [Pages workflow](../.github/workflows/pages.yml)
 
 This handoff records current implementation and evidence only. It does not authorize or perform a Pages deployment, release, package publication, merge, master edit, or branch deletion.
