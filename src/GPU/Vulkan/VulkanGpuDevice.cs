@@ -79,7 +79,29 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         }
     }
 
-    /// <summary>Creates a device-local offscreen color image and its color image view.</summary>
+    /// <summary>Queries a portable depth/stencil attachment format supported by the selected physical device.</summary>
+    public Format SelectOffscreenDepthFormat()
+    {
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            var candidates = new[]
+            {
+                Format.D32Sfloat,
+                Format.D24UnormS8Uint,
+                Format.D32SfloatS8Uint
+            };
+            var support = new List<VulkanOffscreenDepthFormatSupport>(candidates.Length);
+            foreach (var format in candidates)
+            {
+                _vk.GetPhysicalDeviceFormatProperties(_physicalDevice, format, out var properties);
+                support.Add(new VulkanOffscreenDepthFormatSupport(format, properties.OptimalTilingFeatures));
+            }
+            return VulkanOffscreenDepthFormatSelector.Select(support);
+        }
+    }
+
+    /// <summary>Creates a device-local offscreen color image, depth attachment, and their image views.</summary>
     /// <remarks>The image starts in <see cref="ImageLayout.Undefined"/>; rendering and transitions are separate steps.</remarks>
     public ValueTask<VulkanOffscreenImage> CreateOffscreenColorImageAsync(
         uint width,
@@ -96,12 +118,20 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             var format = SelectOffscreenColorFormat();
+            var depthFormat = SelectOffscreenDepthFormat();
             Image image = default;
             DeviceMemory memory = default;
             ImageView view = default;
+            Image depthImage = default;
+            DeviceMemory depthMemory = default;
+            ImageView depthView = default;
+            ulong depthAllocationSize = 0;
             var imageCreated = false;
             var memoryAllocated = false;
             var viewCreated = false;
+            var depthImageCreated = false;
+            var depthMemoryAllocated = false;
+            var depthViewCreated = false;
 
             try
             {
@@ -167,12 +197,80 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 viewCreated = true;
 
                 cancellationToken.ThrowIfCancellationRequested();
-                var result = new VulkanOffscreenImage(this, image, memory, view, width, height, format, requirements.Size);
+                var depthImageInfo = new ImageCreateInfo
+                {
+                    SType = StructureType.ImageCreateInfo,
+                    ImageType = ImageType.Type2D,
+                    Format = depthFormat,
+                    Extent = new Extent3D(width, height, 1),
+                    MipLevels = 1,
+                    ArrayLayers = 1,
+                    Samples = SampleCountFlags.Count1Bit,
+                    Tiling = ImageTiling.Optimal,
+                    Usage = ImageUsageFlags.DepthStencilAttachmentBit,
+                    SharingMode = SharingMode.Exclusive,
+                    InitialLayout = ImageLayout.Undefined
+                };
+                var depthCreateResult = _vk.CreateImage(_device, &depthImageInfo, null, out depthImage);
+                if (depthCreateResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen depth-image creation failed: {depthCreateResult}.");
+                depthImageCreated = true;
+
+                _vk.GetImageMemoryRequirements(_device, depthImage, out var depthRequirements);
+                depthAllocationSize = depthRequirements.Size;
+                _vk.GetPhysicalDeviceMemoryProperties(_physicalDevice, out var depthMemoryProperties);
+                var depthMemoryTypeIndex = VulkanMemoryTypeSelector.Find(
+                    depthMemoryProperties,
+                    depthRequirements.MemoryTypeBits,
+                    MemoryPropertyFlags.DeviceLocalBit);
+                var depthAllocationInfo = new MemoryAllocateInfo
+                {
+                    SType = StructureType.MemoryAllocateInfo,
+                    AllocationSize = depthRequirements.Size,
+                    MemoryTypeIndex = depthMemoryTypeIndex
+                };
+                var depthAllocationResult = _vk.AllocateMemory(_device, &depthAllocationInfo, null, out depthMemory);
+                if (depthAllocationResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen depth-image memory allocation failed: {depthAllocationResult}.");
+                depthMemoryAllocated = true;
+
+                var depthBindResult = _vk.BindImageMemory(_device, depthImage, depthMemory, 0);
+                if (depthBindResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen depth-image memory binding failed: {depthBindResult}.");
+
+                var depthViewInfo = new ImageViewCreateInfo
+                {
+                    SType = StructureType.ImageViewCreateInfo,
+                    Image = depthImage,
+                    ViewType = ImageViewType.Type2D,
+                    Format = depthFormat,
+                    Components = new ComponentMapping(
+                        ComponentSwizzle.Identity,
+                        ComponentSwizzle.Identity,
+                        ComponentSwizzle.Identity,
+                        ComponentSwizzle.Identity),
+                    SubresourceRange = new ImageSubresourceRange(ImageAspectFlags.DepthBit, 0, 1, 0, 1)
+                };
+                var depthViewResult = _vk.CreateImageView(_device, &depthViewInfo, null, out depthView);
+                if (depthViewResult != Result.Success)
+                    throw new InvalidOperationException($"Vulkan offscreen depth-image view creation failed: {depthViewResult}.");
+                depthViewCreated = true;
+
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = new VulkanOffscreenImage(
+                    this, image, memory, view, width, height, format, requirements.Size,
+                    depthImage, depthMemory, depthView, depthFormat, depthAllocationSize);
                 _images.Add(result);
                 return ValueTask.FromResult(result);
             }
             catch
             {
+                if (depthViewCreated)
+                    _vk.DestroyImageView(_device, depthView, null);
+                if (depthImageCreated)
+                    _vk.DestroyImage(_device, depthImage, null);
+                if (depthMemoryAllocated)
+                    _vk.FreeMemory(_device, depthMemory, null);
                 if (viewCreated)
                     _vk.DestroyImageView(_device, view, null);
                 if (imageCreated)
