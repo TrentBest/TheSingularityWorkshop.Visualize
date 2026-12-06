@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050b13">
+<title>Starbase 01 — Exterior Survey</title>
+<style>
+:root{color-scheme:dark;font:14px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;background:#050b13;color:#e8f1f7}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 42%,#152b3b 0,#091522 43%,#04080e 100%)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;inset:0;pointer-events:none;padding:clamp(16px,3vw,42px);display:flex;flex-direction:column;justify-content:space-between}
+.top,.bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.brand{letter-spacing:.28em;text-transform:uppercase;color:#a8c5d4;font-size:11px}
+h1{font-size:clamp(25px,4vw,48px);font-weight:500;letter-spacing:.12em;margin:7px 0 2px}
+.sub{color:#8ca8b8;letter-spacing:.16em;text-transform:uppercase;font-size:10px}
+.readout{border-left:1px solid #5f899c;padding:8px 0 8px 14px;color:#a8c4d2;font:11px/1.8 ui-monospace,monospace;text-align:left;min-width:170px}
+.readout b{color:#d5f0ed;font-weight:500}
+.footer{color:#7694a5;font:10px/1.7 ui-monospace,monospace;letter-spacing:.08em}
+.controls{pointer-events:auto;display:flex;gap:8px;align-items:center}
+button{background:#10202dce;border:1px solid #416073;color:#cbe0e8;padding:9px 13px;border-radius:2px;font:10px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+button:hover{background:#1a3444;border-color:#7fb6c5}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#b8d4df;background:#091522e8;border:1px solid #426275;padding:16px 22px;max-width:min(90vw,560px);text-align:center;letter-spacing:.06em}
+.hidden{display:none!important}
+.crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);opacity:.32;pointer-events:none}
+.crosshair:before,.crosshair:after{content:"";position:absolute;background:#a6d9d7}
+.crosshair:before{width:1px;height:22px;left:10px}.crosshair:after{height:1px;width:22px;top:10px}
+@media(max-width:650px){.readout{display:none}.bottom{align-items:flex-end}.controls{flex-direction:column;align-items:stretch}button{padding:8px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Interactive WebGPU exterior model of Starbase 01"></canvas>
+<div class="crosshair"></div>
+<div class="hud">
+  <div class="top">
+    <div><div class="brand">Singularity Workshop · Orbital Infrastructure</div><h1>STARBASE 01</h1><div class="sub">Exterior survey · Habitat / Logistics / Docking</div></div>
+    <div class="readout"><b>STRUCTURE</b> / SB-01<br>FRAME / METRE-RIGHT-HANDED<br>RENDER / WEBGPU<br>GEOMETRY / PROCEDURAL<br><span id="component-count">COMPONENTS / —</span></div>
+  </div>
+  <div class="bottom">
+    <div class="footer">DRAG TO ORBIT · SCROLL TO APPROACH<br>ESC / RELEASE POINTER · AUTO ROTATION CAN BE PAUSED</div>
+    <div class="controls"><button id="rotate">Pause rotation</button><button id="reset">Reset view</button></div>
+  </div>
+</div>
+<div id="status">INITIALIZING WEBGPU SURVEY SYSTEM…</div>
+<script type="module">
+import { buildStarbaseGeometry } from "./starbase-geometry.mjs";
+const canvas=document.querySelector("#scene"),status=document.querySelector("#status");
+const TAU=Math.PI*2;
+let device,context,pipeline,depthTexture,uniformBuffer,bindGroup,vertexBuffer;
+let yaw=.62,pitch=.28,distance=78,dragging=false,lastX=0,lastY=0,rotating=true,lastTime=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function normalize(v){const l=Math.hypot(...v)||1;return v.map(x=>x/l);}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function perspective(fov,aspect,near,far){
+ const f=1/Math.tan(fov/2),nf=1/(near-far);
+ return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,far*nf,-1,0,0,far*near*nf,0]);
+}
+function lookAt(eye,target,up){
+ const z=normalize(eye.map((v,i)=>v-target[i])),x=normalize(cross(up,z)),y=cross(z,x);
+ return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+}
+function multiply(a,b){
+ const out=new Float32Array(16);
+ for(let c=0;c<4;c++)for(let r=0;r<4;r++)out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+ return out;
+}
+function cameraMatrix(){
+ const cp=Math.cos(pitch),eye=[distance*cp*Math.sin(yaw),distance*Math.sin(pitch),distance*cp*Math.cos(yaw)];
+ return multiply(perspective(.72,canvas.width/canvas.height,.1,500),lookAt(eye,[0,0,0],[0,1,0]));
+}
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.floor(innerWidth*dpr)),h=Math.max(1,Math.floor(innerHeight*dpr));
+ if(canvas.width===w&&canvas.height===h)return;
+ canvas.width=w;canvas.height=h;
+ if(device){if(depthTexture)depthTexture.destroy();depthTexture=device.createTexture({size:[w,h,1],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});}
+}
+function updateCamera(){device.queue.writeBuffer(uniformBuffer,0,cameraMatrix());}
+async function start(){
+ try{
+  if(!navigator.gpu)throw new Error("WebGPU is unavailable in this browser. Open this sample on localhost or HTTPS using a WebGPU-capable browser.");
+  const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No compatible WebGPU adapter was found.");
+  device=await adapter.requestDevice();context=canvas.getContext("webgpu");
+  const format=navigator.gpu.getPreferredCanvasFormat();context.configure({device,format,alphaMode:"opaque"});
+  const scene=buildStarbaseGeometry();document.querySelector("#component-count").textContent="COMPONENTS / "+scene.components.length;
+  vertexBuffer=device.createBuffer({size:scene.vertices.byteLength,usage:GPUBufferUsage.VERTEX,mappedAtCreation:true});
+  new Float32Array(vertexBuffer.getMappedRange()).set(scene.vertices);vertexBuffer.unmap();
+  uniformBuffer=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  const shader=device.createShaderModule({code:`
+struct Camera { viewProjection: mat4x4f };
+@group(0) @binding(0) var<uniform> camera: Camera;
+struct VOut { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) world: vec3f };
+@vertex fn vs(@location(0) position: vec3f,@location(1) color: vec3f)->VOut{
+ var out:VOut;out.position=camera.viewProjection*vec4f(position,1.0);out.color=color;out.world=position;return out;
+}
+@fragment fn fs(input:VOut)->@location(0) vec4f{
+ let dx=dpdx(input.world);let dy=dpdy(input.world);let raw=cross(dx,dy);
+ let n=normalize(select(vec3f(0.0,1.0,0.0),raw,dot(raw,raw)>1e-8));
+ let light=normalize(vec3f(-0.45,0.78,-0.52));
+ let fill=normalize(vec3f(0.65,0.2,0.7));
+ let diffuse=abs(dot(n,light));let fillLight=abs(dot(n,fill));
+ let rim=pow(1.0-abs(dot(n,normalize(vec3f(0.0,0.3,1.0)))),3.0);
+ let base=input.color*(0.24+0.82*diffuse+0.25*fillLight);
+ let emissive=select(vec3f(0.0),input.color*0.65,max(input.color.g,input.color.b)>0.78);
+ return vec4f(base+vec3f(0.025,0.18,0.22)*rim+emissive,1.0);
+}`});
+  const info=await shader.getCompilationInfo(),errors=info.messages.filter(m=>m.type==="error");
+  if(errors.length)throw new Error("WGSL compilation failed: "+errors.map(e=>e.message).join(" | "));
+  pipeline=device.createRenderPipeline({layout:"auto",vertex:{module:shader,entryPoint:"vs",buffers:[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"}]}]},fragment:{module:shader,entryPoint:"fs",targets:[{format}]},primitive:{topology:"triangle-list",cullMode:"none"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
+  bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniformBuffer}}]});
+  resize();updateCamera();status.classList.add("hidden");requestAnimationFrame(frame);
+ }catch(error){status.textContent=String(error?.stack||error);}
+}
+function frame(now){
+ if(lastTime&&rotating&&!dragging){yaw+=(now-lastTime)*.000035;updateCamera();}
+ lastTime=now;
+ const encoder=device.createCommandEncoder(),pass=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:{r:.012,g:.025,b:.043,a:1},loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:depthTexture.createView(),depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"discard"}});
+ pass.setPipeline(pipeline);pass.setBindGroup(0,bindGroup);pass.setVertexBuffer(0,vertexBuffer);pass.draw(vertexBuffer.size/24);pass.end();device.queue.submit([encoder.finish()]);
+ requestAnimationFrame(frame);
+}
+canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.006,-1.35,1.35);lastX=e.clientX;lastY=e.clientY;updateCamera();});
+canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
+canvas.addEventListener("wheel",e=>{distance=clamp(distance*Math.exp(e.deltaY*.001),32,180);updateCamera();},{passive:true});
+document.querySelector("#rotate").addEventListener("click",e=>{rotating=!rotating;e.currentTarget.textContent=rotating?"Pause rotation":"Resume rotation";});
+document.querySelector("#reset").addEventListener("click",()=>{yaw=.62;pitch=.28;distance=78;updateCamera();});
+addEventListener("resize",()=>{resize();if(device)updateCamera();});
+start();
+</script>
+</body>
+</html>
