@@ -1,6 +1,6 @@
 # StoryBuilder Handoff — Visualize
 
-**Status:** Current Pages artifact is build-verified; deployment is not claimed.  
+**Status:** Current Pages artifact build is verified; deployment is not claimed. Depth-format selection groundwork is implemented and its focused CI validation is pending.  
 **Evidence baseline:** companion workflow run [#1711](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029) passed all four jobs on the indexed-instancing implementation. The Vulkan job passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. Indexed-instancing is now pixel-verified software-Vulkan evidence; it is not physical-GPU performance evidence.
 
 ## Visitor identity
@@ -25,7 +25,7 @@ Evidence boundary:
 
 The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
 
-The last fully verified Pages run for the indexed-draw baseline is [Pages run #138](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47557103513): build succeeded, deployment was skipped. Therefore:
+The latest verified Pages artifact run is [Pages run #146](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47622110947): build succeeded, deployment was skipped. Therefore:
 - **Artifact assembly:** verified on the recorded baseline.
 - **Published deployment:** not verified by that run and not performed by this handoff.
 - **Live visitor session / browser hardware:** not independently tested here.
@@ -51,7 +51,7 @@ Suggested visitor-facing framing: **“Two transformed instances made it through
 - Renderer owns semantic identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
 - Visualize owns adapter mapping, backend execution, native device resources, and readback.
 - AnyApp owns its WPF host surface and host lifecycle; MyVR owns OpenXR device/frame/swapchain lifecycle.
-- The Vulkan indexed-instancing increment is pixel-verified on Mesa lavapipe inside Visualize. It uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; no Renderer API change is currently indicated. The next native rendering increment is depth-tested rendering.
+- The Vulkan indexed-instancing increment is pixel-verified on Mesa lavapipe inside Visualize. It uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; no Renderer API change is currently indicated. The next native rendering increment is depth-tested rendering. A deterministic depth-format selector now prefers D32 and falls back to D16 when the required attachment feature is present; this is capability-selection groundwork only, not depth rendering.
 - No Renderer API change is currently indicated.
 
 ## Links for StoryBuilder
