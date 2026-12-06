@@ -8,11 +8,12 @@
   "actual_branches": [
     "architecture/visualize-microbundle-delivery",
     "development",
+    "experience/visualize-cinematic-arrival",
     "master"
   ],
-  "branch_count": 3,
+  "branch_count": 4,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-05T13:25:53Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47524960893",
-  "triggering_commit": "a8c25d15ee4bcf010ec9ece69efee1c6a1492352"
+  "evaluated_at": "2026-12-06T13:36:45Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47655982646",
+  "triggering_commit": "18fb0283e25c1573205b894236748a957eb00ad3"
 }
