@@ -33,11 +33,22 @@ Evidence boundary:
 - The separately checked-in SVG gallery outputs are generated through the C# Visualizer path; those artifacts are not the same execution path as the interactive browser lab.
 - The page also links to separate WebGPU runners (Array-first and Soldier Field) and a browser lighting experiment. Those should retain their own evidence labels and browser/hardware prerequisites.
 
+## Starbase 01: planetary approach previsualization
+
+The Starbase 01 card now opens a standalone WebGPU exterior survey with a deterministic planetary backdrop, the authored orbital-station mesh, and a 14-second orbit-to-hangar camera path. The path begins with the planet dominating the view and closes toward the hangar-facing side of the station. Visitors can interrupt it with pointer or wheel input; reduced-motion preference selects the final camera pose immediately. The geometry and camera path have separate Node contract tests, and both modules are required by Pages artifact validation.
+
+This is a **camera-path previsualization**, not the completed raWWar opening. It does not yet implement a player avatar/spawn, blink occlusion, a first-person observer handoff, a walkable 3D hangar, shuttle interaction, Physics authority, or a live Renderer-to-WebGPU frame. The planetary sphere is authored visual geometry, not a simulated planet. The raWWar-owned design and acceptance contract remains [Starbase 01 Cinematic Opening](https://github.com/TrentBest/raWWar/blob/development/docs/STARBASE_CINEMATIC_OPENING.md), supported by the [3D implementation plan](https://github.com/TrentBest/raWWar/blob/development/docs/STARBASE_3D_IMPLEMENTATION_PLAN.md). Visualize owns this bounded rendering/previsualization sample; raWWar owns the world and experience progression.
+
+- [Starbase 01 WebGPU sample](../samples/Starbase01/WebGpuRunner/)
+- [Starbase 01 implementation notes and test commands](../samples/Starbase01/WebGpuRunner/README.md)
+- [Planet and camera geometry source](../samples/Starbase01/WebGpuRunner/starbase-geometry.mjs)
+- [Deterministic camera path source](../samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs)
+
 ## Current Pages artifact and deployment readiness
 
-The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
+The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations including both Starbase 01 JavaScript modules; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
 
-The latest verified Pages artifact run for this handoff revision is [Pages run #177](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47699676261): build succeeded, deployment was skipped. It rebuilt the handoff update from commit `2723371887f931a11ea84b1808dd71ea61c51b6b`. The preceding exact-head validation on `64889a2e6fb214974a6fb01dbe656f865a0b9a58` passed [Build and test #1768](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093583), [Sith Policy #554](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093664), [Observer presentation](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093605), and [Capsule Clinic](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093704). These checks verify artifact assembly and repository tests; they do not verify a live published visitor session. Therefore:
+The last fully verified baseline before this handoff update was `8dcc14a06ca23e0469a9032dceed51357035799e`: [Pages run #186](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47700535972) assembled the artifact successfully with deployment skipped; [Build and test #1782](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47700535469), [Sith Policy #568](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47700535431), [Observer presentation #860](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47700535455), and [Capsule Clinic #630](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47700535429) also completed successfully. The Sith workflow emitted a warning because `development` still has two extra branches (`architecture/visualize-microbundle-delivery` and `experience/visualize-cinematic-arrival`); its success on this branch is not proof of exact two-branch compliance. This handoff update adds the Starbase planetary/camera modules to build tests and Pages artifact validation; the new revision must pass those workflows before its new behavior is considered verified. These checks verify artifact assembly and repository tests; they do not verify a live published visitor session. Therefore:
 - **Artifact assembly:** verified on the recorded baseline.
 - **Published deployment:** not verified by that run and not performed by this handoff.
 - **Live visitor session / browser hardware:** not independently tested here.
@@ -87,5 +98,8 @@ The next proof should write deterministic vertex or instance data into a storage
 - [Cinematic arrival styling](experience/visualize-cinematic.css)
 - [Cinematic arrival behavior](experience/visualize-cinematic.js)
 - [Pages workflow](../.github/workflows/pages.yml)
+- [Starbase 01 WebGPU survey](../samples/Starbase01/WebGpuRunner/)
+- [Starbase 01 implementation notes](../samples/Starbase01/WebGpuRunner/README.md)
+- [raWWar Starbase cinematic contract](https://github.com/TrentBest/raWWar/blob/development/docs/STARBASE_CINEMATIC_OPENING.md)
 
 This handoff records current implementation and evidence only. It does not authorize or perform a Pages deployment, release, package publication, merge, master edit, or branch deletion.
