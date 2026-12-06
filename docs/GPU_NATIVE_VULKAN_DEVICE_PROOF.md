@@ -37,6 +37,14 @@ The standalone owned-device path must remain independent of host integration. My
 
 Offscreen pixel correctness proves GPU rendering, not WPF presentation. Do not conflate these gates.
 
+## Indexed-instancing implementation increment (2026-12-05)
+
+Commit `712a2d632cc7b38cdb343a04fc94d8d6f4afabdb` changes the Vulkan graphics path to upload the existing Visualize 80-byte instance records as a second vertex stream with `VertexInputRate.Instance`. The pipeline maps four row-major matrix rows to vertex locations 1–4 and RGBA tint to location 5; location 0 remains position-only geometry. One `vkCmdDrawIndexed` now submits `workload.InstanceCount` instances. The array-first encoder already compacts the requested source range, so the native draw uses Vulkan `firstInstance=0` after encoding rather than applying the source offset twice.
+
+The proof fixture now supplies three source records: a blue sentinel at index 0, a red instance at index 1 with a deliberately non-symmetric transform, and a green instance at index 2. Its draw command requests `FirstInstance=1`, `InstanceCount=2`; the encoded payload must contain exactly two 80-byte records. The shader consumes the matrix and tint. Pixel assertions target the red left instance, green right instance, and black background, and the log marker is `INDEXED_INSTANCED_DRAW_PIXEL_PROOF`.
+
+**Validation status:** implementation and deterministic fixture are committed to `development`; the updated Vulkan workflow must pass before this is promoted from implementation to pixel-verified software-Vulkan evidence. No physical GPU, depth, compute-to-render, or AnyApp presentation claim is made.
+
 ## Milestone 3 — AnyApp host surface
 
 AnyApp supplies an opt-in host-owned surface bridge for its existing WPF window. The host retains ownership of the dispatcher, window, DPI, visibility, resize, and shutdown. Visualize receives only a narrow surface/lifecycle contract; native handles stay inside the adapter boundary. Device loss, surface recreation, and clean shutdown must be tested before the path is called host-integrated.
@@ -88,7 +96,7 @@ The first graphics proof should be deliberately smaller than the full Renderer w
 - Keep graphics execution inside the optional Vulkan adapter. Do not add Vulkan/Silk.NET references to Visualize core or the API-neutral `IGpuDevice` / `IGpuBuffer` contracts merely to get the first pixels.
 - Consume a resolved Visualize draw (or its existing `VisualizerFrameResourcePlan`) and encode it with `VisualizerWorkloadEncoder`. The current v1 layout is position-only XYZ float32 vertices (12-byte stride), uint32 indices, and 80-byte instance records (row-major 4x4 float32 matrix followed by RGBA float32).
 - The deterministic baseline is the existing ArrayFirstWorkload triangle: three vertices and indices `0, 1, 2`. Its dataset generator and manifest remain the source of truth for byte order, layout, seed, and hashes.
-- The first pixel proof may render one non-instanced triangle to isolate pipeline correctness. The next increment must consume the same instance array and issue an indexed instanced draw; do not silently substitute per-instance draw calls.
+- The first pixel proof may render one non-instanced triangle to isolate pipeline correctness. The indexed-instancing implementation is now present; keep its software-Vulkan pixel assertions as the verification gate and do not silently substitute per-instance draw calls.
 
 ### Native execution stages
 
