@@ -19,7 +19,7 @@ The landing page now opens with **Make the invisible work visible**: a five-beat
 4. Proof — the software-Vulkan depth and instancing evidence is linked directly, with its physical-GPU, compute-to-render, AnyApp, and live-Renderer limits stated.
 5. Handoff — visitors enter the interactive Primitive Lab.
 
-The sequence is silent, caption-led, keyboard-skippable with Escape, manually advanceable, replayable, and respects reduced-motion preferences. It does not autoplay audio or claim that the browser lab invokes the C# backend. The existing lab cards—including Starbase 01—remain in the landing experience. Source assets are `docs/experience/visualize-cinematic.css` and `docs/experience/visualize-cinematic.js`.
+The sequence is a modal dialog with keyboard focus kept inside while it is active. It is silent, caption-led, keyboard-skippable with Escape, manually advanceable, replayable, and respects reduced-motion preferences. It does not autoplay audio or claim that the browser lab invokes the C# backend. The Pages workflow now syntax-checks the cinematic JavaScript and runs a Node test for all five beats, the evidence-link beat, focus wrapping, skip, replay, reduced motion, Escape, and the Primitive Lab handoff. The existing lab cards—including Starbase 01—remain in the landing experience. Source assets are `docs/experience/visualize-cinematic.css` and `docs/experience/visualize-cinematic.js`.
 
 ## First interaction that works today
 
@@ -65,6 +65,17 @@ Suggested visitor-facing framing: **“Three selected instance records made it t
 - AnyApp owns its WPF host surface and host lifecycle; MyVR owns OpenXR device/frame/swapchain lifecycle.
 - The Vulkan indexed-instancing and depth-tested increments are pixel-verified on Mesa lavapipe inside Visualize. The proof uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; overlapping near/far geometry is tested in both submission orders. No Renderer API change is currently indicated. Compute-to-render is the next distinct native-rendering milestone.
 - No Renderer API change is currently indicated.
+
+## Next native-rendering gate: compute-to-render
+
+The graphics and depth path is real; compute-to-render is not implemented yet. Source inspection establishes the current boundary:
+
+- `GpuBufferUsage.ShaderRead` and `ShaderWrite` already map to Vulkan storage-buffer creation usage.
+- The current Vulkan graphics path has no compute shader stage, compute pipeline, descriptor set, or `CmdDispatch`.
+- Device creation currently selects a graphics-capable queue family; it does not yet require that family to expose compute capability.
+- The graphics path uploads its vertex/index/instance streams before recording its graphics command buffer. There is no same-command-buffer compute-write to vertex-input-read dependency today.
+
+The next proof should write deterministic vertex or instance data into a storage buffer with a compute shader, issue an explicit compute-shader-write → vertex-input-read buffer dependency, consume that same buffer in the graphics draw, and verify the resulting pixels through the existing lavapipe readback harness. Queue capability selection must be explicit: prefer a graphics+compute family for the first same-queue proof; if a separate compute queue is ever used, model queue-family ownership and synchronization rather than assuming the queues can share resources implicitly. Do not label compute-to-render complete until the pixel assertion proves the graphics stage consumed the compute result.
 
 ## Links for StoryBuilder
 
