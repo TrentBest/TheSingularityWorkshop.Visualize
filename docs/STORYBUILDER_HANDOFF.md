@@ -72,7 +72,7 @@ The graphics and depth path is real; compute-to-render is not implemented yet. S
 
 - `GpuBufferUsage.ShaderRead` and `ShaderWrite` already map to Vulkan storage-buffer creation usage.
 - The current Vulkan graphics path has no compute shader stage, compute pipeline, descriptor set, or `CmdDispatch`.
-- Device creation currently selects a graphics-capable queue family; it does not yet require that family to expose compute capability.
+- Default `CreateAsync` selects a graphics-capable queue. The new explicit `CreateGraphicsComputeAsync` path requires a single graphics+compute family through `VulkanQueueFamilySelector`, and the device exposes the selected flags. This is capability selection only; no compute pipeline, descriptor set, dispatch, or compute-to-render dependency exists yet.
 - The graphics path uploads its vertex/index/instance streams before recording its graphics command buffer. There is no same-command-buffer compute-write to vertex-input-read dependency today.
 
 The next proof should write deterministic vertex or instance data into a storage buffer with a compute shader, issue an explicit compute-shader-write → vertex-input-read buffer dependency, consume that same buffer in the graphics draw, and verify the resulting pixels through the existing lavapipe readback harness. Queue capability selection must be explicit: prefer a graphics+compute family for the first same-queue proof; if a separate compute queue is ever used, model queue-family ownership and synchronization rather than assuming the queues can share resources implicitly. Do not label compute-to-render complete until the pixel assertion proves the graphics stage consumed the compute result.
