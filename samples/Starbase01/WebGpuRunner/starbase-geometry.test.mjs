@@ -41,6 +41,11 @@ test("the exterior contains the expected authored station systems", () => {
     assert.ok(kinds.has(kind), "missing station system: " + kind);
   }
   for (let i=0;i<4;i++) assert.ok(components.some(c => c.id === "dock."+i+".berth"));
+  const planet = components.find(c => c.id === "planet.surface");
+  assert.ok(planet, "planetary backdrop must be present");
+  assert.equal(planet.kind, "planet-surface");
+  assert.equal(planet.radius, 105);
+  assert.deepEqual(planet.center, [0,-145,0]);
 });
 
 test("rebuilding the same station produces byte-identical geometry and component ranges", () => {
