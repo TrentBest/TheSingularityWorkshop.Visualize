@@ -123,14 +123,14 @@ The first passing lavapipe run earns **pixel-verified (software Vulkan)** only. 
 
 ## Indexed-instancing verification (2026-12-06)
 
-The implementation and fixture described above are now pixel-verified by run [47619631029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), job `145987543790`. The exact output markers are `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. The workflow selected Mesa lavapipe; this remains software-Vulkan correctness evidence. The next native-rendering gate is depth-tested rendering, followed by compute-to-render and AnyApp host presentation as distinct milestones.
+The indexed-instancing fixture was first pixel-verified by run [47619631029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), job `145987543790`. That earlier checkpoint used two instances. The current fixture selects three 80-byte records (`FIRST_INSTANCE_1:COUNT_3`): red near geometry, green translated geometry, and a blue far occluder. The workflow selected Mesa lavapipe; this remains software-Vulkan correctness evidence. The subsequent depth-tested milestone is recorded below.
 
 
-## Depth-tested rendering — format-selection groundwork (2026-12-06)
+## Depth-tested rendering — format-selection groundwork (intermediate checkpoint, 2026-12-06)
 
-The next increment adds `VulkanOffscreenDepthFormatSelector` and focused unit tests. The selector deterministically prefers `D32_SFLOAT`, falls back to `D16_UNORM`, and rejects candidates without the optimal-tiling `DEPTH_STENCIL_ATTACHMENT` feature. This is deliberately only capability-policy groundwork. The selector tests passed in [Actions run #1721](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624272468), whose build/test, Vulkan, GUI.SVG, and Drone jobs all succeeded; the companion Capsule Clinic, Observer presentation, and Sith Policy workflows also passed. No depth image, memory/view lifecycle, render-pass attachment, framebuffer attachment, depth-test/write pipeline state, or depth-order pixel proof is claimed yet.
+The selector increment added `VulkanOffscreenDepthFormatSelector` and focused unit tests. The selector deterministically prefers `D32_SFLOAT`, falls back to `D16_UNORM`, and rejects candidates without the optimal-tiling `DEPTH_STENCIL_ATTACHMENT` feature. At that intermediate checkpoint this was only capability-policy groundwork. The selector tests passed in [Actions run #1721](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624272468). The full resource, render-pass, pipeline, and pixel-proof implementation is recorded in the next section and supersedes the earlier limitation.
 
-The full depth milestone remains gated on a lavapipe fixture with overlapping geometry whose nearer surface wins regardless of submission order, plus failure-path and resource-disposal coverage.
+This gate was closed by the subsequent implementation and lavapipe pixel proof below: overlapping geometry now verifies that the nearer surface wins regardless of submission order.
 
 ## Depth-tested rendering — implemented and pixel-verified (2026-12-06)
 
