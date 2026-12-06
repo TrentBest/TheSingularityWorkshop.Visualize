@@ -12,6 +12,7 @@ function begin(id, kind) {
   const firstVertex = vertices.length / 6;
   return (extra = {}) => components.push({ id, kind, firstVertex, vertexCount: vertices.length / 6 - firstVertex, ...extra });
 }
+function triangle(a, b, c, color) { vertex(a, color); vertex(b, color); vertex(c, color); }
 function quad(a, b, c, d, color) {
   vertex(a, color); vertex(b, color); vertex(c, color);
   vertex(a, color); vertex(c, color); vertex(d, color);
@@ -42,8 +43,8 @@ function cylinder(id, a, b, radius, color, segments = 16, kind = "truss") {
     const t0=TAU*i/segments,t1=TAU*(i+1)/segments;
     const a0=ring(a,t0),a1=ring(a,t1),b0=ring(b,t0),b1=ring(b,t1);
     quad(a0,b0,b1,a1,color);
-    vertex(a,a1,a0,color);
-    vertex(b,b0,b1,color);
+    triangle(a,a1,a0,color);
+    triangle(b,b0,b1,color);
   }
   end({ start:a, end:b, radius });
 }
