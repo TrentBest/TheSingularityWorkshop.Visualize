@@ -224,7 +224,7 @@ await AssertThrowsAsync<ObjectDisposedException>(
 
 Console.WriteLine("PASS: software Vulkan device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal.");
 Console.WriteLine("EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY");
-Console.WriteLine("NOT_PROVEN=physical GPU performance, depth-tested rendering, compute-to-render, host presentation");
+Console.WriteLine("NOT_PROVEN=physical GPU performance, compute-to-render, Renderer-driven live scene, AnyApp host presentation");
 
 static void AssertEqual(byte[] expected, byte[] actual, string operation)
 {
