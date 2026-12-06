@@ -33,7 +33,7 @@ This roadmap separates architectural preparation from evidence of a functioning 
 
 - **Partially evidenced:** the Vulkan adapter uploads known contiguous vertex/index/instance data through staging buffers and renders an indexed-instanced workload into an offscreen color/depth target. Mesa lavapipe pixel readback verifies transforms, per-instance tint, selected instance ranges, and order-independent near/far depth occlusion ([run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832)). This is software-Vulkan correctness, not a physical-GPU or host-surface proof.
 - Still prove a real GPU-backed surface for the selected native host; AnyApp/WPF host-window presentation is not implemented by this offscreen harness.
-- Prove a compute pass whose output is consumed by a graphics pass. The current graphics pipeline has no compute stage, descriptor set, or dispatch, and queue selection does not yet require compute capability.
+- Prove a compute pass whose output is consumed by a graphics pass. The current graphics pipeline has no compute stage, descriptor set, or dispatch. `CreateGraphicsComputeAsync` now explicitly selects a graphics+compute queue family, but queue capability selection alone does not execute compute work.
 - Exercise resize, DPI, shutdown, resource disposal, and device failure behavior across the selected host lifecycle.
 - Keep the browser/WebGPU path in the candidate design from the beginning; document capability differences rather than assuming parity.
 
