@@ -329,11 +329,13 @@ jobs:
           node --check /tmp/soldier-field-webgpu-runner.mjs
           node --check /tmp/observer-host-webgpu-runner.mjs
           node --check /tmp/starbase-01-webgpu-runner.mjs
+          node --check samples/Starbase01/WebGpuRunner/starbase-geometry.mjs
+          node --check samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs
           node --check samples/SoldierField/WebGpuRunner/observer-api.mjs
           node --test samples/ArrayFirstWorkload/WebGpuRunner/renderer-trace.test.mjs
           node --test samples/SoldierField/WebGpuRunner/soldier-geometry.test.mjs samples/SoldierField/WebGpuRunner/soldier-cut-sheet.test.mjs samples/SoldierField/WebGpuRunner/soldier-research-simulation.test.mjs
           node --test samples/SoldierField/WebGpuRunner/renderer-policy.test.mjs samples/SoldierField/WebGpuRunner/observer-api.test.mjs
-          node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs
+          node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs samples/Starbase01/WebGpuRunner/starbase-arrival-camera.test.mjs
 
       - name: Generate Visualizer-backed SVG primitive proof
         run: dotnet run --project samples/PrimitiveGallery/VisualizeSvgProof/VisualizeSvgProof.csproj --configuration Release -- ./samples/PrimitiveGallery/generated
