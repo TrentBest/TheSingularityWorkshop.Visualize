@@ -119,22 +119,17 @@ public sealed class RendererFrameAdapterTests
     }
 
     [Fact]
-    public void Adapt_RejectsUndefinedRendererRepresentation()
+    public void RenderDrawCommand_RejectsUndefinedRendererRepresentation()
     {
-        var source = new RenderFrame(
-            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
-            [
-                new RenderDrawCommand(
-                    new RenderResourceId(1),
-                    new RenderResourceId(2),
-                    Matrix4x4.Identity,
-                    3,
-                    0,
-                    0,
-                    (RendererRepresentation)99)
-            ]);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RendererFrameAdapter().Adapt(source));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new RenderDrawCommand(
+                new RenderResourceId(1),
+                new RenderResourceId(2),
+                Matrix4x4.Identity,
+                3,
+                0,
+                0,
+                (RendererRepresentation)99));
     }
 
     [Fact]
