@@ -87,19 +87,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             // The farther blue triangle is submitted after the near red triangle.
             leftFar
         ]);
-    var command = new VisualizerDrawCommand(
-        new VisualizerResourceId(1),
-        new VisualizerResourceId(2),
-        Matrix4x4.Identity,
-        3,
-        0,
-        0,
-        VisualizerRepresentation.Near,
-        new VisualizerResourceId(3),
-        instanceCount: 3,
-        firstInstance: 1);
-    var workload = VisualizerWorkloadEncoder.Encode(
-        new ResolvedVisualizerDrawCommand(command, geometry, material, instanceBuffer));
+    var workload = EncodeSceneWorkload(geometry, material, instanceBuffer);
     if (workload.InstanceCount != 3 ||
         workload.Instances.Length != 3 * VisualizerWorkloadEncoder.InstanceStrideBytes)
         throw new InvalidOperationException("The non-zero FirstInstance range was not compacted into exactly three 80-byte instance records.");
@@ -142,19 +130,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             rightNear,
             leftNear
         ]);
-    var reversedCommand = new VisualizerDrawCommand(
-        new VisualizerResourceId(1),
-        new VisualizerResourceId(2),
-        Matrix4x4.Identity,
-        3,
-        0,
-        0,
-        VisualizerRepresentation.Near,
-        new VisualizerResourceId(3),
-        instanceCount: 3,
-        firstInstance: 1);
-    var reversedWorkload = VisualizerWorkloadEncoder.Encode(
-        new ResolvedVisualizerDrawCommand(reversedCommand, geometry, material, reversedInstances));
+    var reversedWorkload = EncodeSceneWorkload(geometry, material, reversedInstances);
     await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
     var reversedPixels = await device.RenderIndexedAsync(
         offscreenImage, reversedWorkload, vertexShader, fragmentShader);
@@ -245,4 +221,55 @@ static async Task AssertThrowsAsync<TException>(Func<Task> operation, string des
     }
 
     throw new InvalidOperationException($"Expected {typeof(TException).Name} during {description}.");
+}
+
+
+static VisualizerWorkloadBytes EncodeSceneWorkload(
+    VisualizerGeometry geometry,
+    VisualizerMaterial material,
+    VisualizerInstanceBuffer instances)
+{
+    const ulong geometryId = 1;
+    const ulong materialId = 2;
+    const ulong instanceResourceId = 3;
+    var semanticEntity = new VisualizerEntityId(0x4C41424F5241544FUL);
+
+    var resources = new VisualizerResourceCatalog();
+    resources.SetGeometry(new VisualizerResourceId(geometryId), geometry);
+    resources.SetMaterial(new VisualizerResourceId(materialId), material);
+    resources.SetInstances(new VisualizerResourceId(instanceResourceId), instances);
+
+    var command = new VisualizerDrawCommand(
+        new VisualizerResourceId(geometryId),
+        new VisualizerResourceId(materialId),
+        Matrix4x4.Identity,
+        3,
+        0,
+        0,
+        VisualizerRepresentation.Near,
+        new VisualizerResourceId(instanceResourceId),
+        instanceCount: 3,
+        firstInstance: 1,
+        entity: semanticEntity);
+    var scene = new VisualizerSceneSnapshot(
+        "visualize-vulkan-indexed-instanced-proof",
+        instances.Revision,
+        [
+            new VisualizerSceneObject(
+                semanticEntity,
+                layer: 0,
+                isVisible: true,
+                [command])
+        ]);
+    var frame = scene.CreateFrame(new VisualizerView(
+        Vector3.Zero,
+        Matrix4x4.Identity,
+        Matrix4x4.Identity));
+    var resolved = VisualizerFrameResolver.Resolve(frame, resources);
+    if (resolved.Count != 1 || resolved[0].Command.Entity != semanticEntity)
+        throw new InvalidOperationException("The public scene/frame/resource path did not preserve semantic entity identity.");
+
+    Console.WriteLine(
+        $"VISUALIZER_SCENE_CONTRACT_PROOF={scene.SceneIdentity}:REVISION_{scene.Revision}:ENTITY_{semanticEntity.Value}:ONE_RESOLVED_DRAW");
+    return VisualizerWorkloadEncoder.Encode(resolved[0]);
 }
