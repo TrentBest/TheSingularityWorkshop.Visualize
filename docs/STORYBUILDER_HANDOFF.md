@@ -37,7 +37,7 @@ Evidence boundary:
 
 The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
 
-The latest verified Pages artifact run is [Pages run #148](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624272716): build succeeded, deployment was skipped. Therefore:
+The latest verified Pages artifact run is [Pages run #176](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093968): build succeeded, deployment was skipped. The same `development` head (`64889a2e6fb214974a6fb01dbe656f865a0b9a58`) also passed [Build and test #1768](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093583), [Sith Policy #554](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093664), [Observer presentation](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093605), and [Capsule Clinic](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47696093704). These checks verify artifact assembly and repository tests; they do not verify a live published visitor session. Therefore:
 - **Artifact assembly:** verified on the recorded baseline.
 - **Published deployment:** not verified by that run and not performed by this handoff.
 - **Live visitor session / browser hardware:** not independently tested here.
