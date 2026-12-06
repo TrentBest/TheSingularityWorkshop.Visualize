@@ -92,13 +92,27 @@
     if (event.key === "Escape") {
       event.preventDefault();
       enterLab();
-    } else if (event.key === "ArrowRight" && event.target === arrival) {
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+    const focusable = [...arrival.querySelectorAll(
+      'a[href]:not([hidden]), button:not([disabled]):not([hidden])'
+    )].filter(element => element.getClientRects().length > 0);
+    if (focusable.length === 0) {
       event.preventDefault();
-      if (index === beats.length - 1) enterLab();
-      else {
-        index += 1;
-        showBeat();
-      }
+      next.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
