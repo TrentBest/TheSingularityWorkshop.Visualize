@@ -79,6 +79,8 @@ jobs:
               "samples/ArrayFirstWorkload/WebGpuRunner/index.html",
               "samples/SoldierField/WebGpuRunner/index.html",
               "samples/Starbase01/WebGpuRunner/index.html",
+      "samples/Starbase01/WebGpuRunner/starbase-geometry.mjs",
+      "samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs",
               "samples/NormalLightingLab/index.html",
           ]
           missing = [path for path in required if not (root / path).is_file()]
