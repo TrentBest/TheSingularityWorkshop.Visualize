@@ -6,7 +6,7 @@
 
 ## Live branch inventory
 
-| Branch | Current SHA | Disposition |
+| Branch | Observed branch-tip SHA before this audit document commit | Disposition |
 | --- | --- | --- |
 | `development` | `462d57051938b10635fd9036fd6d8d98a7c1300e` | Active source branch |
 | `master` | `8fe3f04946684feaf37f12a7fe0b3c7b613bca5d` | Immutable published state; not modified |
