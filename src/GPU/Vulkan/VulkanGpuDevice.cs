@@ -88,8 +88,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             var candidates = new[]
             {
                 Format.D32Sfloat,
-                Format.D24UnormS8Uint,
-                Format.D32SfloatS8Uint
+                Format.D16Unorm
             };
             var support = new List<VulkanOffscreenDepthFormatSupport>(candidates.Length);
             foreach (var format in candidates)
