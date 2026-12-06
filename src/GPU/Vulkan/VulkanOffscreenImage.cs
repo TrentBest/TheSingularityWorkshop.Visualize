@@ -18,7 +18,12 @@ public sealed unsafe class VulkanOffscreenImage : IAsyncDisposable
         uint width,
         uint height,
         Format format,
-        ulong allocationSize)
+        ulong allocationSize,
+        Image depthImage,
+        DeviceMemory depthMemory,
+        ImageView depthView,
+        Format depthFormat,
+        ulong depthAllocationSize)
     {
         _owner = owner;
         NativeImage = image;
@@ -28,6 +33,11 @@ public sealed unsafe class VulkanOffscreenImage : IAsyncDisposable
         Height = height;
         Format = format;
         AllocationSize = allocationSize;
+        NativeDepthImage = depthImage;
+        NativeDepthMemory = depthMemory;
+        NativeDepthView = depthView;
+        DepthFormat = depthFormat;
+        DepthAllocationSize = depthAllocationSize;
     }
 
     /// <summary>Gets the image width in pixels.</summary>
@@ -57,10 +67,40 @@ public sealed unsafe class VulkanOffscreenImage : IAsyncDisposable
 
     internal ulong AllocationSize { get; }
 
+    /// <summary>Gets the selected depth attachment format.</summary>
+    public Format DepthFormat { get; }
+
+    /// <summary>Gets the depth image allocation size in bytes.</summary>
+    public ulong DepthAllocationSize { get; }
+
+    internal Image NativeDepthImage { get; private set; }
+
+    internal DeviceMemory NativeDepthMemory { get; private set; }
+
+    internal ImageView NativeDepthView { get; private set; }
+
     internal void DestroyNative(Vk vk, Device device)
     {
         if (_isDisposed)
             return;
+
+        if (NativeDepthView.Handle != 0)
+        {
+            vk.DestroyImageView(device, NativeDepthView, null);
+            NativeDepthView = default;
+        }
+
+        if (NativeDepthImage.Handle != 0)
+        {
+            vk.DestroyImage(device, NativeDepthImage, null);
+            NativeDepthImage = default;
+        }
+
+        if (NativeDepthMemory.Handle != 0)
+        {
+            vk.FreeMemory(device, NativeDepthMemory, null);
+            NativeDepthMemory = default;
+        }
 
         if (NativeView.Handle != 0)
         {
