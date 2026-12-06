@@ -61,6 +61,29 @@ function torus(id, majorRadius, tubeRadius, color, segments = 96, sides = 12) {
   }
   end({ majorRadius, tubeRadius, segments, sides });
 }
+function sphere(id, center, radius, colorAt, latitudeSegments = 40, longitudeSegments = 64) {
+  const end = begin(id, "planet-surface");
+  const point = (latitude, longitude) => {
+    const c = Math.cos(latitude);
+    return [
+      center[0] + radius * c * Math.cos(longitude),
+      center[1] + radius * Math.sin(latitude),
+      center[2] + radius * c * Math.sin(longitude)
+    ];
+  };
+  for (let lat = 0; lat < latitudeSegments; lat++) {
+    const a0 = -Math.PI / 2 + Math.PI * lat / latitudeSegments;
+    const a1 = -Math.PI / 2 + Math.PI * (lat + 1) / latitudeSegments;
+    for (let lon = 0; lon < longitudeSegments; lon++) {
+      const b0 = TAU * lon / longitudeSegments;
+      const b1 = TAU * (lon + 1) / longitudeSegments;
+      const p00 = point(a0, b0), p01 = point(a0, b1);
+      const p10 = point(a1, b0), p11 = point(a1, b1);
+      quad(p00, p10, p11, p01, colorAt((a0+a1)/2, (b0+b1)/2));
+    }
+  }
+  end({ center, radius, latitudeSegments, longitudeSegments });
+}
 function panel(id, center, size, color) {
   box(id, center, size, color, "solar-array");
   // Thin transverse ribs make the arrays read as engineered surfaces at distance.
@@ -74,6 +97,15 @@ function panel(id, center, size, color) {
 
 export function buildStarbaseGeometry() {
   vertices.length=0; components.length=0;
+  // Planetary backdrop: authored visual survey geometry, not a Physics body.
+  sphere("planet.surface", [0,-145,0], 105, (latitude, longitude) => {
+    const latitudeBand = Math.abs(Math.sin(latitude));
+    const coast = Math.sin(longitude * 3.1 + Math.sin(latitude * 5)) * 0.5 + 0.5;
+    if (latitudeBand > 0.88) return [0.56,0.68,0.72];
+    if (coast > 0.68) return [0.22,0.43,0.46];
+    if (coast > 0.52) return [0.16,0.32,0.35];
+    return [0.08,0.19,0.29];
+  }, 48, 72);
   // Rotating habitat ring and its non-rotating service spine.
   torus("habitat.rotating-ring", 18, 1.15, [0.38,0.57,0.72]);
   cylinder("central.service-spine",[0,-23,0],[0,23,0],1.25,[0.52,0.62,0.7],24,"service-spine");
