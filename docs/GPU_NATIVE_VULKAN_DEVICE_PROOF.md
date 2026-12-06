@@ -141,3 +141,18 @@ The Vulkan offscreen image now owns both color and depth resources. The depth se
 **Validation:** [Actions run #1727](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624563651) passed all four jobs after the depth resource and pipeline changes. The stronger overlapping-geometry fixture then passed in [Actions run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), Vulkan job `146003369827`, on Mesa lavapipe. Near red and far blue triangles occupy the same screen location; the nearer red surface wins in both submission orders. The harness emits `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. Build/test, Vulkan proof, GUI.SVG package proof, and Drone proof all passed. This is **pixel-verified software Vulkan** only—not physical-GPU, hardware-benchmark, compute-to-render, Renderer-driven live-scene, or AnyApp host-presentation evidence.
 
 The next native milestones remain compute-to-render, then the separate AnyApp host-owned Vulkan/OpenXR surface bridge. MyVR retains ownership of OpenXR frame pacing, swapchain lifecycle, projection views, and `xrEndFrame`.
+
+## Public scene-to-pixel contract path (implemented; CI pending)
+
+The Vulkan indexed-instancing sample now creates its workload through the public Visualize scene path rather than constructing `ResolvedVisualizerDrawCommand` directly:
+
+1. Register geometry, material, and instance snapshots in `VisualizerResourceCatalog`.
+2. Create a `VisualizerDrawCommand` carrying a stable `VisualizerEntityId`.
+3. Place that command in a `VisualizerSceneObject` and complete `VisualizerSceneSnapshot`.
+4. Create a fixed-observer `VisualizerFrame` through `CreateFrame`.
+5. Resolve the frame through `VisualizerFrameResolver.Resolve`, which validates the resource identities and ranges.
+6. Encode the resolved command with `VisualizerWorkloadEncoder` and submit those exact bytes to `VulkanGpuDevice.RenderIndexedAsync`.
+
+The sample emits `VISUALIZER_SCENE_CONTRACT_PROOF` with scene identity, revision, semantic entity ID, and resolved-draw count. The existing pixel assertions remain in place: left red, right green, opaque black background, and depth-order-independent near-surface occlusion. This proves the public Visualize scene/frame/resource boundary reaches the existing software-Vulkan renderer; it does not yet prove a Laboratories-owned semantic fixture, live Renderer selection, physical GPU, or host presentation.
+
+The cross-repository next step is [Singularity Laboratories #10](https://github.com/TrentBest/TheSingularityWorkshop.SingularityLaboratories/issues/10), coordinated with [Visualize #56](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/56). That work will replace the generic proof entity with stable scientific identities from a versioned Laboratories experiment/facility while keeping visual dressing explicitly illustrative.
