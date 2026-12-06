@@ -124,3 +124,10 @@ The first passing lavapipe run earns **pixel-verified (software Vulkan)** only. 
 ## Indexed-instancing verification (2026-12-06)
 
 The implementation and fixture described above are now pixel-verified by run [47619631029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), job `145987543790`. The exact output markers are `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. The workflow selected Mesa lavapipe; this remains software-Vulkan correctness evidence. The next native-rendering gate is depth-tested rendering, followed by compute-to-render and AnyApp host presentation as distinct milestones.
+
+
+## Depth-tested rendering — format-selection groundwork (2026-12-06)
+
+The next increment adds `VulkanOffscreenDepthFormatSelector` and focused unit tests. The selector deterministically prefers `D32_SFLOAT`, falls back to `D16_UNORM`, and rejects candidates without the optimal-tiling `DEPTH_STENCIL_ATTACHMENT` feature. This is deliberately only capability-policy groundwork; no depth image, memory/view lifecycle, render-pass attachment, framebuffer attachment, depth-test/write pipeline state, or depth-order pixel proof is claimed yet.
+
+The full depth milestone remains gated on a lavapipe fixture with overlapping geometry whose nearer surface wins regardless of submission order, plus failure-path and resource-disposal coverage.
