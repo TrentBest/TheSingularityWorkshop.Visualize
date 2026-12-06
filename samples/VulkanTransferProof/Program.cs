@@ -64,20 +64,28 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         ],
         [0u, 1u, 2u]);
     var material = new VisualizerMaterial(1, Vector4.One);
+    var leftNear = new VisualizerInstance(
+        new Matrix4x4(
+            0.8f, 0.15f, 0f, 0f,
+            -0.1f, 0.9f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            -0.35f, 0f, 0.2f, 1f),
+        new Vector4(1f, 0f, 0f, 1f));
+    var rightNear = new VisualizerInstance(
+        Matrix4x4.CreateTranslation(0.35f, 0f, 0.2f),
+        new Vector4(0f, 1f, 0f, 1f));
+    var leftFar = new VisualizerInstance(
+        Matrix4x4.CreateTranslation(-0.35f, 0f, 0.8f),
+        new Vector4(0f, 0f, 1f, 1f));
     var instanceBuffer = new VisualizerInstanceBuffer(
         1,
         [
-            // Sentinel record: FirstInstance=1 must skip this blue instance.
-            new VisualizerInstance(Matrix4x4.CreateTranslation(0f, 0f, 0f), new Vector4(0f, 0f, 1f, 1f)),
-            // Deliberately non-symmetric matrix: catches row/column transposition errors.
-            new VisualizerInstance(
-                new Matrix4x4(
-                    0.8f, 0.15f, 0f, 0f,
-                    -0.1f, 0.9f, 0f, 0f,
-                    0f, 0f, 1f, 0f,
-                    -0.35f, 0f, 0f, 1f),
-                new Vector4(1f, 0f, 0f, 1f)),
-            new VisualizerInstance(Matrix4x4.CreateTranslation(0.35f, 0f, 0f), new Vector4(0f, 1f, 0f, 1f))
+            // Sentinel record: FirstInstance=1 must skip this yellow instance.
+            new VisualizerInstance(Matrix4x4.CreateTranslation(0f, 0f, 0f), new Vector4(1f, 1f, 0f, 1f)),
+            leftNear,
+            rightNear,
+            // The farther blue triangle is submitted after the near red triangle.
+            leftFar
         ]);
     var command = new VisualizerDrawCommand(
         new VisualizerResourceId(1),
@@ -88,13 +96,13 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         0,
         VisualizerRepresentation.Near,
         new VisualizerResourceId(3),
-        instanceCount: 2,
+        instanceCount: 3,
         firstInstance: 1);
     var workload = VisualizerWorkloadEncoder.Encode(
         new ResolvedVisualizerDrawCommand(command, geometry, material, instanceBuffer));
-    if (workload.InstanceCount != 2 ||
-        workload.Instances.Length != 2 * VisualizerWorkloadEncoder.InstanceStrideBytes)
-        throw new InvalidOperationException("The non-zero FirstInstance range was not compacted into exactly two 80-byte instance records.");
+    if (workload.InstanceCount != 3 ||
+        workload.Instances.Length != 3 * VisualizerWorkloadEncoder.InstanceStrideBytes)
+        throw new InvalidOperationException("The non-zero FirstInstance range was not compacted into exactly three 80-byte instance records.");
 
     var shaderDirectory = Environment.GetEnvironmentVariable("VULKAN_SHADER_DIR")
         ?? throw new InvalidOperationException("VULKAN_SHADER_DIR must point to the compiled deterministic SPIR-V shaders.");
@@ -122,7 +130,38 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         throw new InvalidOperationException(
             $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
-    Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW");
+    Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
+
+    // Reverse the overlapping near/far instances. The same red surface must win
+    // even when it is submitted after the farther blue surface.
+    var reversedInstances = new VisualizerInstanceBuffer(
+        2,
+        [
+            new VisualizerInstance(Matrix4x4.CreateTranslation(0f, 0f, 0f), new Vector4(1f, 1f, 0f, 1f)),
+            leftFar,
+            rightNear,
+            leftNear
+        ]);
+    var reversedCommand = new VisualizerDrawCommand(
+        new VisualizerResourceId(1),
+        new VisualizerResourceId(2),
+        Matrix4x4.Identity,
+        3,
+        0,
+        0,
+        VisualizerRepresentation.Near,
+        new VisualizerResourceId(3),
+        instanceCount: 3,
+        firstInstance: 1);
+    var reversedWorkload = VisualizerWorkloadEncoder.Encode(
+        new ResolvedVisualizerDrawCommand(reversedCommand, geometry, material, reversedInstances));
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
+    var reversedPixels = await device.RenderIndexedAsync(
+        offscreenImage, reversedWorkload, vertexShader, fragmentShader);
+    if (!reversedPixels.AsSpan(leftCenterOffset, 4).SequenceEqual(expectedRed))
+        throw new InvalidOperationException(
+            $"Depth order-reversal proof failed; near red pixel was {string.Join(',', reversedPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
+    Console.WriteLine("DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT");
 }
 Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
 
