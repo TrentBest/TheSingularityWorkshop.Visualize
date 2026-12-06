@@ -97,7 +97,6 @@ jobs:
               "docs/assets/moniker.svg",
               "docs/experience/visualize-cinematic.css",
               "docs/experience/visualize-cinematic.js",
-              "scripts/test_visualize_cinematic.cjs",
               "data-visualize-arrival",
               "data-arrival-next",
               "data-arrival-skip",
