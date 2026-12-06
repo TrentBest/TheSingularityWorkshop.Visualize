@@ -5,8 +5,8 @@
 export const ARRIVAL_DURATION_MS = 14000;
 
 const KEYFRAMES = [
-  { at: 0, yaw: 0.88, pitch: -0.18, distance: 230 },
-  { at: 0.46, yaw: 0.43, pitch: -0.05, distance: 118 },
+  { at: 0, yaw: 0.88, pitch: 0.62, distance: 230 },
+  { at: 0.46, yaw: 0.43, pitch: 0.18, distance: 118 },
   { at: 1, yaw: 0.06, pitch: -0.14, distance: 48 }
 ];
 
