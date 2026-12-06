@@ -58,12 +58,27 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     var geometry = new VisualizerGeometry(
         1,
         [
-            new VisualizerVertex(new Vector3(-0.5f, -0.5f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One),
-            new VisualizerVertex(new Vector3(0.5f, -0.5f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One),
-            new VisualizerVertex(new Vector3(0f, 0.5f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One)
+            new VisualizerVertex(new Vector3(-0.22f, -0.3f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One),
+            new VisualizerVertex(new Vector3(0.22f, -0.3f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One),
+            new VisualizerVertex(new Vector3(0f, 0.3f, 0f), Vector3.Zero, Vector2.Zero, Vector4.One)
         ],
         [0u, 1u, 2u]);
-    var material = new VisualizerMaterial(1, new Vector4(1f, 0f, 0f, 1f));
+    var material = new VisualizerMaterial(1, Vector4.One);
+    var instanceBuffer = new VisualizerInstanceBuffer(
+        1,
+        [
+            // Sentinel record: FirstInstance=1 must skip this blue instance.
+            new VisualizerInstance(Matrix4x4.CreateTranslation(0f, 0f, 0f), new Vector4(0f, 0f, 1f, 1f)),
+            // Deliberately non-symmetric matrix: catches row/column transposition errors.
+            new VisualizerInstance(
+                new Matrix4x4(
+                    0.8f, 0.15f, 0f, 0f,
+                    -0.1f, 0.9f, 0f, 0f,
+                    0f, 0f, 1f, 0f,
+                    -0.35f, 0f, 0f, 1f),
+                new Vector4(1f, 0f, 0f, 1f)),
+            new VisualizerInstance(Matrix4x4.CreateTranslation(0.35f, 0f, 0f), new Vector4(0f, 1f, 0f, 1f))
+        ]);
     var command = new VisualizerDrawCommand(
         new VisualizerResourceId(1),
         new VisualizerResourceId(2),
@@ -71,9 +86,15 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         3,
         0,
         0,
-        VisualizerRepresentation.Near);
+        VisualizerRepresentation.Near,
+        new VisualizerResourceId(3),
+        instanceCount: 2,
+        firstInstance: 1);
     var workload = VisualizerWorkloadEncoder.Encode(
-        new ResolvedVisualizerDrawCommand(command, geometry, material, null));
+        new ResolvedVisualizerDrawCommand(command, geometry, material, instanceBuffer));
+    if (workload.InstanceCount != 2 ||
+        workload.Instances.Length != 2 * VisualizerWorkloadEncoder.InstanceStrideBytes)
+        throw new InvalidOperationException("The non-zero FirstInstance range was not compacted into exactly two 80-byte instance records.");
 
     var shaderDirectory = Environment.GetEnvironmentVariable("VULKAN_SHADER_DIR")
         ?? throw new InvalidOperationException("VULKAN_SHADER_DIR must point to the compiled deterministic SPIR-V shaders.");
@@ -83,19 +104,25 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
     var drawPixels = await device.RenderIndexedAsync(
         offscreenImage, workload, vertexShader, fragmentShader);
-    var centerOffset = (32 * 64 + 32) * 4;
+    var leftCenterOffset = (32 * 64 + 21) * 4;
+    var rightCenterOffset = (32 * 64 + 43) * 4;
     var cornerOffset = (2 * 64 + 2) * 4;
     var expectedRed = offscreenImage.Format == Silk.NET.Vulkan.Format.B8G8R8A8Unorm
         ? new byte[] { 0, 0, 255, 255 }
         : new byte[] { 255, 0, 0, 255 };
-    if (!drawPixels.AsSpan(centerOffset, 4).SequenceEqual(expectedRed))
+    var expectedGreen = new byte[] { 0, 255, 0, 255 };
+    if (!drawPixels.AsSpan(leftCenterOffset, 4).SequenceEqual(expectedRed))
         throw new InvalidOperationException(
-            $"Indexed triangle center pixel mismatch: {string.Join(',', drawPixels.AsSpan(centerOffset, 4).ToArray())}.");
+            $"Indexed instanced left pixel mismatch: {string.Join(',', drawPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
+    if (!drawPixels.AsSpan(rightCenterOffset, 4).SequenceEqual(expectedGreen))
+        throw new InvalidOperationException(
+            $"Indexed instanced right pixel mismatch: {string.Join(',', drawPixels.AsSpan(rightCenterOffset, 4).ToArray())}.");
     if (drawPixels[cornerOffset] != 0 || drawPixels[cornerOffset + 1] != 0 ||
         drawPixels[cornerOffset + 2] != 0 || drawPixels[cornerOffset + 3] != 255)
         throw new InvalidOperationException(
-            $"Indexed triangle background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
-    Console.WriteLine($"INDEXED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:CENTER_RED:CORNER_BLACK");
+            $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
+    Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
+    Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW");
 }
 Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
 
@@ -158,7 +185,7 @@ await AssertThrowsAsync<ObjectDisposedException>(
 
 Console.WriteLine("PASS: software Vulkan device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal.");
 Console.WriteLine("EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY");
-Console.WriteLine("NOT_PROVEN=physical GPU performance, indexed instanced rendering, depth-tested rendering, host presentation");
+Console.WriteLine("NOT_PROVEN=physical GPU performance, depth-tested rendering, compute-to-render, host presentation");
 
 static void AssertEqual(byte[] expected, byte[] actual, string operation)
 {
