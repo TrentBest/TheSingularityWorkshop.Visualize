@@ -8,7 +8,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Enumerates every physical device exposed by the loader.
 - Reports Vulkan device name/type, raw vendor and device IDs, raw driver-version bits, API version, memory-heap totals, and graphics/compute/transfer queue availability.
 - Creates a logical device only when the caller explicitly selects an adapter ID returned by the inventory.
-- Selects a graphics-capable queue family by capability and retains queue index zero.
+- `VulkanGpuDevice.CreateAsync()` selects a graphics-capable queue family; `CreateGraphicsComputeAsync()` explicitly requires one family with both graphics and compute capabilities. `VulkanQueueFamilySelector` checks the complete requested flag set deterministically, and the device exposes `SelectedQueueCapabilities` / `SupportsCompute`. This is queue-selection groundwork only: no compute pipeline, descriptor set, dispatch, or compute-to-render dependency is implemented yet.
 - Creates a command pool for the selected queue family and records one-time transfer command buffers.
 - Translates every API-neutral `GpuBufferUsage` value into Vulkan buffer creation flags.
 - Selects memory types by required and preferred flags; device buffers prefer device-local memory while staging allocations require host-visible memory and prefer host-coherent memory.
