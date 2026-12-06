@@ -31,7 +31,7 @@ The standalone owned-device path must remain independent of host integration. My
 
 1. **Implemented and verified on software Vulkan:** select a supported offscreen color format; allocate/bind a device-local 2D image and image view; track layouts and submit fenced transitions; clear the image; copy to host-visible memory; and verify every pixel. The 64×64 magenta clear proof passes on lavapipe. Format selection now requires all three optimal-tiling features needed by the actual usage flags: color attachment, transfer destination, and transfer source. The separate indexed-draw proof now verifies an actual graphics pipeline and rendered pixels on software Vulkan.
 2. **Implemented and verified on software Vulkan:** encode one resolved Visualize draw with VisualizerWorkloadEncoder; upload its position-only vertex and uint32 index arrays into device-local buffers; create shader modules, render pass, framebuffer, and graphics pipeline; issue one CmdDrawIndexed; fence the submission; and read back the resulting image.
-3. **Pixel assertions passed:** the 64×64 lavapipe harness verifies a red center pixel inside the triangle and a black background corner. The proof uses Visualize array-first workload encoding, but deliberately does not yet consume the instance array or material color. It is not an instanced, depth-tested, multi-object, or Renderer-driven live scene.
+3. **Pixel assertions passed:** the 64×64 lavapipe harness verifies the two selected instances and background through the exact markers recorded above. It is not depth-tested rendering or a Renderer-driven live scene.
 4. Preserve raw RGBA/PNG plus device and workload metadata as a follow-on evidence improvement; the current CI log proves the center/corner byte assertions but should not be described as preserving a PNG artifact unless one is actually emitted.
 5. Add compute-to-render only after the graphics baseline works: a deterministic compute result must be consumed by a render pass in the same frame and verified by readback.
 
@@ -43,7 +43,7 @@ Commit `712a2d632cc7b38cdb343a04fc94d8d6f4afabdb` changes the Vulkan graphics pa
 
 The proof fixture now supplies three source records: a blue sentinel at index 0, a red instance at index 1 with a deliberately non-symmetric transform, and a green instance at index 2. Its draw command requests `FirstInstance=1`, `InstanceCount=2`; the encoded payload must contain exactly two 80-byte records. The shader consumes the matrix and tint. Pixel assertions target the red left instance, green right instance, and black background, and the log marker is `INDEXED_INSTANCED_DRAW_PIXEL_PROOF`.
 
-**Validation status:** implementation and deterministic fixture are committed to `development`; the updated Vulkan workflow must pass before this is promoted from implementation to pixel-verified software-Vulkan evidence. No physical GPU, depth, compute-to-render, or AnyApp presentation claim is made.
+**Validation status (verified 2026-12-06):** Actions run [47619631029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), Vulkan job `145987543790`, passed on Mesa lavapipe. The log emitted `GPU_CLEAR_PIXEL_PROOF=64x64:MAGENTA:ALL_PIXELS_MATCH`, `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. The harness confirms the blue sentinel source instance was excluded, the non-symmetric red transform and green translated instance produced the expected separate pixels, and the background remained opaque black. All four jobs in run #1711 passed: main build/test, GUI.SVG package proof, Drone construction frame proof, and Vulkan software proof. This is pixel-verified indexed-instancing on software Vulkan only. No physical GPU, depth, compute-to-render, or AnyApp presentation claim is made.
 
 ## Milestone 3 — AnyApp host surface
 
@@ -119,3 +119,8 @@ The first graphics proof should be deliberately smaller than the full Renderer w
 ### Evidence gate
 
 The first passing lavapipe run earns **pixel-verified (software Vulkan)** only. It does not earn physical-GPU, host-presented, or benchmarked status. The proof must fail if the expected pixels are absent, and the uploaded/readback data and image manifest must be retained as CI artifacts. A later named physical GPU/driver run is a separate evidence record.
+
+
+## Indexed-instancing verification (2026-12-06)
+
+The implementation and fixture described above are now pixel-verified by run [47619631029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), job `145987543790`. The exact output markers are `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. The workflow selected Mesa lavapipe; this remains software-Vulkan correctness evidence. The next native-rendering gate is depth-tested rendering, followed by compute-to-render and AnyApp host presentation as distinct milestones.
