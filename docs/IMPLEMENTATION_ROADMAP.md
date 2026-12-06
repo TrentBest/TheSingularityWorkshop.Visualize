@@ -7,7 +7,7 @@ This roadmap separates architectural preparation from evidence of a functioning 
 - Verify the existing Renderer public API and package version.
 - Verify AnyApp's actual WPF lifecycle and target framework.
 - Record dependencies, licensing, CI, release-gate conventions, and current package/runtime footprints.
-- Define the initial data-oriented workload: contiguous geometry/index arrays, revisioned instance-transform/color arrays, visibility/material indices, bulk updates, and compute output consumed by rendering. The initial backend-neutral geometry and instance-buffer contracts now exist; concrete GPU upload, indexed/instanced execution, and compute-to-render remain unimplemented.
+- Define the initial data-oriented workload: contiguous geometry/index arrays, revisioned instance-transform/color arrays, visibility/material indices, bulk updates, and compute output consumed by rendering. The initial backend-neutral geometry and instance-buffer contracts exist. The optional Vulkan adapter now has fence-completed staging upload/readback and a pixel-verified indexed-instanced graphics path on Mesa lavapipe. Compute-to-render remains unimplemented; physical-GPU performance and host-window presentation are separate unproven gates.
 - Model Renderer Event Horizons as the first work-selection boundary: distinguish representations that are valid and reusable from those requiring recomputation.
 - Define FSM_API's role in coordinating horizon processing groups, dependency order, update cadence, and invalidation; keep GPU-parallel arithmetic and rasterization in the GPU backend.
 - Include camera/observer movement, near-field changes, distant-horizon cache reuse, and deliberate invalidation in the benchmark workload.
@@ -31,14 +31,13 @@ This roadmap separates architectural preparation from evidence of a functioning 
 
 ## Milestone 1 — Candidate GPU proof
 
-- Prove a real GPU-backed surface for the selected native host.
-- Upload known contiguous vertex and index arrays without per-object conversion/allocation.
-- Render an indexed object and a repeated population from compact instance data.
-- Prove a compute pass whose output is consumed by a graphics pass where the chosen path supports it.
-- Exercise resize, DPI, shutdown, resource disposal, and device failure behavior.
+- **Partially evidenced:** the Vulkan adapter uploads known contiguous vertex/index/instance data through staging buffers and renders an indexed-instanced workload into an offscreen color/depth target. Mesa lavapipe pixel readback verifies transforms, per-instance tint, selected instance ranges, and order-independent near/far depth occlusion ([run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832)). This is software-Vulkan correctness, not a physical-GPU or host-surface proof.
+- Still prove a real GPU-backed surface for the selected native host; AnyApp/WPF host-window presentation is not implemented by this offscreen harness.
+- Prove a compute pass whose output is consumed by a graphics pass. The current graphics pipeline has no compute stage, descriptor set, or dispatch, and queue selection does not yet require compute capability.
+- Exercise resize, DPI, shutdown, resource disposal, and device failure behavior across the selected host lifecycle.
 - Keep the browser/WebGPU path in the candidate design from the beginning; document capability differences rather than assuming parity.
 
-**Exit evidence:** reproducible run instructions, real hardware capture, device/driver details, array-upload and compute-to-render correctness, and diagnostics. Do not call a WPF DrawingVisual or placeholder rectangle a GPU backend.
+**Exit evidence:** reproducible run instructions, a real hardware capture with device/driver details, array-upload and compute-to-render correctness, and diagnostics. The lavapipe offscreen proof is an intermediate software-correctness result, not completion of this milestone. Do not call a WPF DrawingVisual or placeholder rectangle a GPU backend.
 
 ## Milestone 2 — Data movement and frame scheduling
 
