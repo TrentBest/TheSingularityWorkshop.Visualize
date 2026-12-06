@@ -1,7 +1,7 @@
 # StoryBuilder Handoff — Visualize
 
 **Status:** Current Pages artifact is build-verified; deployment is not claimed.  
-**Evidence baseline:** last complete companion-workflow evidence remains source `6161e182a5c3821fe7fe855ca2e13dbb1ad03e73`. Vulkan indexed-instancing implementation is now committed in development (`712a2d6` renderer, `253c41a`/`4a8b78b` shaders, `2beedd5` proof fixture); validation is pending in the current companion workflow runs. Docs synchronize that distinction; do not present instancing as pixel-verified until the new lavapipe job passes.
+**Evidence baseline:** companion workflow run [#1711](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029) passed all four jobs on the indexed-instancing implementation. The Vulkan job passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. Indexed-instancing is now pixel-verified software-Vulkan evidence; it is not physical-GPU performance evidence.
 
 ## Visitor identity
 
@@ -37,21 +37,21 @@ The workflow's deploy job is intentionally gated to a manual dispatch on `develo
 The Vulkan panel should be an evidence instrument, not the landing-page hero and not a production-renderer claim. Its current verified observation is:
 - Mesa llvmpipe software Vulkan selected explicitly;
 - a 64×64 offscreen target;
-- one indexed, non-instanced, position-only triangle;
-- deterministic readback assertions: center red, background corner black.
+- one indexed-instanced draw consuming two selected 80-byte instance records;
+- a source-range sentinel excluded by `FirstInstance=1` compaction;
+- a non-symmetric red transform and a green translated instance;
+- deterministic readback assertions: left red, right green, background opaque black.
 
-The last verified run emitted `EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY` and `INDEXED_DRAW_PIXEL_PROOF=64x64:CENTER_RED:CORNER_BLACK`. That baseline proves a real non-instanced graphics pipeline and pixel readback on a software Vulkan implementation. A follow-on implementation is now committed: the Vulkan path binds the existing 80-byte instance records, consumes row-major transforms and per-instance tint, and issues one indexed-instanced draw. Its proof selects `FirstInstance=1`, draws two instances from a three-record source (blue sentinel, red transformed instance, green instance), and checks left-red/right-green/background-black pixels. The new CI run must pass before StoryBuilder upgrades the visitor-facing evidence claim.
+Run [#1711](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), Vulkan job `145987543790`, passed and emitted `EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY`, `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. This is verified software-Vulkan graphics execution and pixel readback, not physical-GPU execution/performance, depth testing, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.
 
-It still does **not** prove physical-GPU execution/performance, depth testing, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.
-
-Suggested visitor-facing framing after the new lavapipe proof passes: **“Two transformed instances made it through one indexed Vulkan draw and came back as verified pixels.”** Until then, label the instancing panel **implementation committed — CI verification pending**. Show the selected adapter name and evidence class beside the pixel result; make unproven gates visibly pending rather than implied.
+Suggested visitor-facing framing: **“Two transformed instances made it through one indexed Vulkan draw and came back as verified pixels.”** Show the selected adapter name and evidence class beside the pixel result; make unproven gates visibly pending rather than implied.
 
 ## Ownership and next engineering boundary
 
 - Renderer owns semantic identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
 - Visualize owns adapter mapping, backend execution, native device resources, and readback.
 - AnyApp owns its WPF host surface and host lifecycle; MyVR owns OpenXR device/frame/swapchain lifecycle.
-- The Vulkan indexed-instancing increment is now implemented inside Visualize. Its validation uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; no Renderer API change is currently indicated.
+- The Vulkan indexed-instancing increment is pixel-verified on Mesa lavapipe inside Visualize. It uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; no Renderer API change is currently indicated. The next native rendering increment is depth-tested rendering.
 - No Renderer API change is currently indicated.
 
 ## Links for StoryBuilder
