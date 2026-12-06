@@ -32,6 +32,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         Queue graphicsQueue,
         CommandPool commandPool,
         uint queueFamilyIndex,
+        QueueFlags selectedQueueCapabilities,
         GpuDeviceInfo info)
     {
         _vk = vk;
@@ -41,11 +42,18 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         _graphicsQueue = graphicsQueue;
         _commandPool = commandPool;
         QueueFamilyIndex = queueFamilyIndex;
+        SelectedQueueCapabilities = selectedQueueCapabilities;
         Info = info;
     }
 
-    /// <summary>Gets the graphics queue family selected for this device.</summary>
+    /// <summary>Gets the queue family selected for this device.</summary>
     public uint QueueFamilyIndex { get; }
+
+    /// <summary>Gets the Vulkan capabilities exposed by the selected queue family.</summary>
+    public QueueFlags SelectedQueueCapabilities { get; }
+
+    /// <summary>Indicates whether the selected queue family supports compute dispatch.</summary>
+    public bool SupportsCompute => (SelectedQueueCapabilities & QueueFlags.ComputeBit) != 0;
 
     /// <inheritdoc />
     public GpuDeviceInfo Info { get; }
@@ -284,9 +292,24 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
     /// <summary>Creates a logical device for an adapter ID returned by the Vulkan adapter inventory.</summary>
     public static ValueTask<VulkanGpuDevice> CreateAsync(
         string adapterId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CreateAsync(adapterId, QueueFlags.GraphicsBit, cancellationToken);
+
+    /// <summary>Creates a device whose selected queue family supports both graphics and compute.</summary>
+    /// <remarks>This is the required entry point for same-queue compute-to-render workloads.</remarks>
+    public static ValueTask<VulkanGpuDevice> CreateGraphicsComputeAsync(
+        string adapterId,
+        CancellationToken cancellationToken = default) =>
+        CreateAsync(adapterId, QueueFlags.GraphicsBit | QueueFlags.ComputeBit, cancellationToken);
+
+    private static ValueTask<VulkanGpuDevice> CreateAsync(
+        string adapterId,
+        QueueFlags requiredQueueCapabilities,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(adapterId);
+        if (requiredQueueCapabilities == 0)
+            throw new ArgumentOutOfRangeException(nameof(requiredQueueCapabilities));
         cancellationToken.ThrowIfCancellationRequested();
 
         Vk? vk = null;
@@ -333,6 +356,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             PhysicalDevice selected = default;
             PhysicalDeviceProperties selectedProperties = default;
             uint selectedQueueFamily = 0;
+            QueueFlags selectedQueueCapabilities = 0;
             var found = false;
 
             for (var deviceIndex = 0; deviceIndex < physicalDeviceCount; deviceIndex++)
@@ -353,20 +377,15 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 var queues = stackalloc QueueFamilyProperties[checked((int)queueCount)];
                 vk.GetPhysicalDeviceQueueFamilyProperties(candidate, &queueCount, queues);
 
-                for (uint queueIndex = 0; queueIndex < queueCount; queueIndex++)
-                {
-                    if ((queues[queueIndex].QueueFlags & QueueFlags.GraphicsBit) == 0)
-                        continue;
+                var queueCapabilities = new QueueFlags[checked((int)queueCount)];
+                for (var queueIndex = 0; queueIndex < queueCount; queueIndex++)
+                    queueCapabilities[checked((int)queueIndex)] = queues[queueIndex].QueueFlags;
 
-                    selected = candidate;
-                    selectedProperties = properties;
-                    selectedQueueFamily = queueIndex;
-                    found = true;
-                    break;
-                }
-
-                if (!found)
-                    throw new NotSupportedException($"Selected Vulkan adapter '{adapterId}' has no graphics-capable queue family.");
+                selectedQueueFamily = VulkanQueueFamilySelector.Select(queueCapabilities, requiredQueueCapabilities);
+                selectedQueueCapabilities = queueCapabilities[checked((int)selectedQueueFamily)];
+                selected = candidate;
+                selectedProperties = properties;
+                found = true;
                 break;
             }
 
@@ -419,7 +438,8 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 IsSoftware: selectedProperties.DeviceType == PhysicalDeviceType.Cpu);
 
             var result = new VulkanGpuDevice(
-                vk, instance, selected, device, graphicsQueue, commandPool, selectedQueueFamily, info);
+                vk, instance, selected, device, graphicsQueue, commandPool,
+                selectedQueueFamily, selectedQueueCapabilities, info);
 
             vk = null;
             instanceCreated = false;
