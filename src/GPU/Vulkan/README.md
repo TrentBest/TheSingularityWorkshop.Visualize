@@ -18,6 +18,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Serializes device operations under a lifetime lock. Submitted work is fence-completed before temporary staging resources are reclaimed or cancellation is reported.
 - Tracks child buffers and destroys them before the command pool and logical device.
 - Queries the selected physical device's optimal-tiling format features and exposes deterministic offscreen color-format selection through `VulkanGpuDevice.SelectOffscreenColorFormat()`. The selector requires color-attachment, transfer-destination, and transfer-source support, preferring `R8G8B8A8_UNORM` and falling back to `B8G8R8A8_UNORM`.
+- Adds `VulkanOffscreenDepthFormatSelector` as tested format-policy groundwork: it prefers `D32_SFLOAT`, falls back to `D16_UNORM`, and requires `DEPTH_STENCIL_ATTACHMENT` optimal-tiling support. This selector does not yet create a depth image/view or enable depth in the render pass/pipeline.
 - Creates device-local 2D offscreen color images with color-attachment, transfer-destination, and transfer-source usage, binds dedicated device-local memory, and creates color image views. `VulkanOffscreenImage` is owned by its creating device and is destroyed in view → image → memory order.
 - Tracks each offscreen image's last fence-completed layout and submits explicit, fenced transitions for `UNDEFINED → COLOR_ATTACHMENT_OPTIMAL`, `COLOR_ATTACHMENT_OPTIMAL → TRANSFER_SRC_OPTIMAL`, and the reverse transfer-source-to-color-attachment transition. The lavapipe harness exercises all three transitions and checks the published layout after each fence-completed submission; [Actions run 47492665184](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47492665184), job `145588714398`, passed.
 - Clears an offscreen image through `vkCmdClearColorImage`, copies it into a host-visible staging buffer, and reads back pixel bytes after a transfer-to-host barrier and fence. The lavapipe harness verifies all 4,096 pixels in a 64×64 magenta image.
@@ -32,7 +33,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - The adapter uses the selected graphics queue for transfers. Dedicated transfer-queue selection and overlap are later optimizations.
 - Upload/readback staging allocations are temporary and per operation. Persistent staging rings, batching, and timeline-semaphore scheduling are later optimizations.
 - The CI transfer proof deliberately selects Mesa lavapipe and must be counted only as software-Vulkan correctness evidence, never physical-GPU performance evidence.
-- Depth-tested rendering, compute-to-render, AnyApp host presentation, physical-GPU execution, and hardware benchmarking remain separate gates. Indexed-instancing is pixel-verified on Mesa lavapipe; it is not a physical-GPU or host-presentation claim.
+- Depth-tested rendering remains unimplemented: the new depth-format selector is groundwork only; depth image/view ownership, render-pass/framebuffer attachment, depth pipeline state, and overlapping-geometry pixel proof remain required. Compute-to-render, AnyApp host presentation, physical-GPU execution, and hardware benchmarking are also separate gates. Indexed-instancing is pixel-verified on Mesa lavapipe; it is not a physical-GPU or host-presentation claim.
 
 ## Use
 
