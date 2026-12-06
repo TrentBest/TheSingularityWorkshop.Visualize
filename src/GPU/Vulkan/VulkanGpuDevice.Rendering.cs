@@ -13,8 +13,9 @@ public sealed unsafe partial class VulkanGpuDevice
     /// </summary>
     /// <remarks>
     /// This graphics path uses a position-only vertex stream (XYZ float32), uint32 indices,
-    /// the existing 80-byte row-major instance records (matrix followed by RGBA), no descriptors,
-    /// no depth attachment, and a caller-supplied reproducible SPIR-V pair. The workload encoder
+    /// the existing 80-byte row-major instance records (matrix followed by RGBA), a cleared
+    /// depth attachment with LESS comparison, no descriptors, and a caller-supplied reproducible
+    /// SPIR-V pair. The workload encoder
     /// compacts the requested FirstInstance range, so the Vulkan draw's firstInstance is zero.
     /// </remarks>
     public ValueTask<byte[]> RenderIndexedAsync(
@@ -124,30 +125,54 @@ public sealed unsafe partial class VulkanGpuDevice
                     InitialLayout = ImageLayout.ColorAttachmentOptimal,
                     FinalLayout = ImageLayout.ColorAttachmentOptimal
                 };
+                var depthAttachment = new AttachmentDescription
+                {
+                    Format = image.DepthFormat,
+                    Samples = SampleCountFlags.Count1Bit,
+                    LoadOp = AttachmentLoadOp.Clear,
+                    StoreOp = AttachmentStoreOp.DontCare,
+                    StencilLoadOp = AttachmentLoadOp.DontCare,
+                    StencilStoreOp = AttachmentStoreOp.DontCare,
+                    InitialLayout = ImageLayout.Undefined,
+                    FinalLayout = ImageLayout.DepthStencilAttachmentOptimal
+                };
+                var attachments = stackalloc AttachmentDescription[2];
+                attachments[0] = attachment;
+                attachments[1] = depthAttachment;
                 var colorReference = new AttachmentReference
                 {
                     Attachment = 0,
                     Layout = ImageLayout.ColorAttachmentOptimal
                 };
+                var depthReference = new AttachmentReference
+                {
+                    Attachment = 1,
+                    Layout = ImageLayout.DepthStencilAttachmentOptimal
+                };
                 var subpass = new SubpassDescription
                 {
                     PipelineBindPoint = PipelineBindPoint.Graphics,
                     ColorAttachmentCount = 1,
-                    PColorAttachments = &colorReference
+                    PColorAttachments = &colorReference,
+                    PDepthStencilAttachment = &depthReference
                 };
                 var dependency = new SubpassDependency
                 {
                     SrcSubpass = uint.MaxValue,
                     DstSubpass = 0,
-                    SrcStageMask = PipelineStageFlags.ColorAttachmentOutputBit,
-                    DstStageMask = PipelineStageFlags.ColorAttachmentOutputBit,
-                    DstAccessMask = AccessFlags.ColorAttachmentWriteBit
+                    SrcStageMask = PipelineStageFlags.ColorAttachmentOutputBit |
+                                   PipelineStageFlags.EarlyFragmentTestsBit,
+                    DstStageMask = PipelineStageFlags.ColorAttachmentOutputBit |
+                                   PipelineStageFlags.EarlyFragmentTestsBit,
+                    DstAccessMask = AccessFlags.ColorAttachmentWriteBit |
+                                    AccessFlags.DepthStencilAttachmentReadBit |
+                                    AccessFlags.DepthStencilAttachmentWriteBit
                 };
                 var renderPassInfo = new RenderPassCreateInfo
                 {
                     SType = StructureType.RenderPassCreateInfo,
-                    AttachmentCount = 1,
-                    PAttachments = &attachment,
+                    AttachmentCount = 2,
+                    PAttachments = attachments,
                     SubpassCount = 1,
                     PSubpasses = &subpass,
                     DependencyCount = 1,
@@ -158,13 +183,15 @@ public sealed unsafe partial class VulkanGpuDevice
                     throw new InvalidOperationException($"Vulkan offscreen render-pass creation failed: {renderPassResult}.");
                 renderPassCreated = true;
 
-                var imageView = image.NativeView;
+                var imageViews = stackalloc ImageView[2];
+                imageViews[0] = image.NativeView;
+                imageViews[1] = image.NativeDepthView;
                 var framebufferInfo = new FramebufferCreateInfo
                 {
                     SType = StructureType.FramebufferCreateInfo,
                     RenderPass = renderPass,
-                    AttachmentCount = 1,
-                    PAttachments = &imageView,
+                    AttachmentCount = 2,
+                    PAttachments = imageViews,
                     Width = image.Width,
                     Height = image.Height,
                     Layers = 1
@@ -292,6 +319,15 @@ public sealed unsafe partial class VulkanGpuDevice
                         AttachmentCount = 1,
                         PAttachments = &blendAttachment
                     };
+                    var depthStencil = new PipelineDepthStencilStateCreateInfo
+                    {
+                        SType = StructureType.PipelineDepthStencilStateCreateInfo,
+                        DepthTestEnable = true,
+                        DepthWriteEnable = true,
+                        DepthCompareOp = CompareOp.Less,
+                        DepthBoundsTestEnable = false,
+                        StencilTestEnable = false
+                    };
                     var pipelineInfo = new GraphicsPipelineCreateInfo
                     {
                         SType = StructureType.GraphicsPipelineCreateInfo,
@@ -302,6 +338,7 @@ public sealed unsafe partial class VulkanGpuDevice
                         PViewportState = &viewportState,
                         PRasterizationState = &rasterization,
                         PMultisampleState = &multisample,
+                        PDepthStencilState = &depthStencil,
                         PColorBlendState = &blend,
                         Layout = pipelineLayout,
                         RenderPass = renderPass,
@@ -337,11 +374,13 @@ public sealed unsafe partial class VulkanGpuDevice
                 if (beginResult != Result.Success)
                     throw new InvalidOperationException($"Vulkan indexed-draw command-buffer begin failed: {beginResult}.");
 
-                var clear = default(ClearValue);
-                ((float*)&clear)[0] = 0;
-                ((float*)&clear)[1] = 0;
-                ((float*)&clear)[2] = 0;
-                ((float*)&clear)[3] = 1;
+                var clearValues = stackalloc ClearValue[2];
+                ((float*)&clearValues[0])[0] = 0;
+                ((float*)&clearValues[0])[1] = 0;
+                ((float*)&clearValues[0])[2] = 0;
+                ((float*)&clearValues[0])[3] = 1;
+                ((float*)&clearValues[1])[0] = 1f;
+                ((uint*)&clearValues[1])[1] = 0;
                 var renderArea = new Rect2D
                 {
                     Offset = new Offset2D(0, 0),
@@ -353,8 +392,8 @@ public sealed unsafe partial class VulkanGpuDevice
                     RenderPass = renderPass,
                     Framebuffer = framebuffer,
                     RenderArea = renderArea,
-                    ClearValueCount = 1,
-                    PClearValues = &clear
+                    ClearValueCount = 2,
+                    PClearValues = clearValues
                 };
                 _vk.CmdBeginRenderPass(commandBuffer, &renderBegin, SubpassContents.Inline);
                 _vk.CmdBindPipeline(commandBuffer, PipelineBindPoint.Graphics, pipeline);
