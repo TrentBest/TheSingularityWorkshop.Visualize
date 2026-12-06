@@ -10,6 +10,7 @@ on:
       - "assets/**"
       - "docs/**"
       - "samples/**"
+      - "scripts/**"
       - ".github/workflows/pages.yml"
   pull_request:
     branches:
@@ -35,7 +36,7 @@ permissions:
 
 concurrency:
   group: visualize-pages-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -43,6 +44,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate cinematic JavaScript
+        run: node --check docs/experience/visualize-cinematic.js
+
+      - name: Test cinematic beats and visitor handoff
+        run: node scripts/test_visualize_cinematic.cjs
 
       - name: Assemble the Pages experience
         shell: bash
@@ -91,8 +98,17 @@ jobs:
                   raise SystemExit(f"Landing page lost required local destination: {required_link}")
 
           info = {
+              "schema": "visualize.pages-build.v1",
+              "repository": os.environ.get("GITHUB_REPOSITORY", "local"),
               "branch": os.environ.get("GITHUB_REF_NAME", "local"),
               "commit": os.environ.get("GITHUB_SHA", "unknown"),
+              "workflow": os.environ.get("GITHUB_WORKFLOW", "local"),
+              "runId": os.environ.get("GITHUB_RUN_ID", "local"),
+              "runAttempt": os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
+              "runUrl": (
+                  f'{os.environ["GITHUB_SERVER_URL"]}/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'
+                  if os.environ.get("GITHUB_RUN_ID") else None
+              ),
               "builtAt": datetime.now(timezone.utc).isoformat(),
           }
           (root / "build-info.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
