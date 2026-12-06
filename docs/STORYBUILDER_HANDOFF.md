@@ -1,6 +1,6 @@
 # StoryBuilder Handoff — Visualize
 
-**Status:** Current Pages artifact build is verified; deployment is not claimed. Depth-format selection groundwork is implemented and its focused tests passed in [run #1721](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624272468); companion Capsule Clinic, Observer presentation, and Sith Policy checks also passed.  
+**Status:** Current Pages artifact build is verified; deployment is not claimed. Depth-tested Vulkan rendering is now pixel-verified on Mesa lavapipe in [run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), including order-independent occlusion of overlapping geometry.  
 **Evidence baseline:** companion workflow run [#1711](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029) passed all four jobs on the indexed-instancing implementation. The Vulkan job passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK` and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. Indexed-instancing is now pixel-verified software-Vulkan evidence; it is not physical-GPU performance evidence.
 
 ## Visitor identity
@@ -37,12 +37,12 @@ The workflow's deploy job is intentionally gated to a manual dispatch on `develo
 The Vulkan panel should be an evidence instrument, not the landing-page hero and not a production-renderer claim. Its current verified observation is:
 - Mesa llvmpipe software Vulkan selected explicitly;
 - a 64×64 offscreen target;
-- one indexed-instanced draw consuming two selected 80-byte instance records;
+- one indexed-instanced draw consuming three selected 80-byte instance records, including overlapping near/far geometry;
 - a source-range sentinel excluded by `FirstInstance=1` compaction;
 - a non-symmetric red transform and a green translated instance;
 - deterministic readback assertions: left red, right green, background opaque black.
 
-Run [#1711](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47619631029), Vulkan job `145987543790`, passed and emitted `EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY`, `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, and `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_2:80_BYTE_ROW_MAJOR:ONE_DRAW`. This is verified software-Vulkan graphics execution and pixel readback, not physical-GPU execution/performance, depth testing, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.
+Run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), Vulkan job `146003369827`, passed and emitted `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT` alongside the indexed-instancing pixel assertions. This is verified software-Vulkan graphics execution and pixel readback, not physical-GPU execution/performance, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.
 
 Suggested visitor-facing framing: **“Two transformed instances made it through one indexed Vulkan draw and came back as verified pixels.”** Show the selected adapter name and evidence class beside the pixel result; make unproven gates visibly pending rather than implied.
 
@@ -51,7 +51,7 @@ Suggested visitor-facing framing: **“Two transformed instances made it through
 - Renderer owns semantic identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
 - Visualize owns adapter mapping, backend execution, native device resources, and readback.
 - AnyApp owns its WPF host surface and host lifecycle; MyVR owns OpenXR device/frame/swapchain lifecycle.
-- The Vulkan indexed-instancing increment is pixel-verified on Mesa lavapipe inside Visualize. It uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; no Renderer API change is currently indicated. The next native rendering increment is depth-tested rendering. A deterministic depth-format selector now prefers D32 and falls back to D16 when the required attachment feature is present; this is capability-selection groundwork only, not depth rendering.
+- The Vulkan indexed-instancing and depth-tested increments are pixel-verified on Mesa lavapipe inside Visualize. The proof uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; overlapping near/far geometry is tested in both submission orders. No Renderer API change is currently indicated. Compute-to-render is the next distinct native-rendering milestone.
 - No Renderer API change is currently indicated.
 
 ## Links for StoryBuilder
