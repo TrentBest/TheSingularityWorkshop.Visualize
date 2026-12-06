@@ -21,6 +21,7 @@ on:
       - "assets/**"
       - "docs/**"
       - "samples/**"
+      - "scripts/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
@@ -76,6 +77,7 @@ jobs:
               "docs/FSM_API_BOUNDARY.md",
               "docs/experience/visualize-cinematic.css",
               "docs/experience/visualize-cinematic.js",
+              "scripts/test_visualize_cinematic.cjs",
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/index.html",
               "samples/SoldierField/WebGpuRunner/index.html",
@@ -97,6 +99,7 @@ jobs:
               "docs/assets/moniker.svg",
               "docs/experience/visualize-cinematic.css",
               "docs/experience/visualize-cinematic.js",
+              "scripts/test_visualize_cinematic.cjs",
               "data-visualize-arrival",
               "data-arrival-next",
               "data-arrival-skip",
