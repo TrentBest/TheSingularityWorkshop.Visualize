@@ -8,13 +8,14 @@ namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 public sealed unsafe partial class VulkanGpuDevice
 {
     /// <summary>
-    /// Renders one non-instanced indexed draw from the existing Visualize array-first workload
-    /// into an owned offscreen image and returns its tightly packed pixel readback.
+    /// Renders one indexed draw, including its encoded instance range, from the existing Visualize
+    /// array-first workload into an owned offscreen image and returns its tightly packed pixel readback.
     /// </summary>
     /// <remarks>
-    /// This first graphics path intentionally uses one position-only vertex stream (XYZ float32),
-    /// uint32 indices, no descriptors, no depth attachment, and a caller-supplied reproducible
-    /// SPIR-V pair. It does not yet consume the workload's instance array or material color.
+    /// This graphics path uses a position-only vertex stream (XYZ float32), uint32 indices,
+    /// the existing 80-byte row-major instance records (matrix followed by RGBA), no descriptors,
+    /// no depth attachment, and a caller-supplied reproducible SPIR-V pair. The workload encoder
+    /// compacts the requested FirstInstance range, so the Vulkan draw's firstInstance is zero.
     /// </remarks>
     public ValueTask<byte[]> RenderIndexedAsync(
         VulkanOffscreenImage image,
@@ -37,14 +38,17 @@ public sealed unsafe partial class VulkanGpuDevice
             if (workload.Vertices.Length % VisualizerWorkloadEncoder.VertexStrideBytes != 0 ||
                 workload.Indices.Length % VisualizerWorkloadEncoder.IndexStrideBytes != 0)
                 throw new ArgumentException("The Visualize array-first vertex/index byte lengths are invalid.", nameof(workload));
-            if (workload.InstanceCount != 1)
-                throw new NotSupportedException("The first Vulkan graphics proof accepts one non-instanced Visualize draw.");
+            if (workload.Instances.Length == 0 ||
+                workload.Instances.Length % VisualizerWorkloadEncoder.InstanceStrideBytes != 0 ||
+                workload.InstanceCount <= 0)
+                throw new ArgumentException("The Visualize instance byte array is invalid or empty.", nameof(workload));
             ValidateSpirV(vertexShaderSpirV, nameof(vertexShaderSpirV));
             ValidateSpirV(fragmentShaderSpirV, nameof(fragmentShaderSpirV));
             cancellationToken.ThrowIfCancellationRequested();
 
             VulkanGpuBuffer? vertexBuffer = null;
             VulkanGpuBuffer? indexBuffer = null;
+            VulkanGpuBuffer? instanceBuffer = null;
             ShaderModule vertexModule = default;
             ShaderModule fragmentModule = default;
             PipelineLayout pipelineLayout = default;
@@ -77,13 +81,22 @@ public sealed unsafe partial class VulkanGpuDevice
                     new GpuBufferDescriptor(
                         checked((ulong)workload.Indices.Length),
                         GpuBufferUsage.Index | GpuBufferUsage.TransferDestination,
-                        "Vulkan indexed triangle indices"),
+                        "Vulkan indexed draw indices"),
+                    0,
+                    MemoryPropertyFlags.DeviceLocalBit,
+                    cancellationToken);
+                instanceBuffer = AllocateBuffer(
+                    new GpuBufferDescriptor(
+                        checked((ulong)workload.Instances.Length),
+                        GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination,
+                        "Vulkan indexed draw instances"),
                     0,
                     MemoryPropertyFlags.DeviceLocalBit,
                     cancellationToken);
 
                 UploadAsync(vertexBuffer, workload.Vertices, 0, cancellationToken).GetAwaiter().GetResult();
                 UploadAsync(indexBuffer, workload.Indices, 0, cancellationToken).GetAwaiter().GetResult();
+                UploadAsync(instanceBuffer, workload.Instances, 0, cancellationToken).GetAwaiter().GetResult();
                 cancellationToken.ThrowIfCancellationRequested();
 
                 vertexModule = CreateShaderModule(vertexShaderSpirV);
@@ -180,26 +193,51 @@ public sealed unsafe partial class VulkanGpuDevice
                         PName = pEntryPoint
                     };
 
-                    var binding = new VertexInputBindingDescription
+                    var bindings = stackalloc VertexInputBindingDescription[2];
+                    bindings[0] = new VertexInputBindingDescription
                     {
                         Binding = 0,
                         Stride = checked((uint)VisualizerWorkloadEncoder.VertexStrideBytes),
                         InputRate = VertexInputRate.Vertex
                     };
-                    var attribute = new VertexInputAttributeDescription
+                    bindings[1] = new VertexInputBindingDescription
+                    {
+                        Binding = 1,
+                        Stride = checked((uint)VisualizerWorkloadEncoder.InstanceStrideBytes),
+                        InputRate = VertexInputRate.Instance
+                    };
+                    var attributes = stackalloc VertexInputAttributeDescription[6];
+                    attributes[0] = new VertexInputAttributeDescription
                     {
                         Location = 0,
                         Binding = 0,
                         Format = Format.R32G32B32Sfloat,
                         Offset = 0
                     };
+                    for (uint row = 0; row < 4; row++)
+                    {
+                        attributes[row + 1] = new VertexInputAttributeDescription
+                        {
+                            Location = row + 1,
+                            Binding = 1,
+                            Format = Format.R32G32B32A32Sfloat,
+                            Offset = row * 16
+                        };
+                    }
+                    attributes[5] = new VertexInputAttributeDescription
+                    {
+                        Location = 5,
+                        Binding = 1,
+                        Format = Format.R32G32B32A32Sfloat,
+                        Offset = 64
+                    };
                     var vertexInput = new PipelineVertexInputStateCreateInfo
                     {
                         SType = StructureType.PipelineVertexInputStateCreateInfo,
-                        VertexBindingDescriptionCount = 1,
-                        PVertexBindingDescriptions = &binding,
-                        VertexAttributeDescriptionCount = 1,
-                        PVertexAttributeDescriptions = &attribute
+                        VertexBindingDescriptionCount = 2,
+                        PVertexBindingDescriptions = bindings,
+                        VertexAttributeDescriptionCount = 6,
+                        PVertexAttributeDescriptions = attributes
                     };
                     var inputAssembly = new PipelineInputAssemblyStateCreateInfo
                     {
@@ -320,11 +358,21 @@ public sealed unsafe partial class VulkanGpuDevice
                 };
                 _vk.CmdBeginRenderPass(commandBuffer, &renderBegin, SubpassContents.Inline);
                 _vk.CmdBindPipeline(commandBuffer, PipelineBindPoint.Graphics, pipeline);
-                var vertexHandle = vertexBuffer.NativeBuffer;
-                var vertexOffset = 0UL;
-                _vk.CmdBindVertexBuffers(commandBuffer, 0, 1, &vertexHandle, &vertexOffset);
+                var vertexHandles = stackalloc VulkanBuffer[2];
+                vertexHandles[0] = vertexBuffer.NativeBuffer;
+                vertexHandles[1] = instanceBuffer.NativeBuffer;
+                var vertexOffsets = stackalloc ulong[2];
+                vertexOffsets[0] = 0;
+                vertexOffsets[1] = 0;
+                _vk.CmdBindVertexBuffers(commandBuffer, 0, 2, vertexHandles, vertexOffsets);
                 _vk.CmdBindIndexBuffer(commandBuffer, indexBuffer.NativeBuffer, 0, IndexType.Uint32);
-                _vk.CmdDrawIndexed(commandBuffer, checked((uint)workload.IndexCount), 1, 0, 0, 0);
+                _vk.CmdDrawIndexed(
+                    commandBuffer,
+                    checked((uint)workload.IndexCount),
+                    checked((uint)workload.InstanceCount),
+                    0,
+                    0,
+                    0);
                 _vk.CmdEndRenderPass(commandBuffer);
 
                 var endResult = _vk.EndCommandBuffer(commandBuffer);
@@ -372,6 +420,8 @@ public sealed unsafe partial class VulkanGpuDevice
                     _vk.DestroyShaderModule(_device, fragmentModule, null);
                 if (vertexModuleCreated)
                     _vk.DestroyShaderModule(_device, vertexModule, null);
+                if (instanceBuffer is not null)
+                    ReleaseBuffer(instanceBuffer);
                 if (indexBuffer is not null)
                     ReleaseBuffer(indexBuffer);
                 if (vertexBuffer is not null)
