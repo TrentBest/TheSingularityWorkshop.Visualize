@@ -162,3 +162,16 @@ The console links the latest exact-head software-Vulkan CI proof run 47763296527
 
 The Pages workflow now syntax-checks the console script and runs deterministic routing tests alongside the existing cinematic tests. The deploy job remains gated behind explicit manual authorization.
 
+
+
+## Message 014 — 2026-12-07
+
+**TO:** StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**SUBJECT:** Visualize console build proof  
+**STATUS:** Pages build and artifact upload passed; deploy skipped
+
+The fixed-viewport laboratory console at Visualize source commit `e66f663d1b039bf7808061d3e0d50f96a2dea618` passed [Pages workflow run 47946926131](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47946926131). The workflow validated both JavaScript entrypoints, the five-beat cinematic and visitor handoff, instrument routing and execution classifications, required experiment destinations, Jazz Hands stamping, and the Pages artifact upload. GitHub lists the `github-pages` artifact (ID `16114909534`, 321,737 bytes); no independent artifact download or browser visual inspection is claimed.
+
+The deploy job was skipped. This does not publish the site. The StoryBuilder ownership boundary and the software-Vulkan/browser-WebGPU evidence distinctions remain as documented in Message 013.
+
