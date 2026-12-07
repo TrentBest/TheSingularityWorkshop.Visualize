@@ -8,7 +8,8 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - Enumerates every physical device exposed by the loader.
 - Reports Vulkan device name/type, raw vendor and device IDs, raw driver-version bits, API version, memory-heap totals, and graphics/compute/transfer queue availability.
 - Creates a logical device only when the caller explicitly selects an adapter ID returned by the inventory.
-- `VulkanGpuDevice.CreateAsync()` selects a graphics-capable queue family; `CreateGraphicsComputeAsync()` explicitly requires one family with both graphics and compute capabilities. `VulkanQueueFamilySelector` checks the complete requested flag set deterministically, and the device exposes `SelectedQueueCapabilities` / `SupportsCompute`. This is queue-selection groundwork only: no compute pipeline, descriptor set, dispatch, or compute-to-render dependency is implemented yet.
+- `VulkanGpuDevice.CreateAsync()` selects a graphics-capable queue family; `CreateGraphicsComputeAsync()` explicitly requires one family with both graphics and compute capabilities. `VulkanQueueFamilySelector` checks the complete requested flag set deterministically, and the device exposes `SelectedQueueCapabilities` / `SupportsCompute`.
+- `RenderIndexedWithComputeAsync()` now creates a compute shader module/pipeline and storage-buffer descriptor set, dispatches against the existing 80-byte instance buffer, records a same-queue compute-shader-write → vertex-attribute-read buffer dependency, then binds that same buffer as the graphics instance stream. The first sample shader changes the first instance tint to magenta. This implementation is present in source, but its exact-head compile/dispatch/pixel proof is pending [Build and test #1808](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723065378); do not count compute-to-render as verified until the lavapipe pixel assertion passes.
 - Creates a command pool for the selected queue family and records one-time transfer command buffers.
 - Translates every API-neutral `GpuBufferUsage` value into Vulkan buffer creation flags.
 - Selects memory types by required and preferred flags; device buffers prefer device-local memory while staging allocations require host-visible memory and prefer host-coherent memory.
@@ -33,7 +34,7 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 - The adapter uses the selected graphics queue for transfers. Dedicated transfer-queue selection and overlap are later optimizations.
 - Upload/readback staging allocations are temporary and per operation. Persistent staging rings, batching, and timeline-semaphore scheduling are later optimizations.
 - The CI transfer proof deliberately selects Mesa lavapipe and must be counted only as software-Vulkan correctness evidence, never physical-GPU performance evidence.
-- Depth-tested indexed-instancing is now pixel-verified on Mesa lavapipe, including order-independent occlusion of overlapping geometry. Compute-to-render, AnyApp host presentation, physical-GPU execution, and hardware benchmarking remain separate gates. No physical-GPU or host-presentation claim is made.
+- Depth-tested indexed-instancing is pixel-verified on Mesa lavapipe. Same-queue compute-to-render is now implemented in source but awaits exact-head CI proof; AnyApp host presentation, physical-GPU execution, and hardware benchmarking remain separate gates. No physical-GPU or host-presentation claim is made.
 
 ## Use
 
