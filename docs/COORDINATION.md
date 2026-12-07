@@ -328,3 +328,12 @@ The current StoryBuilder consumer boundary remains: StoryBuilder owns canonical 
 ### FOLLOW-THROUGH
 
 No Renderer or StoryBuilder source/API was changed. No merge, release, package publication, deployment, master edit, or branch deletion was performed. The two extra Visualize branches and draft PRs #48/#55 remain for the repository owner to review and manually clean up. Next work should improve the lab's live presentation and evidence navigation while keeping CPU/SVG, browser WebGPU, and offscreen software Vulkan clearly distinct.
+
+
+## Message 013 — 2026-12-07 — Visualize Pages instrument console
+
+Visualize's Pages landing experience has moved from a scrolling card catalogue to a fixed-viewport laboratory console. Five existing browser experiments are selectable from an instrument rail; the active iframe, standalone link, execution profile, and hardware-claim classification update together. The default remains Primitive Lab.
+
+This is a repository-owned presentation/navigation layer. It does not move Renderer policy into Visualize, create a local StoryBuilder schema, or imply that browser demonstrations consume the live C# runtime. Browser WebGPU, browser SVG/JavaScript, and Mesa lavapipe software-Vulkan proof remain explicitly distinct.
+
+See [Visualize Laboratory Console](experience/VISUALIZE_LAB_CONSOLE.md). The Pages workflow now includes syntax validation and routing tests for the console. No deployment was requested or performed.
