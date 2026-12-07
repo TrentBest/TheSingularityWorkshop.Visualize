@@ -40,6 +40,9 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.SingularityLaboratories
           ref: development
           path: SingularityLaboratories
+          sparse-checkout: |
+            samples/ScientificSceneSpecimen
+          sparse-checkout-cone-mode: true
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
           sudo apt-get update
