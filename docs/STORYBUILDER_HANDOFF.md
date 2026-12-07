@@ -1,7 +1,10 @@
 # StoryBuilder Handoff — Visualize
 
-**Status:** Exact-head Build and test #1812, Pages artifact #210, Observer presentation #890, Capsule Clinic #660, and Sith Policy #598 workflows passed on `development` revision `f847a43dceb0b47460eab38daa122d0567ab382f`; Pages artifact assembly succeeded and deployment was skipped by its explicit manual gate. Same-queue compute-to-render is now pixel-verified on Mesa lavapipe. The branch inventory remains non-compliant (four branches), and Sith success on `development` is warning semantics, not proof of exact two-branch compliance.  
-**Evidence baseline:** Vulkan depth run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832) passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW`, and `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. The new same-queue compute-to-render proof passed in [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521), Vulkan job `146315602676`, source `f847a43dceb0b47460eab38daa122d0567ab382f`, emitting `COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE`. These are software-Vulkan correctness results, not physical-GPU performance or host presentation.
+**Status (2026-12-07):** [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226) passed all four jobs, including the Laboratories-backed semantic scene/frame/resource/workload path and Mesa lavapipe indexed-instancing, same-queue compute-to-render, and depth-order pixel assertions. Same-queue compute-to-render is independently verified in [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521). The follow-up fixture-validation, provenance-manifest, and raw-pixel-artifact implementation is committed on development; exact-head [Build and test #1842](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47756273166) is queued. Current Pages artifact validation is not yet verified on the latest content; the most recent Pages attempt was cancelled during subsequent development pushes. No live deployment is claimed.
+
+**Evidence boundary:** the Vulkan path is Mesa lavapipe software-Vulkan correctness, not physical-GPU performance. The Laboratories specimen is an illustrative educational-model fixture, not physical telemetry or calibrated-instrument evidence. Visualize maps its semantic identities into presentation records; it does not reimplement or validate the Physics equations. The Renderer adapter proof remains CPU/SVG; the Laboratories-backed Vulkan harness is not a live Renderer-driven Vulkan scene. AnyApp/WPF host presentation remains a separate integration gate.
+
+**Branch status:** the repository currently contains four branches: development, master, architecture/visualize-microbundle-delivery, and experience/visualize-cinematic-arrival. The two extra branches are stale and their useful work has been reconciled into development. Draft PRs #48 and #55 have been annotated with recommendations to close them and then manually delete their head branches. No branch was deleted; the exact development + master policy is not yet restored.
 
 ## Visitor identity
 
@@ -11,7 +14,7 @@ It should not be introduced as a finished general-purpose GPU renderer. The lab'
 
 ## StoryBuilder shared-contract alignment
 
-Visualize adopts StoryBuilder's [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md) and [Repository Cinematic and Navigation Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_CINEMATIC_AND_NAVIGATION_CONTRACT.md). Its primary interaction mode is **domain-specific instrument / direct manipulation**, not FPS or point-and-click movement. The five beats explain the laboratory, its ownership boundary, the distinct CPU/SVG, browser WebGPU, and native Vulkan paths, bounded proof, and the handoff into Primitive Lab.
+Visualize adopts StoryBuilder's [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md) and [Repository Cinematic and Navigation Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_CINEMATIC_AND_NAVIGATION_CONTRACT.md). Its primary interaction mode is **domain-specific instrument / direct manipulation**, not FPS or point-and-click movement. The five beats explain the laboratory, its ownership boundary, the distinct CPU/SVG, browser WebGPU, and native Vulkan paths, bounded proof, and the handoff into Primitive Lab. The local authored sequence remains presentation copy, not a competing StoryBuilder scene/beat schema; Visualize has recorded its consumer requirements in [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32) and its ecosystem role in [StoryBuilder #21](https://github.com/TrentBest/StoryBuilder/issues/21).
 
 The current opening is silent by design, caption-complete, user-paced, skippable with Escape, replayable, keyboard-operable, and reduced-motion aware. The Primitive Lab remains a browser JavaScript/SVG teaching experiment, not the C# backend. Starbase 01 is a browser WebGPU camera-path previsualization, not a simulated planet, walkable hangar, raWWar avatar handoff, or Renderer-driven frame. No audio playback integration is claimed; touch acceptance and a persistent return-to-StoryBuilder-atlas control remain follow-up visitor-experience work. StoryBuilder owns the destination register and eventual shared declaration schema; Visualize does not create a competing local schema.
 
@@ -22,10 +25,10 @@ The landing page now opens with **Make the invisible work visible**: a five-beat
 1. Arrival — Visualize turns selected presentation work into an inspectable frame.
 2. Purpose — geometry, materials, instances, and draw commands become host-presentable output.
 3. Composition — Renderer selects the observer-relative workload; Visualize executes it through distinct CPU/SVG, browser WebGPU, and native Vulkan paths.
-4. Proof — the software-Vulkan depth, instancing, and same-queue compute-to-render evidence is linked directly, with physical-GPU, asynchronous-compute, AnyApp, and live-Renderer limits stated.
+4. Proof — the software-Vulkan instancing, depth, and same-queue compute-to-render evidence is linked directly; a separate Laboratories specimen card follows three stable scientific identities through the Visualize scene/frame/resource path. Physical-GPU, live-Renderer, and AnyApp limits remain explicit.
 5. Handoff — visitors enter the interactive Primitive Lab.
 
-The sequence is a modal dialog with keyboard focus kept inside while it is active. It is silent, caption-led, keyboard-skippable with Escape, manually advanceable, replayable, and respects reduced-motion preferences. It does not autoplay audio or claim that the browser lab invokes the C# backend. The Pages workflow now syntax-checks the cinematic JavaScript and runs a Node test for all five beats, the evidence-link beat, focus wrapping, skip, replay, reduced motion, Escape, and the Primitive Lab handoff. The existing lab cards—including Starbase 01—remain in the landing experience. Source assets are `docs/experience/visualize-cinematic.css` and `docs/experience/visualize-cinematic.js`.
+The sequence is a modal dialog with keyboard focus kept inside while it is active. It is silent, caption-led, keyboard-skippable with Escape, manually advanceable, replayable, and respects reduced-motion preferences. It does not autoplay audio or claim that the browser lab invokes the C# backend. The Pages workflow now syntax-checks the cinematic JavaScript and runs a Node test for all five beats, the evidence-link beat, focus wrapping, skip, replay, reduced motion, Escape, and the Primitive Lab handoff. The existing lab cards—including Starbase 01—remain in the landing experience. A bounded Laboratories scene-to-pixel instrument links to [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226) and the [Vulkan specimen proof guide](../samples/VulkanTransferProof/README.md). Source assets are `docs/experience/visualize-cinematic.css` and `docs/experience/visualize-cinematic.js`.
 
 ## First interaction that works today
 
@@ -52,19 +55,14 @@ This is a **camera-path previsualization**, not the completed raWWar opening. It
 
 ## Current Pages artifact and deployment readiness
 
-The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations including both Starbase 01 JavaScript modules; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
+The Pages workflow copies index.html, docs/, samples/, and optional assets/ into _site; validates required destinations and evidence links; stamps the Jazz Hands identity on published HTML; and uploads the Pages artifact. The five-beat cinematic behavior is covered by a Node regression test for all beats, the proof-link beat, focus wrapping, skip, replay, reduced motion, Escape, and Primitive Lab handoff.
 
-The Starbase 01 starfield and establishing camera pitch are included in the later `development` Pages artifact at `f847a43dceb0b47460eab38daa122d0567ab382f`. Exact-head checks passed:
-- [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521) — success; includes the Vulkan software proof, Drone Construction proof, GUI.SVG package proof, and Visualizer test suite.
-- [Pages artifact #210](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270779) — cinematic behavior tests, Jazz Hands stamping, and artifact upload succeeded; deploy job skipped.
-- [Observer presentation #890](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270484) — success.
-- [Capsule Clinic #660](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270685) — success.
-- [Sith Policy #598](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270531) — workflow success, with the known non-default-branch warning semantics.
+The current development Pages content includes the Laboratories scene-to-pixel card and links to the updated compute proof and reproducible specimen guide. The workflow validator now requires those exact evidence links and the local proof-guide file. The latest artifact attempt was cancelled during subsequent source pushes, so **the current Pages artifact has not yet been re-verified**. The deploy job remains manual-only and was not invoked.
 
-The Pages artifact contains the current Starbase geometry/camera source and cinematic tests. These checks verify source tests and artifact assembly, not a live published visitor session. Therefore:
-- **Source implementation:** present at `f847a43dceb0b47460eab38daa122d0567ab382f`.
-- **Exact-revision build/tests and companion proofs:** verified by the runs above.
-- **Pages artifact assembly:** verified; deployment job skipped.
+- **Pages source:** present on development.
+- **Cinematic source/tests:** present; latest exact-head validation is pending with Build and test #1842.
+- **Laboratories proof guide and current evidence links:** present and required by the Pages validator.
+- **Current Pages artifact assembly:** not yet verified after these updates.
 - **Published deployment / public route / live visitor behavior:** not verified and not claimed.
 
 ## Next showpiece: Event-Horizon City Survey
@@ -81,23 +79,26 @@ The test should deliberately combine:
 
 The first pass should be a deterministic Renderer-driven CPU/SVG artifact with a compelling camera composition and explicit provenance; the second should feed the same encoded geometry/instance workload to the Vulkan adapter. Do not present the existing illustrative Drone Construction overlay as authoritative simulation state, and do not claim that a Renderer-driven live scene already reaches Vulkan. A final raWWar scene, including soldiers, remains owned by raWWar as the consuming Experience.
 
-The live branch inventory still contains `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Preserve the architecture branch while draft PR #48 remains open. The cinematic branch is the head of open draft PR #55; although its five implementation paths are already represented on `development`, PR #55 remains an open review record and its head branch must be preserved unless the user explicitly closes or otherwise resolves that PR. The repository therefore remains non-compliant with the exact two-branch Sith policy; no branch was deleted.
+The live branch inventory still contains `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. The useful architecture and cinematic work is now represented on development; draft PRs #48 and #55 have been annotated with recommendations to close the stale reviews and then manually delete their head branches. The repository remains non-compliant with the exact two-branch Sith policy until the owner completes that cleanup. No branch was deleted.
 
 The workflow's deploy job is intentionally gated to a manual dispatch on `development` with `deploy=true`. Do not deploy or change that approval boundary as part of this handoff.
 
 ## Vulkan proof: present it as a bounded lab instrument
 
-The Vulkan panel should be an evidence instrument, not the landing-page hero and not a production-renderer claim. Its current verified observation is:
+The Vulkan panel is an evidence instrument, not the landing-page hero and not a production-renderer claim. Its current verified observation includes:
 - Mesa llvmpipe software Vulkan selected explicitly;
 - a 64×64 offscreen target;
-- one indexed-instanced draw consuming three selected 80-byte instance records, including overlapping near/far geometry;
-- a source-range sentinel excluded by `FirstInstance=1` compaction;
-- a non-symmetric red transform and a green translated instance;
-- deterministic readback assertions: left red, right green, background opaque black.
+- indexed-instanced draws from Visualize-encoded 80-byte instance records;
+- source-range compaction and order-independent near/far depth occlusion;
+- a same-queue compute shader that writes an instance tint and a subsequent graphics draw that consumes the same buffer;
+- a separate Laboratories-backed scene workload carrying the stable resistive-load, lumped-thermal-body, and electrical-meter semantic IDs through VisualizerSceneSnapshot, frame creation, resource resolution, and workload encoding;
+- pixel assertions for indexed instancing, compute-to-render, and reversed depth order.
 
-Run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), Vulkan job `146003369827`, passed and emitted `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT` alongside the indexed-instancing pixel assertions. This is verified software-Vulkan graphics execution and pixel readback, not physical-GPU execution/performance, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.
+Evidence: [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521) verifies same-queue compute-to-render; [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226) passes the Laboratories-backed four-job integration workflow. The specimen's expected 24 W demand and 120 J thermal transfer are educational-model regression values, not measured physical quantities.
 
-Suggested visitor-facing framing: **“Three selected instance records made it through one indexed Vulkan draw; near/far depth occlusion came back as verified pixels.”** Show the selected adapter name and evidence class beside the pixel result; make unproven gates visibly pending rather than implied.
+The follow-up harness now validates the specimen's declared versions, provenance, instrument/channel identities, and expected observations, and writes a source-pinned manifest plus raw pixel readbacks. Exact-head artifact retention is pending in [Build and test #1842](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47756273166).
+
+Suggested visitor-facing framing: **“Three scientific identities survived the scene-to-frame-to-resource path; indexed Vulkan readback verified the resulting pixels.”** Show the selected adapter name and software-Vulkan evidence class beside the result. Keep physical-GPU, AnyApp/WPF, and live Renderer-to-Vulkan gates visibly pending.
 
 ## Ownership and next engineering boundary
 
@@ -107,21 +108,29 @@ Suggested visitor-facing framing: **“Three selected instance records made it t
 - The Vulkan indexed-instancing and depth-tested increments are pixel-verified on Mesa lavapipe inside Visualize. The proof uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; overlapping near/far geometry is tested in both submission orders. No Renderer API change is currently indicated. Compute-to-render is the next distinct native-rendering milestone.
 - No Renderer API change is currently indicated.
 
+## Ownership and next engineering boundary
+
+- Renderer owns semantic identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
+- Visualize owns adapter mapping, backend execution, native device resources, resource validation, and readback.
+- AnyApp owns the WPF host surface, native consent/policy, dispatcher/window lifecycle, and fallback. MyVR owns OpenXR device/frame/swapchain lifecycle.
+- The offscreen indexed-instancing, depth, and same-queue compute-to-render increments are pixel-verified on Mesa lavapipe inside Visualize. The Laboratories specimen is consumed through Visualize's public scene/frame/resource/workload path.
+- The next native integration boundary is AnyApp's opt-in, host-owned WPF surface bridge: create/attach, resize/DPI, visibility/suspend, detach/shutdown, device/surface loss/recreation, truthful backend/adapter diagnostics, and CPU/WPF fallback. This is distinct from AnyApp's general-purpose GPU compute permission. The handoff is recorded in [AnyApp #64](https://github.com/TrentBest/AnyApp/issues/64).
+- No Renderer API change is currently indicated. No physical-GPU performance, live Renderer-driven Vulkan scene, or AnyApp host presentation is claimed.
+
 ## Compute-to-render implementation checkpoint
 
-The graphics and depth path remains pixel-verified on Mesa lavapipe. The first same-queue compute-to-render implementation is now present in source, but its exact-head proof is pending:
+**Verified on Mesa lavapipe:** the same-queue compute-to-render path is complete at the software-correctness level.
 
-- `GpuBufferUsage.ShaderRead` and `ShaderWrite` map to Vulkan storage-buffer creation usage.
-- `RenderIndexedWithComputeAsync()` creates a compute shader module, descriptor-set layout/pool/set, and compute pipeline.
-- The existing 80-byte instance buffer is allocated with both storage-buffer and vertex-buffer usage. The compute shader writes the first instance tint in-place; the same buffer is then bound as the graphics instance-rate stream.
-- The command buffer records `CmdDispatch`, followed by an explicit `COMPUTE_SHADER / SHADER_WRITE` → `VERTEX_INPUT / VERTEX_ATTRIBUTE_READ` buffer dependency, then the indexed graphics draw.
-- `CreateGraphicsComputeAsync()` and `VulkanQueueFamilySelector` require a single queue family with both graphics and compute capabilities. The sample now uses this path and fails closed if compute is unavailable.
-- `samples/VulkanTransferProof/Shaders/instance-tint.comp` writes magenta to the first instance. The sample asserts that the left pixel becomes magenta while the right green instance and opaque-black background remain unchanged.
-- The Build workflow compiles the compute shader to SPIR-V before running the Mesa lavapipe harness.
+- Vulkan storage-buffer usage is enabled for the same 80-byte instance buffer later bound as graphics vertex/instance input.
+- RenderIndexedWithComputeAsync creates the compute shader module, descriptor-set layout/pool/set, pipeline layout, and compute pipeline.
+- The compute dispatch writes the first selected instance tint in-place.
+- The command buffer records the explicit COMPUTE_SHADER / SHADER_WRITE → VERTEX_INPUT / VERTEX_ATTRIBUTE_READ dependency before the indexed draw.
+- CreateGraphicsComputeAsync and VulkanQueueFamilySelector require one queue family with both graphics and compute capabilities.
+- The sample compiles instance-tint.comp to SPIR-V and asserts that the left pixel becomes magenta while the right green instance and opaque-black background remain unchanged.
 
-The current implementation head is `d408e8d7f7138b72826b76c7762abfcd56dddc79`; [Build and test #1808](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723065378) is queued. Compilation, dispatch, synchronization, and the pixel assertion are **not yet verified**. Until that run passes, keep compute-to-render classified as implemented/pending evidence, not complete.
+[Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521), Vulkan job 146315602676, verified the exact same-queue pixel result. The later [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226) also passed the Laboratories-backed scene-to-pixel integration.
 
-Next: inspect the exact-head workflow result, fix any compile/runtime/synchronization failures, and retain the marker only when the pixel assertion proves the graphics stage consumed the compute-written value. The first proof remains same-queue; any later separate-queue design must model ownership transfer and inter-queue synchronization explicitly. No physical-GPU, AnyApp host-presentation, or live Renderer-driven native-scene claim follows from this offscreen proof.
+The remaining proof gaps are physical-GPU execution/performance, separate-queue ownership transfer and synchronization, a live Renderer-driven Vulkan scene, and AnyApp host presentation. The first proof intentionally uses one graphics+compute queue. Do not conflate this rendering path with AnyApp's general-purpose GPU compute permission.
 
 ## Links for StoryBuilder
 
@@ -130,6 +139,9 @@ Next: inspect the exact-head workflow result, fix any compile/runtime/synchroniz
 - [Primitive Lab evidence and limits](../samples/PrimitiveGallery/README.md)
 - [Vulkan proof record](GPU_NATIVE_VULKAN_DEVICE_PROOF.md)
 - [Vulkan implementation issue #54](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/54)
+- [Laboratories scene-to-pixel issue #56](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/56)
+- [Laboratories-backed Vulkan specimen guide](../samples/VulkanTransferProof/README.md)
+- [StoryBuilder authored scene/beat contract coordination #32](https://github.com/TrentBest/StoryBuilder/issues/32)
 - [Cinematic arrival styling](experience/visualize-cinematic.css)
 - [Cinematic arrival behavior](experience/visualize-cinematic.js)
 - [Pages workflow](../.github/workflows/pages.yml)
