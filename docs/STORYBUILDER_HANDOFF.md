@@ -1,6 +1,6 @@
 # StoryBuilder Handoff — Visualize
 
-**Status:** Current Pages artifact build is verified; deployment is not claimed. Depth-tested Vulkan rendering is now pixel-verified on Mesa lavapipe in [run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), including order-independent occlusion of overlapping geometry.  
+**Status:** Exact-head Build and test, Pages artifact, Observer presentation, Capsule Clinic, and Sith Policy workflows passed on `development` revision `0fcebf2141209fea900741f2748abd15fa1ac80b`; Pages deployment was skipped by its explicit manual gate. The branch inventory remains non-compliant (four branches), and the Sith success on `development` is warning semantics, not proof of exact two-branch compliance. Depth-tested Vulkan rendering remains pixel-verified on Mesa lavapipe in [run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832).  
 **Evidence baseline:** Vulkan depth run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832) passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW`, and `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. Indexed-instancing and depth occlusion are pixel-verified software-Vulkan evidence; they are not physical-GPU performance evidence.
 
 ## Visitor identity
@@ -8,6 +8,12 @@
 Visualize is the **Visualization Laboratory**: the place to inspect what presentation execution actually does, compare distinct execution paths, and see the evidence boundary between a browser experiment, a .NET-generated artifact, and device-backed rendering.
 
 It should not be introduced as a finished general-purpose GPU renderer. The lab's job is to make the work observable and let visitors experiment without confusing a demonstration with production capability.
+
+## StoryBuilder shared-contract alignment
+
+Visualize adopts StoryBuilder's [Cinematic Pages Experience Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/CINEMATIC_PAGES_EXPERIENCE_CONTRACT.md) and [Repository Cinematic and Navigation Contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_CINEMATIC_AND_NAVIGATION_CONTRACT.md). Its primary interaction mode is **domain-specific instrument / direct manipulation**, not FPS or point-and-click movement. The five beats explain the laboratory, its ownership boundary, the distinct CPU/SVG, browser WebGPU, and native Vulkan paths, bounded proof, and the handoff into Primitive Lab.
+
+The current opening is silent by design, caption-complete, user-paced, skippable with Escape, replayable, keyboard-operable, and reduced-motion aware. The Primitive Lab remains a browser JavaScript/SVG teaching experiment, not the C# backend. Starbase 01 is a browser WebGPU camera-path previsualization, not a simulated planet, walkable hangar, raWWar avatar handoff, or Renderer-driven frame. No audio playback integration is claimed; touch acceptance and a persistent return-to-StoryBuilder-atlas control remain follow-up visitor-experience work. StoryBuilder owns the destination register and eventual shared declaration schema; Visualize does not create a competing local schema.
 
 ## Arrival sequence now on development
 
@@ -48,10 +54,20 @@ This is a **camera-path previsualization**, not the completed raWWar opening. It
 
 The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations including both Starbase 01 JavaScript modules; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
 
-The deterministic starfield update is now on `development` after the previous verified revision `d112924c904b666f568ae6bf5c2bbc908f92ee29`. That prior revision passed [Build and test #1795](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47705317792), [Pages artifact #198](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47705318127), [Observer presentation #873](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47705317732), and [Capsule Clinic #643](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47705317673). The new starfield geometry and its test are a later change; their exact-revision workflows are pending and must pass before this added behavior is called verified. Sith Policy #581 passed with a warning because `development` still has two extra branches (`architecture/visualize-microbundle-delivery` and `experience/visualize-cinematic-arrival`); its success is not proof of exact two-branch compliance. These checks verify artifact assembly and repository tests; they do not verify a live published visitor session. Therefore:
-- **Artifact assembly:** verified on the recorded baseline.
-- **Published deployment:** not verified by that run and not performed by this handoff.
-- **Live visitor session / browser hardware:** not independently tested here.
+The Starbase 01 starfield and establishing camera pitch are now on `development` revision `0fcebf2141209fea900741f2748abd15fa1ac80b`. Exact-head checks passed:
+- [Build and test #1799](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908518) — success.
+- [Pages artifact #202](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908725) — build, cinematic behavior tests, Jazz Hands stamping, and artifact upload succeeded; deploy job skipped.
+- [Observer presentation #877](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908460) — success.
+- [Capsule Clinic #647](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908437) — success.
+- [Sith Policy #585](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908580) — workflow success, with the known non-default-branch warning semantics.
+
+The Page artifact now contains the latest Starbase geometry/camera source and tests; the cinematic and Pages artifact checks are green at this exact revision. These checks verify source tests and artifact assembly, not a live published visitor session. Therefore:
+- **Source implementation:** present at `0fcebf2141209fea900741f2748abd15fa1ac80b`.
+- **Exact-revision build/tests and companion proofs:** verified by the runs above.
+- **Pages artifact assembly:** verified; deployment job skipped.
+- **Published deployment / public route / live visitor behavior:** not verified and not claimed.
+
+The live branch inventory still contains `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Preserve the architecture branch while draft PR #48 remains open. The cinematic branch's changes are integrated on `development` and remain a **manual deletion candidate** for the user; no branch was deleted.
 
 The workflow's deploy job is intentionally gated to a manual dispatch on `development` with `deploy=true`. Do not deploy or change that approval boundary as part of this handoff.
 
