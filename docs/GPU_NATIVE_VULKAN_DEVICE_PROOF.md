@@ -1,6 +1,15 @@
 # Native Vulkan GPU Proof — First Device-Backed Milestone
 
-**Current implementation status (2026-12-06; this summary supersedes earlier dated checkpoints below):**
+**Current implementation status (2026-12-07; this summary supersedes earlier dated checkpoints below):**
+
+- The optional Vulkan adapter creates a logical device for an explicitly selected adapter, allocates/binds native buffers, and performs bounded staging upload/readback with fence-completed submissions.
+- The offscreen graphics path creates color/depth attachments and executes one indexed-instanced draw from the Visualize-encoded 80-byte row-major instance stream.
+- Mesa lavapipe pixel readback verifies the non-symmetric red transform, translated green instance, source-range compaction, and order-independent near-red-over-far-blue depth occlusion in [Vulkan proof run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), job `146003369827`.
+- **Same-queue compute-to-render is now pixel-verified:** [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521), Vulkan job `146315602676`, ran on Mesa lavapipe at source `f847a43dceb0b47460eab38daa122d0567ab382f`. The compute shader wrote the first 80-byte instance record's tint to magenta; the graphics pass consumed that same buffer as vertex-instance input, and 64×64 readback emitted `COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE`. The same run also passed clear, indexed-instancing, source-range, and depth-occlusion pixel assertions.
+- The exact-head companion workflows also passed: Drone Construction #1812, Observer presentation #890, Capsule Clinic #660, and Pages artifact #210. Pages artifact assembly succeeded; its deploy job was skipped by the manual gate. Sith Policy #598 completed successfully, but the live branch inventory still contains four branches and is not compliant with the exact `development` + `master` policy.
+- **Not proven:** physical-GPU execution/performance, AnyApp/WPF host-window presentation, and a live Renderer-driven scene. The Vulkan evidence is offscreen software-Vulkan correctness only.
+- The public Visualize scene-to-pixel path and its companion integrations are CPU/SVG evidence; they do not establish that the Renderer-driven scene is using the Vulkan adapter.
+
 
 - The optional Vulkan adapter creates a logical device for an explicitly selected adapter, allocates/binds native buffers, and performs bounded staging upload/readback with fence-completed submissions.
 - The offscreen graphics path creates color/depth attachments, executes one indexed-instanced draw from the Visualize-encoded 80-byte row-major instance stream, and reads back pixels.
@@ -44,7 +53,7 @@ The standalone owned-device path must remain independent of host integration. My
 2. **Implemented and verified on software Vulkan:** encode one resolved Visualize draw with VisualizerWorkloadEncoder; upload its position-only vertex and uint32 index arrays into device-local buffers; create shader modules, render pass, framebuffer, and graphics pipeline; issue one CmdDrawIndexed; fence the submission; and read back the resulting image.
 3. **Pixel assertions passed:** the 64×64 lavapipe harness verifies the selected instances, background, and depth occlusion of overlapping near/far geometry in both submission orders. It is not a Renderer-driven live scene.
 4. Preserve raw RGBA/PNG plus device and workload metadata as a follow-on evidence improvement; the current CI log proves the center/corner byte assertions but should not be described as preserving a PNG artifact unless one is actually emitted.
-5. Add compute-to-render only after the graphics baseline works: a deterministic compute result must be consumed by a render pass in the same frame and verified by readback.
+5. **Implemented and verified on Mesa lavapipe (2026-12-07):** `RenderIndexedWithComputeAsync` dispatches a compute shader against the same 80-byte instance buffer later consumed as vertex input by the indexed-instanced graphics draw. The explicit compute-write → vertex-attribute-read buffer dependency is recorded in the same command buffer. The magenta-instance readback assertion passed in [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521), Vulkan job `146315602676`, source `f847a43dceb0b47460eab38daa122d0567ab382f`. This is same-queue software correctness, not asynchronous compute, physical-GPU performance, or host presentation.
 
 Offscreen pixel correctness proves GPU rendering, not WPF presentation. Do not conflate these gates.
 
