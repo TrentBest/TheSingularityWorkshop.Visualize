@@ -79,7 +79,6 @@ jobs:
               "docs/experience/visualize-cinematic.js",
               "docs/experience/visualize-lab-console.css",
               "docs/experience/visualize-lab-console.js",
-              "scripts/test_visualize_lab_console.cjs",
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/index.html",
               "samples/SoldierField/WebGpuRunner/index.html",
