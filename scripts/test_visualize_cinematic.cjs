@@ -58,6 +58,8 @@ const document = {
 };
 const window = { matchMedia() { return { matches: prefersReducedMotion }; } };
 const source = fs.readFileSync("docs/experience/visualize-cinematic.js", "utf8");
+const landingPage = fs.readFileSync("index.html", "utf8");
+assert.match(landingPage, /data-arrival-evidence href="https:\/\/github\.com\/TrentBest\/TheSingularityWorkshop\.Visualize\/actions\/runs\/47723270521"/, "proof beat must link to the current compute-to-render evidence run");
 vm.runInNewContext(source, { document, window }, { filename: "visualize-cinematic.js" });
 
 assert.equal(arrival.hidden, false, "cinematic should be the first arrival surface");
@@ -78,6 +80,7 @@ for (let beat = 2; beat <= 5; beat += 1) {
   assert.ok(nodes.caption.textContent.length > 70, "each beat must carry a complete caption");
   assert.equal(nodes.evidence.hidden, beat !== 4, "source evidence link should appear only on the proof beat");
   if (beat === 4) {
+    assert.match(nodes.caption.textContent, /same-queue compute shader.*same buffer.*magenta pixel/i, "proof beat must describe the current compute-to-render result");
     nodes.skip.focus();
     arrival.listeners.keydown({ key: "Tab", shiftKey: false, preventDefault() { this.prevented = true; } });
     assert.equal(activeElement, nodes.evidence, "the proof link should join the focus order on the proof beat");
