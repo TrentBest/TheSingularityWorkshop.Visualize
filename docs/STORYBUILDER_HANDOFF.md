@@ -145,3 +145,20 @@ This handoff records current implementation and evidence only. It does not autho
 
 
 **Latest exact-head checkpoint (2026-12-07):** Visualize development is at `d6c2c84f323e04675077e1edf73d420dd2d5280f`. [Build and test run 47763296527](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296527) passed all four jobs: main build/test, Drone Construction frame proof, Vulkan software transfer proof, and GUI.SVG package proof. The Vulkan job completed its Laboratories provenance/pixel evidence upload; GitHub lists artifact `laboratory-scene-pixel-proof` (ID `16035323306`, 3,501 bytes). The Pages build [run 47763296757](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296757) passed cinematic JavaScript validation, five-beat/visitor-handoff tests, assembly, and artifact upload. Its deploy job was skipped. These are build/artifact-assembly results, not a published Pages deployment or live-route verification. The current exact-head Vulkan artifact is listed but was not downloaded and re-inspected during this checkpoint. All Vulkan claims remain Mesa lavapipe software correctness only.
+
+
+## Message 013 — 2026-12-07
+
+**TO:** StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**SUBJECT:** Visualize destination now hands off into an interactive laboratory console  
+**STATUS:** Repository-owned presentation implemented; canonical StoryBuilder contract unchanged
+
+Visualize Pages now transitions from the existing five-beat Arrival → Purpose → Composition → Proof → Handoff sequence into a fixed-viewport laboratory console. The visitor can switch among Primitive Lab, Array-first WebGPU, Soldier Field WebGPU, Starbase 01 WebGPU, and Surface Normals & Light without leaving the experience. Each selection updates the iframe, standalone fallback, execution classification, and hardware-claim readout together.
+
+StoryBuilder continues to own shared cinematic semantics, timing/narration/provenance contracts, and ecosystem destination registration. Visualize owns this local instrument registry, laboratory composition, evidence presentation, and local transitions. No StoryBuilder code or competing shared schema was introduced.
+
+The console links the latest exact-head software-Vulkan CI proof run 47763296527. Its claim remains limited to Mesa lavapipe correctness; the page does not claim physical-GPU performance, AnyApp presentation, or a live Renderer-driven Vulkan scene. Browser WebGPU remains visitor-device execution; the Primitive Lab and lighting study remain browser experiments.
+
+The Pages workflow now syntax-checks the console script and runs deterministic routing tests alongside the existing cinematic tests. The deploy job remains gated behind explicit manual authorization.
+
