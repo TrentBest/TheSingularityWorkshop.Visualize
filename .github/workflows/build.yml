@@ -69,6 +69,66 @@ jobs:
           LABORATORY_SPECIMEN_PATH: ./SingularityLaboratories/samples/ScientificSceneSpecimen/specimen.json
           LABORATORY_SCENE_ARTIFACT_DIRECTORY: ./artifacts/laboratory-scene
         run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
+      - name: Validate Laboratories scene evidence manifest and pixel artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("./artifacts/laboratory-scene")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["schema"] == "visualize.laboratory-scene-proof.v1"
+          assert manifest["evidenceClass"] == "SOFTWARE_VULKAN_ONLY"
+          assert manifest["scientificStatus"] == "illustrative-model-output-not-physical-measurement"
+          source = manifest["source"]
+          assert source["repository"] == "TrentBest/TheSingularityWorkshop.SingularityLaboratories"
+          assert source["branch"] == "development"
+          assert len(source["specimenSha256"]) == 64
+          mappings = manifest["scene"]["semanticMappings"]
+          expected_ids = [
+              "lab.electrical.resistive-load",
+              "lab.thermal.lumped-body",
+              "lab.instrument.electrical-meter",
+          ]
+          assert [item["semanticId"] for item in mappings] == expected_ids
+          for index, item in enumerate(mappings):
+              assert item["visualizerEntityId"] == item["sceneObjectEntityId"]
+              assert item["resolvedDrawIndex"] == index
+              assert item["resources"] == {
+                  "geometryResourceId": 1,
+                  "materialResourceId": 2,
+                  "instanceResourceId": 3,
+              }
+              draw = item["drawCommand"]
+              assert draw["indexCount"] == 3
+              assert draw["firstIndex"] == 0 and draw["vertexOffset"] == 0
+              assert draw["representation"] == "Near"
+              assert draw["instanceCount"] == 1
+              assert draw["sourceFirstInstance"] == index + 1
+              assert draw["compactedWorkloadInstanceIndex"] == index
+          workload = manifest["workload"]
+          assert workload["instanceCount"] == 3
+          assert workload["instanceBytes"] == 3 * 80
+          pixels = manifest["pixelReadback"]
+          assert pixels["width"] == 64 and pixels["height"] == 64
+          for key, record in pixels["images"].items():
+              data = (root / record["file"]).read_bytes()
+              assert hashlib.sha256(data).hexdigest() == record["sha256"], key
+              assert data.startswith(bytes([137, 80, 78, 71, 13, 10, 26, 10])), key
+          raw_files = {
+              "indexedInstancedSha256": "indexed-instanced.rgba",
+              "computeToRenderSha256": "compute-to-render.rgba",
+              "depthOrderReversedSha256": "depth-order-reversed.rgba",
+          }
+          for digest_key, filename in raw_files.items():
+              data = (root / filename).read_bytes()
+              assert len(data) == 64 * 64 * 4, filename
+              assert hashlib.sha256(data).hexdigest() == pixels[digest_key], filename
+          print("Validated Laboratories semantic-to-scene-to-draw mapping, workload ranges, PNG hashes, raw pixel hashes, and software-only evidence label.")
+          PY
       - name: Upload Laboratories scene provenance and pixel evidence
         uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
         with:
