@@ -1,7 +1,7 @@
 # StoryBuilder Handoff — Visualize
 
-**Status:** Exact-head Build and test, Pages artifact, Observer presentation, Capsule Clinic, and Sith Policy workflows passed on `development` revision `0fcebf2141209fea900741f2748abd15fa1ac80b`; Pages deployment was skipped by its explicit manual gate. The branch inventory remains non-compliant (four branches), and the Sith success on `development` is warning semantics, not proof of exact two-branch compliance. Depth-tested Vulkan rendering remains pixel-verified on Mesa lavapipe in [run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832).  
-**Evidence baseline:** Vulkan depth run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832) passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW`, and `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. Indexed-instancing and depth occlusion are pixel-verified software-Vulkan evidence; they are not physical-GPU performance evidence.
+**Status:** Exact-head Build and test #1812, Pages artifact #210, Observer presentation #890, Capsule Clinic #660, and Sith Policy #598 workflows passed on `development` revision `f847a43dceb0b47460eab38daa122d0567ab382f`; Pages artifact assembly succeeded and deployment was skipped by its explicit manual gate. Same-queue compute-to-render is now pixel-verified on Mesa lavapipe. The branch inventory remains non-compliant (four branches), and Sith success on `development` is warning semantics, not proof of exact two-branch compliance.  
+**Evidence baseline:** Vulkan depth run [#1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832) passed on Mesa lavapipe and emitted `INDEXED_INSTANCED_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:CORNER_BLACK`, `INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW`, and `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. The new same-queue compute-to-render proof passed in [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521), Vulkan job `146315602676`, source `f847a43dceb0b47460eab38daa122d0567ab382f`, emitting `COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE`. These are software-Vulkan correctness results, not physical-GPU performance or host presentation.
 
 ## Visitor identity
 
@@ -22,7 +22,7 @@ The landing page now opens with **Make the invisible work visible**: a five-beat
 1. Arrival — Visualize turns selected presentation work into an inspectable frame.
 2. Purpose — geometry, materials, instances, and draw commands become host-presentable output.
 3. Composition — Renderer selects the observer-relative workload; Visualize executes it through distinct CPU/SVG, browser WebGPU, and native Vulkan paths.
-4. Proof — the software-Vulkan depth and instancing evidence is linked directly, with its physical-GPU, compute-to-render, AnyApp, and live-Renderer limits stated.
+4. Proof — the software-Vulkan depth, instancing, and same-queue compute-to-render evidence is linked directly, with physical-GPU, asynchronous-compute, AnyApp, and live-Renderer limits stated.
 5. Handoff — visitors enter the interactive Primitive Lab.
 
 The sequence is a modal dialog with keyboard focus kept inside while it is active. It is silent, caption-led, keyboard-skippable with Escape, manually advanceable, replayable, and respects reduced-motion preferences. It does not autoplay audio or claim that the browser lab invokes the C# backend. The Pages workflow now syntax-checks the cinematic JavaScript and runs a Node test for all five beats, the evidence-link beat, focus wrapping, skip, replay, reduced motion, Escape, and the Primitive Lab handoff. The existing lab cards—including Starbase 01—remain in the landing experience. Source assets are `docs/experience/visualize-cinematic.css` and `docs/experience/visualize-cinematic.js`.
@@ -54,18 +54,32 @@ This is a **camera-path previsualization**, not the completed raWWar opening. It
 
 The Pages workflow copies `index.html`, `docs/`, `samples/`, and optional `assets/` into `_site`; validates required destinations including both Starbase 01 JavaScript modules; stamps the Jazz Hands identity on every published HTML page; and uploads the Pages artifact.
 
-The Starbase 01 starfield and establishing camera pitch are now on `development` revision `0fcebf2141209fea900741f2748abd15fa1ac80b`. Exact-head checks passed:
-- [Build and test #1799](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908518) — success.
-- [Pages artifact #202](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908725) — build, cinematic behavior tests, Jazz Hands stamping, and artifact upload succeeded; deploy job skipped.
-- [Observer presentation #877](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908460) — success.
-- [Capsule Clinic #647](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908437) — success.
-- [Sith Policy #585](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47719908580) — workflow success, with the known non-default-branch warning semantics.
+The Starbase 01 starfield and establishing camera pitch are included in the later `development` Pages artifact at `f847a43dceb0b47460eab38daa122d0567ab382f`. Exact-head checks passed:
+- [Build and test #1812](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521) — success; includes the Vulkan software proof, Drone Construction proof, GUI.SVG package proof, and Visualizer test suite.
+- [Pages artifact #210](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270779) — cinematic behavior tests, Jazz Hands stamping, and artifact upload succeeded; deploy job skipped.
+- [Observer presentation #890](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270484) — success.
+- [Capsule Clinic #660](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270685) — success.
+- [Sith Policy #598](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270531) — workflow success, with the known non-default-branch warning semantics.
 
-The Page artifact now contains the latest Starbase geometry/camera source and tests; the cinematic and Pages artifact checks are green at this exact revision. These checks verify source tests and artifact assembly, not a live published visitor session. Therefore:
-- **Source implementation:** present at `0fcebf2141209fea900741f2748abd15fa1ac80b`.
+The Pages artifact contains the current Starbase geometry/camera source and cinematic tests. These checks verify source tests and artifact assembly, not a live published visitor session. Therefore:
+- **Source implementation:** present at `f847a43dceb0b47460eab38daa122d0567ab382f`.
 - **Exact-revision build/tests and companion proofs:** verified by the runs above.
 - **Pages artifact assembly:** verified; deployment job skipped.
 - **Published deployment / public route / live visitor behavior:** not verified and not claimed.
+
+## Next showpiece: Event-Horizon City Survey
+
+The next domain-neutral demonstration should be a **city-scale observer survey**, not another isolated primitive gallery and not a raWWar soldier scene. It should use one stable city/block identity while the observer moves through three scales: orbital overview, district/block, and close structural detail. Renderer must own near/middle/far representation selection and horizon invalidation; Visualize must consume the selected arrays and execute the presentation.
+
+The test should deliberately combine:
+- a recognizably composed 3D city block with roads, varied building silhouettes, a landmark, and an atmospheric dusk lighting treatment;
+- repeated building/window/roadside instances from compact arrays, with stable IDs across observer movement;
+- near-field edits while distant cohorts retain cached representations, followed by a targeted invalidation that visibly changes only the affected horizon;
+- depth-tested occlusion and the already verified same-queue compute-to-render mutation in the native Vulkan proof path;
+- a CPU/SVG reference output and a separate browser/native path only where each actually consumes the shared scene data;
+- a visible diagnostics overlay showing selected horizon, entity counts, changed/reused cohorts, uploaded bytes, and evidence class.
+
+The first pass should be a deterministic Renderer-driven CPU/SVG artifact with a compelling camera composition and explicit provenance; the second should feed the same encoded geometry/instance workload to the Vulkan adapter. Do not present the existing illustrative Drone Construction overlay as authoritative simulation state, and do not claim that a Renderer-driven live scene already reaches Vulkan. A final raWWar scene, including soldiers, remains owned by raWWar as the consuming Experience.
 
 The live branch inventory still contains `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Preserve the architecture branch while draft PR #48 remains open. The cinematic branch is the head of open draft PR #55; although its five implementation paths are already represented on `development`, PR #55 remains an open review record and its head branch must be preserved unless the user explicitly closes or otherwise resolves that PR. The repository therefore remains non-compliant with the exact two-branch Sith policy; no branch was deleted.
 
