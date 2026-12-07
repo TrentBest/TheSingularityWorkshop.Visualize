@@ -23,7 +23,36 @@ public sealed unsafe partial class VulkanGpuDevice
         VisualizerWorkloadBytes workload,
         ReadOnlyMemory<byte> vertexShaderSpirV,
         ReadOnlyMemory<byte> fragmentShaderSpirV,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RenderIndexedCoreAsync(
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, cancellationToken);
+
+    /// <summary>
+    /// Runs a compute shader against the instance buffer, makes its writes visible to vertex input,
+    /// then renders that same buffer through the indexed-instanced graphics pipeline.
+    /// </summary>
+    /// <remarks>
+    /// This is a same-queue proof path. The compute shader receives one storage-buffer descriptor
+    /// containing the existing 80-byte instance records. Its output buffer is also bound as the
+    /// graphics instance-rate stream after an explicit compute-write to vertex-attribute-read barrier.
+    /// </remarks>
+    public ValueTask<byte[]> RenderIndexedWithComputeAsync(
+        VulkanOffscreenImage image,
+        VisualizerWorkloadBytes workload,
+        ReadOnlyMemory<byte> computeShaderSpirV,
+        ReadOnlyMemory<byte> vertexShaderSpirV,
+        ReadOnlyMemory<byte> fragmentShaderSpirV,
+        CancellationToken cancellationToken = default) =>
+        RenderIndexedCoreAsync(
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, computeShaderSpirV, cancellationToken);
+
+    private ValueTask<byte[]> RenderIndexedCoreAsync(
+        VulkanOffscreenImage image,
+        VisualizerWorkloadBytes workload,
+        ReadOnlyMemory<byte> vertexShaderSpirV,
+        ReadOnlyMemory<byte> fragmentShaderSpirV,
+        ReadOnlyMemory<byte>? computeShaderSpirV,
+        CancellationToken cancellationToken)
     {
         lock (_sync)
         {
@@ -45,6 +74,8 @@ public sealed unsafe partial class VulkanGpuDevice
                 throw new ArgumentException("The Visualize instance byte array is invalid or empty.", nameof(workload));
             ValidateSpirV(vertexShaderSpirV, nameof(vertexShaderSpirV));
             ValidateSpirV(fragmentShaderSpirV, nameof(fragmentShaderSpirV));
+            if (computeShaderSpirV.HasValue)
+                ValidateSpirV(computeShaderSpirV.Value, nameof(computeShaderSpirV));
             cancellationToken.ThrowIfCancellationRequested();
 
             VulkanGpuBuffer? vertexBuffer = null;
@@ -52,7 +83,13 @@ public sealed unsafe partial class VulkanGpuDevice
             VulkanGpuBuffer? instanceBuffer = null;
             ShaderModule vertexModule = default;
             ShaderModule fragmentModule = default;
+            ShaderModule computeModule = default;
             PipelineLayout pipelineLayout = default;
+            PipelineLayout computePipelineLayout = default;
+            DescriptorSetLayout computeDescriptorSetLayout = default;
+            DescriptorPool computeDescriptorPool = default;
+            DescriptorSet computeDescriptorSet = default;
+            Pipeline computePipeline = default;
             RenderPass renderPass = default;
             Framebuffer framebuffer = default;
             Pipeline pipeline = default;
@@ -60,6 +97,11 @@ public sealed unsafe partial class VulkanGpuDevice
             Fence fence = default;
             var vertexModuleCreated = false;
             var fragmentModuleCreated = false;
+            var computeModuleCreated = false;
+            var computePipelineLayoutCreated = false;
+            var computeDescriptorSetLayoutCreated = false;
+            var computeDescriptorPoolCreated = false;
+            var computePipelineCreated = false;
             var pipelineLayoutCreated = false;
             var renderPassCreated = false;
             var framebufferCreated = false;
@@ -89,7 +131,10 @@ public sealed unsafe partial class VulkanGpuDevice
                 instanceBuffer = AllocateBuffer(
                     new GpuBufferDescriptor(
                         checked((ulong)workload.Instances.Length),
-                        GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination,
+                        GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination |
+                        (computeShaderSpirV.HasValue
+                            ? GpuBufferUsage.ShaderRead | GpuBufferUsage.ShaderWrite
+                            : GpuBufferUsage.None),
                         "Vulkan indexed draw instances"),
                     0,
                     MemoryPropertyFlags.DeviceLocalBit,
@@ -104,6 +149,115 @@ public sealed unsafe partial class VulkanGpuDevice
                 vertexModuleCreated = true;
                 fragmentModule = CreateShaderModule(fragmentShaderSpirV);
                 fragmentModuleCreated = true;
+
+                if (computeShaderSpirV.HasValue)
+                {
+                    computeModule = CreateShaderModule(computeShaderSpirV.Value);
+                    computeModuleCreated = true;
+
+                    var descriptorBinding = new DescriptorSetLayoutBinding
+                    {
+                        Binding = 0,
+                        DescriptorType = DescriptorType.StorageBuffer,
+                        DescriptorCount = 1,
+                        StageFlags = ShaderStageFlags.ComputeBit
+                    };
+                    var descriptorLayoutInfo = new DescriptorSetLayoutCreateInfo
+                    {
+                        SType = StructureType.DescriptorSetLayoutCreateInfo,
+                        BindingCount = 1,
+                        PBindings = &descriptorBinding
+                    };
+                    var descriptorLayoutResult = _vk.CreateDescriptorSetLayout(
+                        _device, &descriptorLayoutInfo, null, out computeDescriptorSetLayout);
+                    if (descriptorLayoutResult != Result.Success)
+                        throw new InvalidOperationException($"Vulkan compute descriptor-set-layout creation failed: {descriptorLayoutResult}.");
+                    computeDescriptorSetLayoutCreated = true;
+
+                    var poolSize = new DescriptorPoolSize
+                    {
+                        Type = DescriptorType.StorageBuffer,
+                        DescriptorCount = 1
+                    };
+                    var descriptorPoolInfo = new DescriptorPoolCreateInfo
+                    {
+                        SType = StructureType.DescriptorPoolCreateInfo,
+                        MaxSets = 1,
+                        PoolSizeCount = 1,
+                        PPoolSizes = &poolSize
+                    };
+                    var descriptorPoolResult = _vk.CreateDescriptorPool(
+                        _device, &descriptorPoolInfo, null, out computeDescriptorPool);
+                    if (descriptorPoolResult != Result.Success)
+                        throw new InvalidOperationException($"Vulkan compute descriptor-pool creation failed: {descriptorPoolResult}.");
+                    computeDescriptorPoolCreated = true;
+
+                    var setLayout = computeDescriptorSetLayout;
+                    var descriptorAllocateInfo = new DescriptorSetAllocateInfo
+                    {
+                        SType = StructureType.DescriptorSetAllocateInfo,
+                        DescriptorPool = computeDescriptorPool,
+                        DescriptorSetCount = 1,
+                        PSetLayouts = &setLayout
+                    };
+                    var descriptorAllocateResult = _vk.AllocateDescriptorSets(
+                        _device, &descriptorAllocateInfo, &computeDescriptorSet);
+                    if (descriptorAllocateResult != Result.Success)
+                        throw new InvalidOperationException($"Vulkan compute descriptor-set allocation failed: {descriptorAllocateResult}.");
+
+                    var descriptorBufferInfo = new DescriptorBufferInfo
+                    {
+                        Buffer = instanceBuffer.NativeBuffer,
+                        Offset = 0,
+                        Range = checked((ulong)workload.Instances.Length)
+                    };
+                    var descriptorWrite = new WriteDescriptorSet
+                    {
+                        SType = StructureType.WriteDescriptorSet,
+                        DstSet = computeDescriptorSet,
+                        DstBinding = 0,
+                        DescriptorCount = 1,
+                        DescriptorType = DescriptorType.StorageBuffer,
+                        PBufferInfo = &descriptorBufferInfo
+                    };
+                    _vk.UpdateDescriptorSets(_device, 1, &descriptorWrite, 0, null);
+
+                    var computeLayoutInfo = new PipelineLayoutCreateInfo
+                    {
+                        SType = StructureType.PipelineLayoutCreateInfo,
+                        SetLayoutCount = 1,
+                        PSetLayouts = &setLayout
+                    };
+                    var computeLayoutResult = _vk.CreatePipelineLayout(
+                        _device, &computeLayoutInfo, null, out computePipelineLayout);
+                    if (computeLayoutResult != Result.Success)
+                        throw new InvalidOperationException($"Vulkan compute pipeline-layout creation failed: {computeLayoutResult}.");
+                    computePipelineLayoutCreated = true;
+
+                    var computeEntryPoint = Encoding.ASCII.GetBytes("main\\0");
+                    fixed (byte* pComputeEntryPoint = computeEntryPoint)
+                    {
+                        var computeStage = new PipelineShaderStageCreateInfo
+                        {
+                            SType = StructureType.PipelineShaderStageCreateInfo,
+                            Stage = ShaderStageFlags.ComputeBit,
+                            Module = computeModule,
+                            PName = pComputeEntryPoint
+                        };
+                        var computePipelineInfo = new ComputePipelineCreateInfo
+                        {
+                            SType = StructureType.ComputePipelineCreateInfo,
+                            Stage = computeStage,
+                            Layout = computePipelineLayout,
+                            BasePipelineIndex = -1
+                        };
+                        var computePipelineResult = _vk.CreateComputePipelines(
+                            _device, default, 1, &computePipelineInfo, null, out computePipeline);
+                        if (computePipelineResult != Result.Success)
+                            throw new InvalidOperationException($"Vulkan compute-pipeline creation failed: {computePipelineResult}.");
+                        computePipelineCreated = true;
+                    }
+                }
 
                 var layoutInfo = new PipelineLayoutCreateInfo
                 {
@@ -374,6 +528,45 @@ public sealed unsafe partial class VulkanGpuDevice
                 if (beginResult != Result.Success)
                     throw new InvalidOperationException($"Vulkan indexed-draw command-buffer begin failed: {beginResult}.");
 
+                if (computeShaderSpirV.HasValue)
+                {
+                    _vk.CmdBindPipeline(commandBuffer, PipelineBindPoint.Compute, computePipeline);
+                    var descriptorSet = computeDescriptorSet;
+                    _vk.CmdBindDescriptorSets(
+                        commandBuffer,
+                        PipelineBindPoint.Compute,
+                        computePipelineLayout,
+                        0,
+                        1,
+                        &descriptorSet,
+                        0,
+                        null);
+                    _vk.CmdDispatch(commandBuffer, 1, 1, 1);
+
+                    var computeToVertexBarrier = new BufferMemoryBarrier
+                    {
+                        SType = StructureType.BufferMemoryBarrier,
+                        SrcAccessMask = AccessFlags.ShaderWriteBit,
+                        DstAccessMask = AccessFlags.VertexAttributeReadBit,
+                        SrcQueueFamilyIndex = uint.MaxValue,
+                        DstQueueFamilyIndex = uint.MaxValue,
+                        Buffer = instanceBuffer.NativeBuffer,
+                        Offset = 0,
+                        Size = checked((ulong)workload.Instances.Length)
+                    };
+                    _vk.CmdPipelineBarrier(
+                        commandBuffer,
+                        PipelineStageFlags.ComputeShaderBit,
+                        PipelineStageFlags.VertexInputBit,
+                        DependencyFlags.None,
+                        0,
+                        null,
+                        1,
+                        &computeToVertexBarrier,
+                        0,
+                        null);
+                }
+
                 var clearValues = stackalloc ClearValue[2];
                 ((float*)&clearValues[0])[0] = 0;
                 ((float*)&clearValues[0])[1] = 0;
@@ -449,6 +642,16 @@ public sealed unsafe partial class VulkanGpuDevice
                     _vk.FreeCommandBuffers(_device, _commandPool, 1, &commandBuffer);
                 if (pipelineCreated)
                     _vk.DestroyPipeline(_device, pipeline, null);
+                if (computePipelineCreated)
+                    _vk.DestroyPipeline(_device, computePipeline, null);
+                if (computeDescriptorPoolCreated)
+                    _vk.DestroyDescriptorPool(_device, computeDescriptorPool, null);
+                if (computePipelineLayoutCreated)
+                    _vk.DestroyPipelineLayout(_device, computePipelineLayout, null);
+                if (computeDescriptorSetLayoutCreated)
+                    _vk.DestroyDescriptorSetLayout(_device, computeDescriptorSetLayout, null);
+                if (computeModuleCreated)
+                    _vk.DestroyShaderModule(_device, computeModule, null);
                 if (framebufferCreated)
                     _vk.DestroyFramebuffer(_device, framebuffer, null);
                 if (renderPassCreated)
