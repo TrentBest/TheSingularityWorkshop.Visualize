@@ -103,14 +103,6 @@ Suggested visitor-facing framing: **“Three scientific identities survived the 
 ## Ownership and next engineering boundary
 
 - Renderer owns semantic identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
-- Visualize owns adapter mapping, backend execution, native device resources, and readback.
-- AnyApp owns its WPF host surface and host lifecycle; MyVR owns OpenXR device/frame/swapchain lifecycle.
-- The Vulkan indexed-instancing and depth-tested increments are pixel-verified on Mesa lavapipe inside Visualize. The proof uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; overlapping near/far geometry is tested in both submission orders. No Renderer API change is currently indicated. Compute-to-render is the next distinct native-rendering milestone.
-- No Renderer API change is currently indicated.
-
-## Ownership and next engineering boundary
-
-- Renderer owns semantic identity, observer-relative representation, Event Horizon validity/invalidation, refresh decisions, and the resolved draw workload.
 - Visualize owns adapter mapping, backend execution, native device resources, resource validation, and readback.
 - AnyApp owns the WPF host surface, native consent/policy, dispatcher/window lifecycle, and fallback. MyVR owns OpenXR device/frame/swapchain lifecycle.
 - The offscreen indexed-instancing, depth, and same-queue compute-to-render increments are pixel-verified on Mesa lavapipe inside Visualize. The Laboratories specimen is consumed through Visualize's public scene/frame/resource/workload path.
