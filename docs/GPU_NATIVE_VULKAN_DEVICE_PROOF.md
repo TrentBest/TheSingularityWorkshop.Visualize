@@ -153,7 +153,7 @@ The Vulkan offscreen image now owns both color and depth resources. The depth se
 
 The next native milestones remain compute-to-render, then the separate AnyApp host-owned Vulkan/OpenXR surface bridge. MyVR retains ownership of OpenXR frame pacing, swapchain lifecycle, projection views, and `xrEndFrame`.
 
-## Public scene-to-pixel contract path (implemented; build/test verified on source 64889a2)
+## Public scene-to-pixel contract path (implemented and CI verified — 2026-12-07)
 
 The Vulkan indexed-instancing sample now creates its workload through the public Visualize scene path rather than constructing `ResolvedVisualizerDrawCommand` directly:
 
@@ -166,4 +166,6 @@ The Vulkan indexed-instancing sample now creates its workload through the public
 
 The sample emits `VISUALIZER_SCENE_CONTRACT_PROOF` with scene identity, revision, semantic entity ID, and resolved-draw count. The existing pixel assertions remain in place: left red, right green, opaque black background, and depth-order-independent near-surface occlusion. This proves the public Visualize scene/frame/resource boundary reaches the existing software-Vulkan renderer; it does not yet prove a Laboratories-owned semantic fixture, live Renderer selection, physical GPU, or host presentation.
 
-The cross-repository next step is [Singularity Laboratories #10](https://github.com/TrentBest/TheSingularityWorkshop.SingularityLaboratories/issues/10), coordinated with [Visualize #56](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/56). That work will replace the generic proof entity with stable scientific identities from a versioned Laboratories experiment/facility while keeping visual dressing explicitly illustrative.
+The complete four-job Visualize workflow passed in [Actions run #47700376819](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47700376819), including the native software-Vulkan transfer/pixel proof and this public scene-to-pixel path. This confirms the public contract reaches the software Vulkan renderer, but the semantic entity is still generic.
+
+The Laboratories source fixture is now available at [ScientificSceneSpecimen/specimen.json](https://github.com/TrentBest/TheSingularityWorkshop.SingularityLaboratories/blob/development/samples/ScientificSceneSpecimen/specimen.json), with its [provenance and evidence boundary](https://github.com/TrentBest/TheSingularityWorkshop.SingularityLaboratories/blob/development/samples/ScientificSceneSpecimen/README.md). The cross-repository consumer remains open in [Singularity Laboratories #10](https://github.com/TrentBest/TheSingularityWorkshop.SingularityLaboratories/issues/10) and [Visualize #56](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/56): replace the generic proof entity with stable scientific identities loaded from that shared manifest, without copying scientific values or allowing visual dressing to alter source meaning.
