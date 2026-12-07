@@ -68,7 +68,7 @@ File.WriteAllText(_outputPath, svg);
 
 [Open the scene builder](integrations/GuiSvg/Proof/Program.cs) · [Open the GUI.SVG Visualizer backend](integrations/GuiSvg/GuiSvgVisualizerBackend.cs) · [Open the reusable SVG renderer](https://github.com/TrentBest/TheSingularityWorkshop.GUI/blob/development/src/SVG/SvgGuiRenderer.cs) · [Inspect the color-coded presentation](samples/PrimitiveGallery/api-consumption.html)
 
-The separate [Renderer → Visualize → GUI.SVG proof](integrations/RendererAdapter/Proof/README.md) exercises real Renderer distance/horizon selection and FSM-backed representation state through the adapter and GUI.SVG. It is a CPU-side integration proof, not the complete bucket/scheduling pipeline or a GPU backend.
+The [Renderer → Visualize tri-view proof](integrations/RendererAdapter/Proof/README.md) emits three inspectable outputs from one canonical Renderer frame: GUI.SVG documentation output, a structured Renderer JSON projection, and Visualize's own CPU/SVG backend output. It verifies identity, resource mapping, representation, command order, and draw-count parity. This remains a CPU-side integration proof—not the complete bucket/scheduling pipeline or a GPU backend.
 
 This is an **optional integration proof**, not the default Visualize-owned SVG artifact path or the complete rendering ambition. GUI.SVG remains useful when the input is a semantic GUI tree and GUI-specific SVG features are desired. The integration sample uses a deliberately simple XY projection unless its explicit camera-projection option is enabled; it is not depth-tested production rendering and should not be presented as such.
 
