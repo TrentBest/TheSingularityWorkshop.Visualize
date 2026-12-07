@@ -134,8 +134,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.rgba"), drawPixels);
     var indexedInstancedRgba = NormalizeRgba8(drawPixels, offscreenImage.Format);
-    var indexedInstancedPng = EncodePngRgba8(indexedInstancedRgba, offscreenImage.Width, offscreenImage.Height);
-    ValidatePngRgba8(indexedInstancedPng, indexedInstancedRgba, offscreenImage.Width, offscreenImage.Height);
+    var indexedInstancedPng = EncodePngRgba8(indexedInstancedRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
+    ValidatePngRgba8(indexedInstancedPng, indexedInstancedRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.png"), indexedInstancedPng);
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
     Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
@@ -157,8 +157,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         throw new InvalidOperationException("Compute-to-render background pixel was not opaque black.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.rgba"), computedPixels);
     var computeToRenderRgba = NormalizeRgba8(computedPixels, offscreenImage.Format);
-    var computeToRenderPng = EncodePngRgba8(computeToRenderRgba, offscreenImage.Width, offscreenImage.Height);
-    ValidatePngRgba8(computeToRenderPng, computeToRenderRgba, offscreenImage.Width, offscreenImage.Height);
+    var computeToRenderPng = EncodePngRgba8(computeToRenderRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
+    ValidatePngRgba8(computeToRenderPng, computeToRenderRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.png"), computeToRenderPng);
     Console.WriteLine("COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE");
 
@@ -181,8 +181,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             $"Depth order-reversal proof failed; near red pixel was {string.Join(',', reversedPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.rgba"), reversedPixels);
     var depthOrderReversedRgba = NormalizeRgba8(reversedPixels, offscreenImage.Format);
-    var depthOrderReversedPng = EncodePngRgba8(depthOrderReversedRgba, offscreenImage.Width, offscreenImage.Height);
-    ValidatePngRgba8(depthOrderReversedPng, depthOrderReversedRgba, offscreenImage.Width, offscreenImage.Height);
+    var depthOrderReversedPng = EncodePngRgba8(depthOrderReversedRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
+    ValidatePngRgba8(depthOrderReversedPng, depthOrderReversedRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.png"), depthOrderReversedPng);
     Console.WriteLine("DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT");
 
