@@ -2,11 +2,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const listeners = {};
 function node(dataset = {}) {
   return {
-    dataset, attributes:{}, classList:{values:new Set(),toggle(name,on){on?this.values.add(name):this.values.delete(name);}},
-    addEventListener(name,callback){listeners[name]=callback;},
+    dataset, attributes:{}, listeners:{}, classList:{values:new Set(),toggle(name,on){on?this.values.add(name):this.values.delete(name);}},
+    addEventListener(name,callback){this.listeners[name]=callback;},
     setAttribute(name,value){this.attributes[name]=value;},
     getAttribute(name){return this.attributes[name];}
   };
@@ -33,7 +32,7 @@ const expected={
  lighting:["samples/NormalLightingLab/","BROWSER EXPERIMENT","None asserted"]
 };
 for(const [key,values] of Object.entries(expected)){
- listeners.click.call(buttons[keys.indexOf(key)]);
+ buttons[keys.indexOf(key)].listeners.click();
  assert.equal(frame.src,values[0],key+" iframe source");
  assert.equal(open.href,values[0],key+" standalone destination");
  assert.equal(tag.textContent,values[1],key+" execution label");
