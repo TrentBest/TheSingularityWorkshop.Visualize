@@ -48,12 +48,13 @@ jobs:
         uses: actions/setup-dotnet@6df8cefd1440cf9313e76b8fdb8aaf90cfa745a3 # v6.0.0
         with:
           dotnet-version: 10.0.x
-      - name: Compile deterministic Vulkan triangle shaders
+      - name: Compile deterministic Vulkan graphics and compute shaders
         run: |
           mkdir -p ./artifacts/vulkan-shaders
           glslangValidator -V samples/VulkanTransferProof/Shaders/triangle.vert -o ./artifacts/vulkan-shaders/triangle.vert.spv
           glslangValidator -V samples/VulkanTransferProof/Shaders/triangle.frag -o ./artifacts/vulkan-shaders/triangle.frag.spv
-      - name: Execute native Vulkan upload/readback and indexed-draw proof
+          glslangValidator -V samples/VulkanTransferProof/Shaders/instance-tint.comp -o ./artifacts/vulkan-shaders/instance-tint.comp.spv
+      - name: Execute native Vulkan upload/readback, compute-to-render, and indexed-draw proof
         env:
           VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
         run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
