@@ -133,7 +133,9 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         throw new InvalidOperationException(
             $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.rgba"), drawPixels);
-    var indexedInstancedPng = EncodePngRgba8(NormalizeRgba8(drawPixels, offscreenImage.Format), offscreenImage.Width, offscreenImage.Height);
+    var indexedInstancedRgba = NormalizeRgba8(drawPixels, offscreenImage.Format);
+    var indexedInstancedPng = EncodePngRgba8(indexedInstancedRgba, offscreenImage.Width, offscreenImage.Height);
+    ValidatePngRgba8(indexedInstancedPng, indexedInstancedRgba, offscreenImage.Width, offscreenImage.Height);
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.png"), indexedInstancedPng);
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
     Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
@@ -154,7 +156,9 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         computedPixels[cornerOffset + 2] != 0 || computedPixels[cornerOffset + 3] != 255)
         throw new InvalidOperationException("Compute-to-render background pixel was not opaque black.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.rgba"), computedPixels);
-    var computeToRenderPng = EncodePngRgba8(NormalizeRgba8(computedPixels, offscreenImage.Format), offscreenImage.Width, offscreenImage.Height);
+    var computeToRenderRgba = NormalizeRgba8(computedPixels, offscreenImage.Format);
+    var computeToRenderPng = EncodePngRgba8(computeToRenderRgba, offscreenImage.Width, offscreenImage.Height);
+    ValidatePngRgba8(computeToRenderPng, computeToRenderRgba, offscreenImage.Width, offscreenImage.Height);
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.png"), computeToRenderPng);
     Console.WriteLine("COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE");
 
@@ -176,7 +180,9 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         throw new InvalidOperationException(
             $"Depth order-reversal proof failed; near red pixel was {string.Join(',', reversedPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.rgba"), reversedPixels);
-    var depthOrderReversedPng = EncodePngRgba8(NormalizeRgba8(reversedPixels, offscreenImage.Format), offscreenImage.Width, offscreenImage.Height);
+    var depthOrderReversedRgba = NormalizeRgba8(reversedPixels, offscreenImage.Format);
+    var depthOrderReversedPng = EncodePngRgba8(depthOrderReversedRgba, offscreenImage.Width, offscreenImage.Height);
+    ValidatePngRgba8(depthOrderReversedPng, depthOrderReversedRgba, offscreenImage.Width, offscreenImage.Height);
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.png"), depthOrderReversedPng);
     Console.WriteLine("DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT");
 
@@ -507,6 +513,85 @@ static byte[] EncodePngRgba8(byte[] rgba, int width, int height)
     WritePngChunk(png, "IDAT", compressed.ToArray());
     WritePngChunk(png, "IEND", []);
     return png.ToArray();
+}
+
+static void ValidatePngRgba8(byte[] png, byte[] expectedRgba, int width, int height)
+{
+    ReadOnlySpan<byte> signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (png.Length < signature.Length || !png.AsSpan(0, signature.Length).SequenceEqual(signature))
+        throw new InvalidOperationException("PNG evidence has an invalid signature.");
+
+    var offset = signature.Length;
+    var hasHeader = false;
+    var hasData = false;
+    var hasEnd = false;
+    using var compressed = new MemoryStream();
+    while (offset < png.Length)
+    {
+        if (png.Length - offset < 12)
+            throw new InvalidOperationException("PNG evidence ended inside a chunk header.");
+        var dataLength = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(offset, 4));
+        if (dataLength > int.MaxValue || dataLength > png.Length - offset - 12)
+            throw new InvalidOperationException("PNG evidence contains an invalid chunk length.");
+
+        var typeOffset = offset + 4;
+        var dataOffset = offset + 8;
+        var crcOffset = checked(dataOffset + (int)dataLength);
+        var type = Encoding.ASCII.GetString(png, typeOffset, 4);
+        var crcInput = new byte[4 + (int)dataLength];
+        png.AsSpan(typeOffset, 4 + (int)dataLength).CopyTo(crcInput);
+        var actualCrc = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(crcOffset, 4));
+        if (PngCrc32(crcInput) != actualCrc)
+            throw new InvalidOperationException($"PNG evidence chunk '{type}' failed its CRC check.");
+
+        switch (type)
+        {
+            case "IHDR":
+                if (hasHeader || offset != signature.Length || dataLength != 13)
+                    throw new InvalidOperationException("PNG evidence has an invalid IHDR chunk.");
+                if (BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(dataOffset, 4)) != width ||
+                    BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(dataOffset + 4, 4)) != height ||
+                    png[dataOffset + 8] != 8 || png[dataOffset + 9] != 6 ||
+                    png[dataOffset + 10] != 0 || png[dataOffset + 11] != 0 || png[dataOffset + 12] != 0)
+                    throw new InvalidOperationException("PNG evidence dimensions or RGBA8 format do not match the source pixels.");
+                hasHeader = true;
+                break;
+            case "IDAT":
+                if (!hasHeader || hasEnd)
+                    throw new InvalidOperationException("PNG evidence has an out-of-order IDAT chunk.");
+                compressed.Write(png, dataOffset, (int)dataLength);
+                hasData = true;
+                break;
+            case "IEND":
+                if (!hasHeader || !hasData || dataLength != 0 || hasEnd)
+                    throw new InvalidOperationException("PNG evidence has an invalid IEND chunk.");
+                hasEnd = true;
+                break;
+        }
+
+        offset = checked(crcOffset + 4);
+        if (hasEnd)
+            break;
+    }
+
+    if (!hasHeader || !hasData || !hasEnd || offset != png.Length)
+        throw new InvalidOperationException("PNG evidence is missing a required chunk or contains trailing data.");
+
+    using var decompressed = new MemoryStream();
+    using (var zlib = new ZLibStream(new MemoryStream(compressed.ToArray()), CompressionMode.Decompress))
+        zlib.CopyTo(decompressed);
+    var scanlines = decompressed.ToArray();
+    var expectedScanlineLength = checked((width * 4 + 1) * height);
+    if (scanlines.Length != expectedScanlineLength)
+        throw new InvalidOperationException("PNG evidence decompressed to an unexpected scanline length.");
+
+    for (var row = 0; row < height; row++)
+    {
+        var rowOffset = row * (width * 4 + 1);
+        if (scanlines[rowOffset] != 0 ||
+            !scanlines.AsSpan(rowOffset + 1, width * 4).SequenceEqual(expectedRgba.AsSpan(row * width * 4, width * 4)))
+            throw new InvalidOperationException($"PNG evidence round-trip mismatch on row {row}.");
+    }
 }
 
 static void WritePngChunk(Stream output, string type, byte[] data)
