@@ -67,7 +67,7 @@ The Page artifact now contains the latest Starbase geometry/camera source and te
 - **Pages artifact assembly:** verified; deployment job skipped.
 - **Published deployment / public route / live visitor behavior:** not verified and not claimed.
 
-The live branch inventory still contains `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Preserve the architecture branch while draft PR #48 remains open. The cinematic branch's changes are integrated on `development` and remain a **manual deletion candidate** for the user; no branch was deleted.
+The live branch inventory still contains `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Preserve the architecture branch while draft PR #48 remains open. The cinematic branch is the head of open draft PR #55; although its five implementation paths are already represented on `development`, PR #55 remains an open review record and its head branch must be preserved unless the user explicitly closes or otherwise resolves that PR. The repository therefore remains non-compliant with the exact two-branch Sith policy; no branch was deleted.
 
 The workflow's deploy job is intentionally gated to a manual dispatch on `development` with `deploy=true`. Do not deploy or change that approval boundary as part of this handoff.
 
