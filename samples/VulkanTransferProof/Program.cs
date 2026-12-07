@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using System.Security.Cryptography;
 using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 using TheSingularityWorkshop.Visualize.GPU.Vulkan;
@@ -9,6 +10,8 @@ using TheSingularityWorkshop.Visualize.GPU.Vulkan;
 var laboratoryFixture = LoadLaboratoryFixture();
 Console.WriteLine($"LABORATORY_SPECIMEN={laboratoryFixture.FixtureId}:EDUCATIONAL_MODEL_FIXTURE");
 Console.WriteLine($"LABORATORY_SEMANTIC_ENTITIES={string.Join(',', laboratoryFixture.SemanticIds)}");
+var proofArtifactsDirectory = Environment.GetEnvironmentVariable("LABORATORY_SCENE_ARTIFACT_DIRECTORY") ?? "artifacts/laboratory-scene";
+Directory.CreateDirectory(proofArtifactsDirectory);
 
 var provider = new VulkanAdapterProvider();
 var adapters = await provider.EnumerateAdaptersAsync();
@@ -128,6 +131,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         drawPixels[cornerOffset + 2] != 0 || drawPixels[cornerOffset + 3] != 255)
         throw new InvalidOperationException(
             $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.rgba"), drawPixels);
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
     Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
 
@@ -146,6 +150,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     if (computedPixels[cornerOffset] != 0 || computedPixels[cornerOffset + 1] != 0 ||
         computedPixels[cornerOffset + 2] != 0 || computedPixels[cornerOffset + 3] != 255)
         throw new InvalidOperationException("Compute-to-render background pixel was not opaque black.");
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.rgba"), computedPixels);
     Console.WriteLine("COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE");
 
     // Reverse the overlapping near/far instances. The same red surface must win
@@ -165,7 +170,77 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     if (!reversedPixels.AsSpan(leftCenterOffset, 4).SequenceEqual(expectedRed))
         throw new InvalidOperationException(
             $"Depth order-reversal proof failed; near red pixel was {string.Join(',', reversedPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.rgba"), reversedPixels);
     Console.WriteLine("DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT");
+
+    using var workloadHasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    workloadHasher.AppendData(workload.Vertices);
+    workloadHasher.AppendData(workload.Indices);
+    workloadHasher.AppendData(workload.Instances);
+    var workloadSha256 = Convert.ToHexString(workloadHasher.GetHashAndReset()).ToLowerInvariant();
+    var manifest = new
+    {
+        schema = "visualize.laboratory-scene-proof.v1",
+        source = new
+        {
+            repository = "TrentBest/TheSingularityWorkshop.SingularityLaboratories",
+            branch = "development",
+            fixtureId = laboratoryFixture.FixtureId,
+            fixtureVersion = laboratoryFixture.FixtureVersion,
+            facilityId = laboratoryFixture.FacilityId,
+            facilityVersion = laboratoryFixture.FacilityVersion,
+            experimentId = laboratoryFixture.ExperimentId,
+            experimentVersion = laboratoryFixture.ExperimentVersion,
+            modelId = laboratoryFixture.ModelId,
+            modelVersion = laboratoryFixture.ModelVersion
+        },
+        provenance = new
+        {
+            sourceModelAdapter = "src/Laboratory.PhysicsAdapter/ElectricalThermalCouplingModel.cs",
+            sourceTest = "tests/SingularityLaboratories.Tests/ElectricalThermalCouplingModelTests.cs"
+        },
+        evidenceClass = "SOFTWARE_VULKAN_ONLY",
+        scientificStatus = "illustrative-model-output-not-physical-measurement",
+        sourceCommit = Environment.GetEnvironmentVariable("GITHUB_SHA") ?? "local",
+        workflowRunId = Environment.GetEnvironmentVariable("GITHUB_RUN_ID") ?? "local",
+        workflowRunAttempt = Environment.GetEnvironmentVariable("GITHUB_RUN_ATTEMPT") ?? "1",
+        adapter = new { name = software.Name, type = software.Type.ToString(), queueCapabilities = device.SelectedQueueCapabilities.ToString() },
+        scene = new
+        {
+            id = $"laboratory-specimen:{laboratoryFixture.FixtureId}",
+            revision = instanceBuffer.Revision,
+            semanticMappings = laboratoryFixture.SemanticIds.Select((semanticId, index) => new
+            {
+                semanticId,
+                visualizerEntityId = StableEntityId(semanticId),
+                geometryResourceId = 1,
+                materialResourceId = 2,
+                instanceResourceId = 3,
+                firstInstance = new[] { 1, 2, 3 }[index]
+            }).ToArray()
+        },
+        workload = new
+        {
+            vertexBytes = workload.Vertices.Length,
+            indexBytes = workload.Indices.Length,
+            instanceBytes = workload.Instances.Length,
+            instanceCount = workload.InstanceCount,
+            sha256 = workloadSha256
+        },
+        pixelReadback = new
+        {
+            width = offscreenImage.Width,
+            height = offscreenImage.Height,
+            format = offscreenImage.Format.ToString(),
+            indexedInstancedSha256 = Sha256Hex(drawPixels),
+            computeToRenderSha256 = Sha256Hex(computedPixels),
+            depthOrderReversedSha256 = Sha256Hex(reversedPixels)
+        }
+    };
+    var manifestJson = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
+    var manifestPath = Path.Combine(proofArtifactsDirectory, "manifest.json");
+    await File.WriteAllTextAsync(manifestPath, manifestJson + Environment.NewLine);
+    Console.WriteLine($"LABORATORY_SCENE_MANIFEST={manifestPath}:SHA256={Sha256Hex(Encoding.UTF8.GetBytes(manifestJson))}");
 }
 Console.WriteLine("OFFSCREEN_IMAGE_DISPOSED=true");
 
@@ -252,50 +327,129 @@ static async Task AssertThrowsAsync<TException>(Func<Task> operation, string des
 }
 
 
-static (string FixtureId, string[] SemanticIds) LoadLaboratoryFixture()
+static (
+    string FixtureId,
+    string FixtureVersion,
+    string FacilityId,
+    string FacilityVersion,
+    string ExperimentId,
+    string ExperimentVersion,
+    string ModelId,
+    string ModelVersion,
+    string[] SemanticIds) LoadLaboratoryFixture()
 {
     var path = Environment.GetEnvironmentVariable("LABORATORY_SPECIMEN_PATH")
         ?? throw new InvalidOperationException("LABORATORY_SPECIMEN_PATH must point to the checked-out Laboratories specimen manifest.");
     using var document = JsonDocument.Parse(File.ReadAllText(path));
     var root = document.RootElement;
-    if (root.GetProperty("schemaVersion").GetInt32() != 1 ||
-        root.GetProperty("evidenceClass").GetString() != "deterministic-educational-model-fixture" ||
-        root.GetProperty("scientificStatus").GetString() != "illustrative-model-output-not-physical-measurement")
-        throw new InvalidOperationException("The Laboratories specimen schema or evidence classification is not supported.");
+    RequireString(root, "fixtureId", "singularity-laboratories.electrical-thermal-teaching-specimen");
+    RequireString(root, "fixtureVersion", "1.0.0");
+    RequireString(root, "evidenceClass", "deterministic-educational-model-fixture");
+    RequireString(root, "scientificStatus", "illustrative-model-output-not-physical-measurement");
+    if (root.GetProperty("schemaVersion").GetInt32() != 1)
+        throw new InvalidOperationException("The Laboratories specimen schema version is not supported.");
+
+    var facility = root.GetProperty("facility");
+    RequireString(facility, "id", "teaching-calorimetry-facility");
+    RequireString(facility, "version", "1.0.0");
+    var apparatus = facility.GetProperty("apparatus").EnumerateArray().Single();
+    RequireString(apparatus, "id", "dc-resistive-heater");
+    RequireString(apparatus, "apparatusType", "resistive-load-and-thermal-body");
+    RequireString(apparatus, "roomId", "electrical-thermal-bench");
+
+    var instruments = facility.GetProperty("instruments").EnumerateArray().ToArray();
+    var electricalMeter = instruments.SingleOrDefault(item => item.GetProperty("id").GetString() == "electrical-meter");
+    var thermalProbe = instruments.SingleOrDefault(item => item.GetProperty("id").GetString() == "thermal-state-probe");
+    if (electricalMeter.ValueKind == JsonValueKind.Undefined || thermalProbe.ValueKind == JsonValueKind.Undefined)
+        throw new InvalidOperationException("The Laboratories specimen is missing a required versioned instrument.");
+    RequireString(electricalMeter, "instrumentVersion", "1.0.0");
+    RequireString(electricalMeter, "calibrationReference", "illustrative-not-calibrated");
+    RequireString(thermalProbe, "instrumentVersion", "1.0.0");
+    RequireString(thermalProbe, "calibrationReference", "illustrative-not-calibrated");
+
+    var channels = facility.GetProperty("measurementChannels").EnumerateArray().ToArray();
+    var requiredChannels = new[]
+    {
+        (Id: "bus-voltage", Instrument: "electrical-meter", Quantity: "electric-potential", Unit: "V"),
+        (Id: "load-current", Instrument: "electrical-meter", Quantity: "electric-current", Unit: "A"),
+        (Id: "electrical-demand", Instrument: "electrical-meter", Quantity: "power", Unit: "W"),
+        (Id: "thermal-temperature", Instrument: "thermal-state-probe", Quantity: "thermodynamic-temperature", Unit: "K"),
+        (Id: "thermal-energy-transfer", Instrument: "thermal-state-probe", Quantity: "energy", Unit: "J")
+    };
+    foreach (var required in requiredChannels)
+    {
+        var channel = channels.SingleOrDefault(item => item.GetProperty("id").GetString() == required.Id);
+        if (channel.ValueKind == JsonValueKind.Undefined)
+            throw new InvalidOperationException($"The Laboratories specimen is missing measurement channel '{required.Id}'.");
+        RequireString(channel, "instrumentId", required.Instrument);
+        RequireString(channel, "quantity", required.Quantity);
+        RequireString(channel, "unitSymbol", required.Unit);
+    }
 
     var experiment = root.GetProperty("experiment");
-    if (experiment.GetProperty("id").GetString() != "electrical-thermal-coupling" ||
-        experiment.GetProperty("validationLevel").GetString() != "EducationalModel" ||
-        experiment.GetProperty("expectedObservation").GetProperty("DemandWatts").GetDouble() != 24d ||
-        experiment.GetProperty("expectedObservation").GetProperty("ThermalEnergyTransferJoules").GetDouble() != 120d)
-        throw new InvalidOperationException("The Laboratories specimen does not match the expected educational experiment contract.");
+    RequireString(experiment, "id", "electrical-thermal-coupling");
+    RequireString(experiment, "version", "1.0.0");
+    RequireString(experiment, "modelId", "TheSingularityWorkshop.Physics.Experiments.ElectricalThermalCouplingExperiment");
+    RequireString(experiment, "modelVersion", "0.1.0-alpha.1");
+    RequireString(experiment, "validationLevel", "EducationalModel");
+    var expected = experiment.GetProperty("expectedObservation");
+    if (expected.GetProperty("BusVoltageVolts").GetDouble() != 12d ||
+        expected.GetProperty("DemandWatts").GetDouble() != 24d ||
+        expected.GetProperty("TotalCurrentAmperes").GetDouble() != 2d ||
+        expected.GetProperty("RemainingCapacityWatts").GetDouble() != 76d ||
+        expected.GetProperty("IsOverloaded").GetBoolean() ||
+        expected.GetProperty("ElectricalEnergyJoules").GetDouble() != 240d ||
+        expected.GetProperty("ThermalEnergyTransferJoules").GetDouble() != 120d ||
+        expected.GetProperty("EnergyNotTransferredToThermalBodyJoules").GetDouble() != 120d ||
+        expected.GetProperty("FinalTemperatureKelvin").GetDouble() != 300.12d)
+        throw new InvalidOperationException("The Laboratories specimen does not match the expected educational experiment observation.");
+
+    var provenance = root.GetProperty("provenance");
+    RequireString(provenance, "sourceRepository", "TrentBest/TheSingularityWorkshop.SingularityLaboratories");
+    RequireString(provenance, "sourceBranch", "development");
+    RequireString(provenance, "sourceModelAdapter", "src/Laboratory.PhysicsAdapter/ElectricalThermalCouplingModel.cs");
+    RequireString(provenance, "sourceTest", "tests/SingularityLaboratories.Tests/ElectricalThermalCouplingModelTests.cs");
 
     var entities = root.GetProperty("sceneEntities").EnumerateArray().ToArray();
-    string SemanticId(string role, string? exactId = null)
+    string SemanticId(string role, string exactId, string source)
     {
-        var match = entities.FirstOrDefault(item =>
-            item.GetProperty("role").GetString() == role &&
-            (exactId is null || item.GetProperty("semanticId").GetString() == exactId));
+        var match = entities.SingleOrDefault(item => item.GetProperty("role").GetString() == role);
         if (match.ValueKind == JsonValueKind.Undefined)
             throw new InvalidOperationException($"The Laboratories specimen is missing a semantic scene entity for role '{role}'.");
-        return match.GetProperty("semanticId").GetString()
-            ?? throw new InvalidOperationException("A semantic scene identity cannot be null.");
+        RequireString(match, "semanticId", exactId);
+        RequireString(match, "source", source);
+        return exactId;
     }
 
     var semanticIds = new[]
     {
-        SemanticId("resistive-load"),
-        SemanticId("lumped-thermal-body"),
-        SemanticId("instrument", "lab.instrument.electrical-meter")
+        SemanticId("resistive-load", "lab.electrical.resistive-load", "facility.apparatus/dc-resistive-heater"),
+        SemanticId("lumped-thermal-body", "lab.thermal.lumped-body", "experiment.configuration.InitialMassKilograms+SpecificHeatCapacityJoulesPerKilogramKelvin"),
+        SemanticId("instrument", "lab.instrument.electrical-meter", "facility.instruments/electrical-meter")
     };
     if (semanticIds.Distinct(StringComparer.Ordinal).Count() != semanticIds.Length)
         throw new InvalidOperationException("The Laboratories specimen semantic entity IDs must be unique.");
 
     return (
-        root.GetProperty("fixtureId").GetString()
-            ?? throw new InvalidOperationException("The Laboratories specimen fixture identity is missing."),
+        root.GetProperty("fixtureId").GetString()!,
+        root.GetProperty("fixtureVersion").GetString()!,
+        facility.GetProperty("id").GetString()!,
+        facility.GetProperty("version").GetString()!,
+        experiment.GetProperty("id").GetString()!,
+        experiment.GetProperty("version").GetString()!,
+        experiment.GetProperty("modelId").GetString()!,
+        experiment.GetProperty("modelVersion").GetString()!,
         semanticIds);
 }
+
+static void RequireString(JsonElement element, string property, string expected)
+{
+    if (element.GetProperty(property).GetString() != expected)
+        throw new InvalidOperationException($"Laboratories specimen property '{property}' did not match the supported value '{expected}'.");
+}
+
+static string Sha256Hex(byte[] bytes) =>
+    Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
 static VisualizerWorkloadBytes EncodeSceneWorkload(
     VisualizerGeometry geometry,
