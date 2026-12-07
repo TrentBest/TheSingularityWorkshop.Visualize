@@ -57,7 +57,7 @@ This is a **camera-path previsualization**, not the completed raWWar opening. It
 
 The Pages workflow copies index.html, docs/, samples/, and optional assets/ into _site; validates required destinations and evidence links; stamps the Jazz Hands identity on published HTML; and uploads the Pages artifact. The five-beat cinematic behavior is covered by a Node regression test for all beats, the proof-link beat, focus wrapping, skip, replay, reduced motion, Escape, and Primitive Lab handoff.
 
-The current development Pages content includes the Laboratories scene-to-pixel card and links to the updated compute proof and reproducible specimen guide. The workflow validator now requires those exact evidence links and the local proof-guide file. The earlier artifact attempt was cancelled during subsequent source pushes. The latest [Pages artifact #238](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47756679877) is pending, so **the current Pages artifact has not yet been re-verified**. The deploy job remains manual-only and was not invoked.
+The current development Pages content includes the Laboratories scene-to-pixel card and links to the updated compute proof and reproducible specimen guide. The workflow validator now requires those exact evidence links and the local proof-guide file. Recent Pages artifact attempts were cancelled during subsequent source pushes. A fresh artifact build is pending, so **the current Pages artifact has not yet been re-verified**. The deploy job remains manual-only and was not invoked.
 
 - **Pages source:** present on development.
 - **Cinematic source/tests:** present; latest exact-head validation is pending with Build and test #1842.
