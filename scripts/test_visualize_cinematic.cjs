@@ -118,3 +118,7 @@ assert.equal(arrival.hidden, true, "Skip / Explore now should enter immediately"
 assert.equal(replay.hidden, false, "skip should preserve replay access");
 
 console.log("PASS: Visualize cinematic beats, evidence link, skip, replay, reduced motion, keyboard escape, and Primitive Lab handoff.");
+
+
+// Exercise the experiment selector and its explicit execution/evidence boundaries.
+require("./test_visualize_lab_console.cjs");
