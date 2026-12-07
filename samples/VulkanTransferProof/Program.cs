@@ -435,7 +435,9 @@ static (
     var entities = root.GetProperty("sceneEntities").EnumerateArray().ToArray();
     string SemanticId(string role, string exactId, string source)
     {
-        var match = entities.SingleOrDefault(item => item.GetProperty("role").GetString() == role);
+        var match = entities.SingleOrDefault(item =>
+            item.GetProperty("role").GetString() == role &&
+            item.GetProperty("semanticId").GetString() == exactId);
         if (match.ValueKind == JsonValueKind.Undefined)
             throw new InvalidOperationException($"The Laboratories specimen is missing a semantic scene entity for role '{role}'.");
         RequireString(match, "semanticId", exactId);
