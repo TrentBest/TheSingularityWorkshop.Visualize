@@ -16,6 +16,8 @@ The fixture describes a deterministic educational electrical/thermal model. Its 
 4. Build a VisualizerSceneSnapshot, create a fixed-observer frame, resolve it with VisualizerFrameResolver, and encode each resolved draw through VisualizerWorkloadEncoder.
 5. Combine the encoded arrays and submit that workload to VulkanGpuDevice.RenderIndexedAsync on the selected Mesa lavapipe software Vulkan adapter.
 6. Verify indexed-instanced pixels and background, compute-to-render output, and depth occlusion after reversing near/far submission order.
+7. Write a deterministic manifest containing the source fixture/facility/experiment/model versions, semantic-to-Visualizer/resource mapping, scene revision, adapter/queue identity, source commit and Actions run identity, workload SHA-256, and pixel-readback SHA-256 values.
+8. Preserve raw 64×64 pixel readbacks for indexed instancing, compute-to-render, and reversed-depth order.
 
 The proof uses illustrative geometry and fixed presentation colors to make identity-to-draw mapping observable. It is not a scientific visualization of the fixture's 24 W / 120 J result, and it does not recalculate the Physics model.
 
@@ -30,7 +32,7 @@ The Build and test Visualize workflow:
 - runs this proof harness;
 - records the explicit SOFTWARE_VULKAN_ONLY evidence classification.
 
-The four-job integration result is [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226), including Vulkan job 146328220089.
+The four-job integration result is [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226), including Vulkan job 146328220089. The current workflow also uploads a laboratory-scene-pixel-proof artifact containing manifest.json and the raw RGBA readbacks; that artifact retention is being validated on the latest source revision.
 
 ## What this proves
 
@@ -38,6 +40,7 @@ The four-job integration result is [Build and test #1818](https://github.com/Tre
 - Three distinct scientific semantic IDs survive the public Visualize scene/frame/resource/workload path.
 - The resulting encoded workload reaches the existing offscreen Vulkan indexed-instancing renderer.
 - Pixel assertions cover indexed instancing, same-queue compute-to-render, and order-independent depth occlusion on Mesa lavapipe.
+- The workflow artifact preserves the exact source-to-entity/resource mapping, workload digest, adapter and queue class, source/run identity, and raw pixel bytes for later inspection.
 
 ## What this does not prove
 
