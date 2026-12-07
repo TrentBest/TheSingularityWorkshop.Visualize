@@ -93,12 +93,18 @@ jobs:
               raise SystemExit("Pages assembly is missing required entrypoints: " + ", ".join(missing))
 
           html = (root / "index.html").read_text(encoding="utf-8")
-          for required_link in (
+          console_js = (root / "docs/experience/visualize-lab-console.js").read_text(encoding="utf-8")
+          for destination in (
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/",
               "samples/SoldierField/WebGpuRunner/",
               "samples/Starbase01/WebGpuRunner/",
               "samples/NormalLightingLab/",
+          ):
+              if destination not in console_js and destination not in html:
+                  raise SystemExit(f"Instrument registry lost runnable destination: {destination}")
+          for required_link in (
+              "samples/PrimitiveGallery/index.html",
               "docs/GALLERY.md",
               "docs/assets/moniker.svg",
               "docs/experience/visualize-cinematic.css",
