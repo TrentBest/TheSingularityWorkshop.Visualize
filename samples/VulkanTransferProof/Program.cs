@@ -12,9 +12,12 @@ var software = adapters.FirstOrDefault(adapter => adapter.Type == GpuAdapterType
 Console.WriteLine($"SOFTWARE_VULKAN_ADAPTER={software.Name}");
 Console.WriteLine($"ADAPTER_ID={software.AdapterId}");
 
-await using var device = await VulkanGpuDevice.CreateAsync(software.AdapterId);
+await using var device = await VulkanGpuDevice.CreateGraphicsComputeAsync(software.AdapterId);
 if (!device.Info.IsSoftware)
     throw new InvalidOperationException("The selected Vulkan adapter was not classified as software.");
+if (!device.SupportsCompute)
+    throw new InvalidOperationException("The selected Vulkan queue family does not expose compute capability.");
+Console.WriteLine($"SELECTED_QUEUE_CAPABILITIES={device.SelectedQueueCapabilities}");
 
 var offscreenColorFormat = device.SelectOffscreenColorFormat();
 Console.WriteLine($"OFFSCREEN_COLOR_FORMAT={offscreenColorFormat}");
@@ -96,6 +99,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         ?? throw new InvalidOperationException("VULKAN_SHADER_DIR must point to the compiled deterministic SPIR-V shaders.");
     var vertexShader = await File.ReadAllBytesAsync(Path.Combine(shaderDirectory, "triangle.vert.spv"));
     var fragmentShader = await File.ReadAllBytesAsync(Path.Combine(shaderDirectory, "triangle.frag.spv"));
+    var computeShader = await File.ReadAllBytesAsync(Path.Combine(shaderDirectory, "instance-tint.comp.spv"));
 
     await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
     var drawPixels = await device.RenderIndexedAsync(
@@ -119,6 +123,23 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
     Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
+
+    // The compute stage rewrites the first selected instance tint in-place.
+    // The following graphics draw must consume that same storage/vertex buffer.
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
+    var computedPixels = await device.RenderIndexedWithComputeAsync(
+        offscreenImage, workload, computeShader, vertexShader, fragmentShader);
+    var expectedMagenta = new byte[] { 255, 0, 255, 255 };
+    if (!computedPixels.AsSpan(leftCenterOffset, 4).SequenceEqual(expectedMagenta))
+        throw new InvalidOperationException(
+            $"Compute-to-render left pixel mismatch: {string.Join(',', computedPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
+    if (!computedPixels.AsSpan(rightCenterOffset, 4).SequenceEqual(expectedGreen))
+        throw new InvalidOperationException(
+            $"Compute-to-render right pixel mismatch: {string.Join(',', computedPixels.AsSpan(rightCenterOffset, 4).ToArray())}.");
+    if (computedPixels[cornerOffset] != 0 || computedPixels[cornerOffset + 1] != 0 ||
+        computedPixels[cornerOffset + 2] != 0 || computedPixels[cornerOffset + 3] != 255)
+        throw new InvalidOperationException("Compute-to-render background pixel was not opaque black.");
+    Console.WriteLine("COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE");
 
     // Reverse the overlapping near/far instances. The same red surface must win
     // even when it is submitted after the farther blue surface.
@@ -198,9 +219,9 @@ await AssertThrowsAsync<ObjectDisposedException>(
     async () => await device.ReadbackAsync(buffer, 16),
     "readback from a disposed buffer");
 
-Console.WriteLine("PASS: software Vulkan device creation, native allocation, fenced uploads/readbacks, repeated range replacement, bounds, cancellation, and disposal.");
+Console.WriteLine("PASS: software Vulkan device creation, native allocation, fenced transfers, compute-to-render, indexed instancing, depth occlusion, bounds, cancellation, and disposal.");
 Console.WriteLine("EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY");
-Console.WriteLine("NOT_PROVEN=physical GPU performance, compute-to-render, Renderer-driven live scene, AnyApp host presentation");
+Console.WriteLine("NOT_PROVEN=physical GPU performance, Renderer-driven live scene, AnyApp host presentation");
 
 static void AssertEqual(byte[] expected, byte[] actual, string operation)
 {
