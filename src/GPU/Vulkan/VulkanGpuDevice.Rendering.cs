@@ -64,6 +64,8 @@ public sealed unsafe partial class VulkanGpuDevice
                 throw new ArgumentException("The image is not a live resource owned by this Vulkan device.", nameof(image));
             if (image.CurrentLayout != ImageLayout.ColorAttachmentOptimal)
                 throw new InvalidOperationException("The offscreen image must be in ColorAttachmentOptimal before rendering.");
+            if (computeShaderSpirV.HasValue && !SupportsCompute)
+                throw new InvalidOperationException("Compute-to-render requires a queue family with both graphics and compute capabilities.");
             if (workload.VertexCount < 3 || workload.IndexCount < 3)
                 throw new ArgumentException("An indexed triangle requires at least three vertices and three indices.", nameof(workload));
             if (workload.Vertices.Length % VisualizerWorkloadEncoder.VertexStrideBytes != 0 ||
