@@ -82,6 +82,7 @@ jobs:
               "samples/Starbase01/WebGpuRunner/starbase-geometry.mjs",
               "samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs",
               "samples/NormalLightingLab/index.html",
+              "samples/VulkanTransferProof/README.md",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           if missing:
@@ -102,7 +103,8 @@ jobs:
               "data-arrival-next",
               "data-arrival-skip",
               "data-arrival-replay",
-              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832",
+              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521",
+              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226",
               "samples/Starbase01/WebGpuRunner/",
               "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/master/docs/ARCHITECTURE.md",
               "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/master/docs/FSM_API_BOUNDARY.md",
