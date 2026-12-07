@@ -105,9 +105,10 @@ jobs:
               "data-arrival-replay",
               "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521",
               "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226",
+              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/samples/VulkanTransferProof/README.md",
               "samples/Starbase01/WebGpuRunner/",
-              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/master/docs/ARCHITECTURE.md",
-              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/master/docs/FSM_API_BOUNDARY.md",
+              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/ARCHITECTURE.md",
+              "https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/FSM_API_BOUNDARY.md",
           ):
               if required_link not in html:
                   raise SystemExit(f"Landing page lost required local destination: {required_link}")
