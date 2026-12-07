@@ -223,14 +223,33 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         {
             id = $"laboratory-specimen:{laboratoryFixture.FixtureId}",
             revision = instanceBuffer.Revision,
-            semanticMappings = laboratoryFixture.SemanticIds.Select((semanticId, index) => new
+            semanticMappings = laboratoryFixture.SemanticIds.Select((semanticId, index) =>
             {
-                semanticId,
-                visualizerEntityId = StableEntityId(semanticId),
-                geometryResourceId = 1,
-                materialResourceId = 2,
-                instanceResourceId = 3,
-                firstInstance = new[] { 1, 2, 3 }[index]
+                var entityId = StableEntityId(semanticId);
+                var sourceFirstInstance = new[] { 1, 2, 3 }[index];
+                return new
+                {
+                    semanticId,
+                    visualizerEntityId = entityId,
+                    sceneObjectEntityId = entityId,
+                    resolvedDrawIndex = index,
+                    resources = new
+                    {
+                        geometryResourceId = 1,
+                        materialResourceId = 2,
+                        instanceResourceId = 3
+                    },
+                    drawCommand = new
+                    {
+                        indexCount = 3,
+                        firstIndex = 0,
+                        vertexOffset = 0,
+                        representation = VisualizerRepresentation.Near.ToString(),
+                        instanceCount = 1,
+                        sourceFirstInstance,
+                        compactedWorkloadInstanceIndex = index
+                    }
+                };
             }).ToArray()
         },
         workload = new
