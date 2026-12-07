@@ -2,6 +2,8 @@
 
 # ✳️ 00 The Singularity Workshop — Visualize
 
+> **Interactive Pages experience:** [Visualize Laboratory Console](docs/experience/VISUALIZE_LAB_CONSOLE.md) — five selectable experiments, execution profiles, and evidence boundaries.
+
 [![Build Status](https://img.shields.io/github/actions/workflow/status/TrentBest/TheSingularityWorkshop.Visualize/build.yml?branch=development&style=flat-square&logo=github)](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/build.yml)
 [![Coverage](https://img.shields.io/codecov/c/github/TrentBest/TheSingularityWorkshop.Visualize/development?style=flat-square&logo=codecov)](https://codecov.io/gh/TrentBest/TheSingularityWorkshop.Visualize/branch/development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
