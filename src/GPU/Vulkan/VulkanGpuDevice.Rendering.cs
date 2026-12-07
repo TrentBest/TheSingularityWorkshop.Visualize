@@ -14,8 +14,9 @@ public sealed unsafe partial class VulkanGpuDevice
     /// <remarks>
     /// This graphics path uses a position-only vertex stream (XYZ float32), uint32 indices,
     /// the existing 80-byte row-major instance records (matrix followed by RGBA), a cleared
-    /// depth attachment with LESS comparison, no descriptors, and a caller-supplied reproducible
-    /// SPIR-V pair. The workload encoder
+    /// depth attachment with LESS comparison, and a caller-supplied reproducible SPIR-V pair.
+    /// The optional compute path uses one storage-buffer descriptor and an explicit dependency.
+    /// The workload encoder
     /// compacts the requested FirstInstance range, so the Vulkan draw's firstInstance is zero.
     /// </remarks>
     public ValueTask<byte[]> RenderIndexedAsync(
@@ -234,7 +235,7 @@ public sealed unsafe partial class VulkanGpuDevice
                         throw new InvalidOperationException($"Vulkan compute pipeline-layout creation failed: {computeLayoutResult}.");
                     computePipelineLayoutCreated = true;
 
-                    var computeEntryPoint = Encoding.ASCII.GetBytes("main\\0");
+                    var computeEntryPoint = Encoding.ASCII.GetBytes("main\0");
                     fixed (byte* pComputeEntryPoint = computeEntryPoint)
                     {
                         var computeStage = new PipelineShaderStageCreateInfo
