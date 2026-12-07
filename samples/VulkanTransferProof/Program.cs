@@ -494,7 +494,7 @@ static byte[] EncodePngRgba8(byte[] rgba, int width, int height)
 
     using var compressed = new MemoryStream();
     using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
-        scanlines.ToArray().AsSpan().CopyTo(zlib);
+        zlib.Write(scanlines.ToArray());
 
     using var png = new MemoryStream();
     png.Write([137, 80, 78, 71, 13, 10, 26, 10]);
