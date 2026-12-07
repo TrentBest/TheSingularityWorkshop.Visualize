@@ -1,0 +1,24 @@
+#version 450
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+struct InstanceRecord
+{
+    mat4 transform;
+    vec4 tint;
+};
+
+layout(set = 0, binding = 0, std430) buffer InstanceRecords
+{
+    InstanceRecord instances[];
+};
+
+void main()
+{
+    // The fixture dispatches one workgroup. Rewrite the first selected
+    // instance's tint while leaving its 64-byte matrix and remaining records intact.
+    if (gl_GlobalInvocationID.x == 0u)
+    {
+        instances[0].tint = vec4(1.0, 0.0, 1.0, 1.0);
+    }
+}
