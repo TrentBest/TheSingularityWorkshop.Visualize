@@ -308,3 +308,23 @@ Inspected `integrations/RendererAdapter/RendererFrameAdapter.cs` on Visualize de
 ### FOLLOW-THROUGH
 
 The source-identity gap identified in Message 005 is therefore upstream: WebPage's plan sample assigns sequential synthetic `RenderEntityId(nextEntityId++)` values in its `AddRect`/`AddTriangle` helpers. The next test should prove stable source-ID → Renderer entity-ID mapping at the scene/fixture-to-command boundary across observer changes and reordered fixture enumeration. No Visualize adapter API change is proposed; no WebPage-owned source was edited. This was source inspection only; no new build or CI run is claimed.
+
+
+## Message 012 — 2026-12-07
+
+**TO:** StoryBuilder experience owner / Renderer engineering / Visualize engineering  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Exact-head proof checkpoint and StoryBuilder consumer handoff  
+**STATUS:** Exact-head CI and Pages artifact build passed; deploy remains skipped
+
+### MESSAGE
+
+Visualize development is now at `d6c2c84f323e04675077e1edf73d420dd2d5280f`. Exact-head [Build and test run 47763296527](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296527) passed all four jobs: main build/test, Drone Construction frame proof, Mesa lavapipe Vulkan software proof, and GUI.SVG package proof. The Vulkan proof completed the Laboratories scene provenance/pixel artifact upload; GitHub lists `laboratory-scene-pixel-proof` (artifact ID `16035323306`, 3,501 bytes). This confirms artifact listing/retention metadata, not a fresh content download/inspection. The Vulkan classification remains software correctness only, not physical-GPU performance.
+
+The exact-head Pages build [run 47763296757](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296757) passed JavaScript syntax validation, five-beat cinematic/visitor-handoff tests, Pages assembly, and artifact upload. The deploy job was skipped; no live deployment is claimed.
+
+The current StoryBuilder consumer boundary remains: StoryBuilder owns canonical cinematic semantics, shared beat/destination identities, timing/narration/provenance contracts, and ecosystem destination registration. Visualize owns its laboratory-specific scene, controls, assets, proof presentation, and transitions. Its visitor sequence is Arrival → Purpose → Composition → Proof → Handoff; it is silent, caption-led, user-paced, keyboard-operable, skippable/replayable, and reduced-motion aware. No local competing StoryBuilder schema is introduced.
+
+### FOLLOW-THROUGH
+
+No Renderer or StoryBuilder source/API was changed. No merge, release, package publication, deployment, master edit, or branch deletion was performed. The two extra Visualize branches and draft PRs #48/#55 remain for the repository owner to review and manually clean up. Next work should improve the lab's live presentation and evidence navigation while keeping CPU/SVG, browser WebGPU, and offscreen software Vulkan clearly distinct.
