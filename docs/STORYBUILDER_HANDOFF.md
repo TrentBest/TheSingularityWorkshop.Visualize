@@ -93,16 +93,21 @@ Suggested visitor-facing framing: **“Three selected instance records made it t
 - The Vulkan indexed-instancing and depth-tested increments are pixel-verified on Mesa lavapipe inside Visualize. The proof uses the existing 80-byte row-major records, one indexed-instanced draw, a non-symmetric transform, per-instance tint, and non-zero source `FirstInstance`; overlapping near/far geometry is tested in both submission orders. No Renderer API change is currently indicated. Compute-to-render is the next distinct native-rendering milestone.
 - No Renderer API change is currently indicated.
 
-## Next native-rendering gate: compute-to-render
+## Compute-to-render implementation checkpoint
 
-The graphics and depth path is real; compute-to-render is not implemented yet. Source inspection establishes the current boundary:
+The graphics and depth path remains pixel-verified on Mesa lavapipe. The first same-queue compute-to-render implementation is now present in source, but its exact-head proof is pending:
 
-- `GpuBufferUsage.ShaderRead` and `ShaderWrite` already map to Vulkan storage-buffer creation usage.
-- The current Vulkan graphics path has no compute shader stage, compute pipeline, descriptor set, or `CmdDispatch`.
-- Default `CreateAsync` selects a graphics-capable queue. The new explicit `CreateGraphicsComputeAsync` path requires a single graphics+compute family through `VulkanQueueFamilySelector`, and the device exposes the selected flags. This is capability selection only; no compute pipeline, descriptor set, dispatch, or compute-to-render dependency exists yet.
-- The graphics path uploads its vertex/index/instance streams before recording its graphics command buffer. There is no same-command-buffer compute-write to vertex-input-read dependency today.
+- `GpuBufferUsage.ShaderRead` and `ShaderWrite` map to Vulkan storage-buffer creation usage.
+- `RenderIndexedWithComputeAsync()` creates a compute shader module, descriptor-set layout/pool/set, and compute pipeline.
+- The existing 80-byte instance buffer is allocated with both storage-buffer and vertex-buffer usage. The compute shader writes the first instance tint in-place; the same buffer is then bound as the graphics instance-rate stream.
+- The command buffer records `CmdDispatch`, followed by an explicit `COMPUTE_SHADER / SHADER_WRITE` → `VERTEX_INPUT / VERTEX_ATTRIBUTE_READ` buffer dependency, then the indexed graphics draw.
+- `CreateGraphicsComputeAsync()` and `VulkanQueueFamilySelector` require a single queue family with both graphics and compute capabilities. The sample now uses this path and fails closed if compute is unavailable.
+- `samples/VulkanTransferProof/Shaders/instance-tint.comp` writes magenta to the first instance. The sample asserts that the left pixel becomes magenta while the right green instance and opaque-black background remain unchanged.
+- The Build workflow compiles the compute shader to SPIR-V before running the Mesa lavapipe harness.
 
-The next proof should write deterministic vertex or instance data into a storage buffer with a compute shader, issue an explicit compute-shader-write → vertex-input-read buffer dependency, consume that same buffer in the graphics draw, and verify the resulting pixels through the existing lavapipe readback harness. Queue capability selection must be explicit: prefer a graphics+compute family for the first same-queue proof; if a separate compute queue is ever used, model queue-family ownership and synchronization rather than assuming the queues can share resources implicitly. Do not label compute-to-render complete until the pixel assertion proves the graphics stage consumed the compute result.
+The current implementation head is `d408e8d7f7138b72826b76c7762abfcd56dddc79`; [Build and test #1808](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723065378) is queued. Compilation, dispatch, synchronization, and the pixel assertion are **not yet verified**. Until that run passes, keep compute-to-render classified as implemented/pending evidence, not complete.
+
+Next: inspect the exact-head workflow result, fix any compile/runtime/synchronization failures, and retain the marker only when the pixel assertion proves the graphics stage consumed the compute-written value. The first proof remains same-queue; any later separate-queue design must model ownership transfer and inter-queue synchronization explicitly. No physical-GPU, AnyApp host-presentation, or live Renderer-driven native-scene claim follows from this offscreen proof.
 
 ## Links for StoryBuilder
 
