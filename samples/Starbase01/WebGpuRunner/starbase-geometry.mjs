@@ -95,8 +95,34 @@ function panel(id, center, size, color) {
   }
 }
 
+function starfield(count = 180) {
+  // Fixed-seed xorshift sequence keeps the sky byte-identical across builds.
+  let state = 0x51ba5e01;
+  const random = () => {
+    state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+    return (state >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < count; i++) {
+    const y = random() * 2 - 1;
+    const angle = random() * TAU;
+    const radial = Math.sqrt(1 - y * y);
+    const shell = 290 + random() * 35;
+    const center = [radial * Math.cos(angle) * shell, y * shell, radial * Math.sin(angle) * shell];
+    const size = 0.12 + random() * 0.25;
+    const color = [0.48 + random() * 0.28, 0.62 + random() * 0.28, 0.72 + random() * 0.28];
+    const end = begin("sky.star." + String(i).padStart(3, "0"), "background-star");
+    const [x, sy, z] = center;
+    // Two crossed quads keep the point visible from arbitrary survey angles.
+    quad([x-size,sy-size,z],[x+size,sy-size,z],[x+size,sy+size,z],[x-size,sy+size,z],color);
+    quad([x,sy-size,z-size],[x,sy-size,z+size],[x,sy+size,z+size],[x,sy+size,z-size],color);
+    end({ center, size });
+  }
+}
+
 export function buildStarbaseGeometry() {
   vertices.length=0; components.length=0;
+  // Fixed-seed distant starfield: visual backdrop, not physical celestial bodies.
+  starfield();
   // Planetary backdrop: authored visual survey geometry, not a Physics body.
   sphere("planet.surface", [0,-145,0], 105, (latitude, longitude) => {
     const latitudeBand = Math.abs(Math.sin(latitude));
