@@ -57,3 +57,8 @@ The four-job integration result [Build and test #1818](https://github.com/TrentB
 - Production materials, lighting, camera composition, or a complete general-purpose rendering pipeline.
 
 Those are separate implementation and evidence gates. Keep the software-Vulkan classification visible wherever this proof is presented.
+
+
+## Exact-head rerun — 2026-12-07
+
+The corrected PNG dimension conversions and semantic-identity selector are present in development source `d6c2c84f323e04675077e1edf73d420dd2d5280f`. Exact-head [Build and test run 47763296527](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296527), Vulkan job `146442598506`, completed the upload/readback, compute-to-render, indexed-draw, manifest-validation, and artifact-upload steps successfully on Mesa lavapipe. GitHub lists `laboratory-scene-pixel-proof` as artifact ID `16035323306` (3,501 bytes; expires 2027-03-07). This checkpoint verifies successful upload and artifact listing, not a fresh download/content inspection. Preserve the `SOFTWARE_VULKAN_ONLY` classification; this is not physical-GPU performance, scientific measurement, a live Renderer-driven Vulkan scene, or host-window presentation.
