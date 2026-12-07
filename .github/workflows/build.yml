@@ -67,7 +67,14 @@ jobs:
         env:
           VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
           LABORATORY_SPECIMEN_PATH: ./SingularityLaboratories/samples/ScientificSceneSpecimen/specimen.json
+          LABORATORY_SCENE_ARTIFACT_DIRECTORY: ./artifacts/laboratory-scene
         run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
+      - name: Upload Laboratories scene provenance and pixel evidence
+        uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
+        with:
+          name: laboratory-scene-pixel-proof
+          path: ./artifacts/laboratory-scene/
+          if-no-files-found: error
 
   # Exercise the reusable GUI.SVG package as its own deliverable while the
   # Visualize contract/build lane runs independently. This creates a CI artifact
