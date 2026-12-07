@@ -185,6 +185,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         {
             repository = "TrentBest/TheSingularityWorkshop.SingularityLaboratories",
             branch = "development",
+            specimenSha256 = laboratoryFixture.SpecimenSha256,
             fixtureId = laboratoryFixture.FixtureId,
             fixtureVersion = laboratoryFixture.FixtureVersion,
             facilityId = laboratoryFixture.FacilityId,
@@ -336,11 +337,13 @@ static (
     string ExperimentVersion,
     string ModelId,
     string ModelVersion,
+    string SpecimenSha256,
     string[] SemanticIds) LoadLaboratoryFixture()
 {
     var path = Environment.GetEnvironmentVariable("LABORATORY_SPECIMEN_PATH")
         ?? throw new InvalidOperationException("LABORATORY_SPECIMEN_PATH must point to the checked-out Laboratories specimen manifest.");
-    using var document = JsonDocument.Parse(File.ReadAllText(path));
+    var specimenBytes = File.ReadAllBytes(path);
+    using var document = JsonDocument.Parse(specimenBytes);
     var root = document.RootElement;
     RequireString(root, "fixtureId", "singularity-laboratories.electrical-thermal-teaching-specimen");
     RequireString(root, "fixtureVersion", "1.0.0");
@@ -439,6 +442,7 @@ static (
         experiment.GetProperty("version").GetString()!,
         experiment.GetProperty("modelId").GetString()!,
         experiment.GetProperty("modelVersion").GetString()!,
+        Convert.ToHexString(SHA256.HashData(specimenBytes)).ToLowerInvariant(),
         semanticIds);
 }
 
