@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
+using System.IO.Compression;
 using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 using TheSingularityWorkshop.Visualize.GPU.Vulkan;
@@ -132,6 +133,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         throw new InvalidOperationException(
             $"Indexed instanced background pixel mismatch: {string.Join(',', drawPixels.AsSpan(cornerOffset, 4).ToArray())}.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.rgba"), drawPixels);
+    var indexedInstancedPng = EncodePngRgba8(NormalizeRgba8(drawPixels, offscreenImage.Format), offscreenImage.Width, offscreenImage.Height);
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "indexed-instanced.png"), indexedInstancedPng);
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
     Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
 
@@ -151,6 +154,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         computedPixels[cornerOffset + 2] != 0 || computedPixels[cornerOffset + 3] != 255)
         throw new InvalidOperationException("Compute-to-render background pixel was not opaque black.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.rgba"), computedPixels);
+    var computeToRenderPng = EncodePngRgba8(NormalizeRgba8(computedPixels, offscreenImage.Format), offscreenImage.Width, offscreenImage.Height);
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "compute-to-render.png"), computeToRenderPng);
     Console.WriteLine("COMPUTE_TO_RENDER_PIXEL_PROOF=64x64:COMPUTE_MAGENTA_INSTANCE:VERTEX_INPUT_CONSUMED:SAME_QUEUE");
 
     // Reverse the overlapping near/far instances. The same red surface must win
@@ -171,6 +176,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         throw new InvalidOperationException(
             $"Depth order-reversal proof failed; near red pixel was {string.Join(',', reversedPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.rgba"), reversedPixels);
+    var depthOrderReversedPng = EncodePngRgba8(NormalizeRgba8(reversedPixels, offscreenImage.Format), offscreenImage.Width, offscreenImage.Height);
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "depth-order-reversed.png"), depthOrderReversedPng);
     Console.WriteLine("DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT");
 
     using var workloadHasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -235,7 +242,13 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             format = offscreenImage.Format.ToString(),
             indexedInstancedSha256 = Sha256Hex(drawPixels),
             computeToRenderSha256 = Sha256Hex(computedPixels),
-            depthOrderReversedSha256 = Sha256Hex(reversedPixels)
+            depthOrderReversedSha256 = Sha256Hex(reversedPixels),
+            images = new
+            {
+                indexedInstanced = new { file = "indexed-instanced.png", sha256 = Sha256Hex(indexedInstancedPng) },
+                computeToRender = new { file = "compute-to-render.png", sha256 = Sha256Hex(computeToRenderPng) },
+                depthOrderReversed = new { file = "depth-order-reversed.png", sha256 = Sha256Hex(depthOrderReversedPng) }
+            }
         }
     };
     var manifestJson = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
@@ -444,6 +457,88 @@ static (
         experiment.GetProperty("modelVersion").GetString()!,
         Convert.ToHexString(SHA256.HashData(specimenBytes)).ToLowerInvariant(),
         semanticIds);
+}
+
+static byte[] NormalizeRgba8(byte[] pixels, Silk.NET.Vulkan.Format format)
+{
+    if (pixels.Length % 4 != 0)
+        throw new ArgumentException("RGBA readback data must contain complete four-byte pixels.", nameof(pixels));
+
+    var rgba = pixels.ToArray();
+    if (format == Silk.NET.Vulkan.Format.B8G8R8A8Unorm)
+    {
+        for (var offset = 0; offset < rgba.Length; offset += 4)
+            (rgba[offset], rgba[offset + 2]) = (rgba[offset + 2], rgba[offset]);
+    }
+    else if (format != Silk.NET.Vulkan.Format.R8G8B8A8Unorm)
+    {
+        throw new NotSupportedException($"PNG evidence does not support Vulkan readback format '{format}'.");
+    }
+
+    return rgba;
+}
+
+static byte[] EncodePngRgba8(byte[] rgba, int width, int height)
+{
+    if (width <= 0 || height <= 0)
+        throw new ArgumentOutOfRangeException(nameof(width), "PNG dimensions must be positive.");
+    if (rgba.Length != checked(width * height * 4))
+        throw new ArgumentException("RGBA byte count does not match the requested PNG dimensions.", nameof(rgba));
+
+    using var scanlines = new MemoryStream(checked((width * 4 + 1) * height));
+    for (var row = 0; row < height; row++)
+    {
+        scanlines.WriteByte(0); // PNG filter type None.
+        scanlines.Write(rgba, row * width * 4, width * 4);
+    }
+
+    using var compressed = new MemoryStream();
+    using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+        scanlines.ToArray().AsSpan().CopyTo(zlib);
+
+    using var png = new MemoryStream();
+    png.Write([137, 80, 78, 71, 13, 10, 26, 10]);
+    var header = new byte[13];
+    BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(0, 4), (uint)width);
+    BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(4, 4), (uint)height);
+    header[8] = 8; // Bit depth.
+    header[9] = 6; // Truecolour with alpha (RGBA).
+    WritePngChunk(png, "IHDR", header);
+    WritePngChunk(png, "IDAT", compressed.ToArray());
+    WritePngChunk(png, "IEND", []);
+    return png.ToArray();
+}
+
+static void WritePngChunk(Stream output, string type, byte[] data)
+{
+    var typeBytes = Encoding.ASCII.GetBytes(type);
+    if (typeBytes.Length != 4)
+        throw new ArgumentException("PNG chunk types must contain exactly four ASCII characters.", nameof(type));
+
+    Span<byte> length = stackalloc byte[4];
+    BinaryPrimitives.WriteUInt32BigEndian(length, (uint)data.Length);
+    output.Write(length);
+    output.Write(typeBytes);
+    output.Write(data);
+
+    var crcInput = new byte[typeBytes.Length + data.Length];
+    typeBytes.CopyTo(crcInput, 0);
+    data.CopyTo(crcInput, typeBytes.Length);
+    Span<byte> crc = stackalloc byte[4];
+    BinaryPrimitives.WriteUInt32BigEndian(crc, PngCrc32(crcInput));
+    output.Write(crc);
+}
+
+static uint PngCrc32(ReadOnlySpan<byte> bytes)
+{
+    var crc = 0xffffffffu;
+    foreach (var value in bytes)
+    {
+        crc ^= value;
+        for (var bit = 0; bit < 8; bit++)
+            crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+    }
+    return ~crc;
 }
 
 static void RequireString(JsonElement element, string property, string expected)
