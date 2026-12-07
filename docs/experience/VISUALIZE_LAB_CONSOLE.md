@@ -31,3 +31,8 @@ The registry lives in `docs/experience/visualize-lab-console.js`. It is intentio
 ## Accessibility and fallback
 
 Instrument choices are native buttons with `aria-pressed` state. The iframe title, execution classification, and standalone destination update together. The five-beat arrival remains silent, caption-led, user-paced, skippable, replayable, keyboard-operable, and reduced-motion aware. On narrow screens, the instrument rail and evidence panels reflow into a vertically scrollable layout rather than clipping the experiment.
+
+
+## Build verification — 2026-12-07
+
+The current console implementation at source commit `e66f663d1b039bf7808061d3e0d50f96a2dea618` passed the Pages workflow [run 47946926131](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47946926131). JavaScript syntax validation, cinematic/handoff tests, instrument-routing tests, required-entrypoint and destination validation, Jazz Hands stamping, and Pages artifact upload all passed. The `github-pages` artifact (ID `16114909534`, 321,737 bytes) was listed by GitHub; this confirms successful artifact creation/retention metadata, not an independent download or browser visual inspection. The deploy job was skipped. No live Pages deployment is claimed.
