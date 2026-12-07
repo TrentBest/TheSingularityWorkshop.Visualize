@@ -16,8 +16,12 @@ The fixture describes a deterministic educational electrical/thermal model. Its 
 4. Build a VisualizerSceneSnapshot, create a fixed-observer frame, resolve it with VisualizerFrameResolver, and encode each resolved draw through VisualizerWorkloadEncoder.
 5. Combine the encoded arrays and submit that workload to VulkanGpuDevice.RenderIndexedAsync on the selected Mesa lavapipe software Vulkan adapter.
 6. Verify indexed-instanced pixels and background, compute-to-render output, and depth occlusion after reversing near/far submission order.
-7. Write a deterministic manifest containing the source fixture/facility/experiment/model versions, semantic-to-Visualizer/resource mapping, scene revision, adapter/queue identity, source commit and Actions run identity, workload SHA-256, and pixel-readback SHA-256 values.
-8. Preserve raw 64×64 pixel readbacks for indexed instancing, compute-to-render, and reversed-depth order.
+7. Preserve three raw 64×64 RGBA readbacks and three normalized RGBA8 PNG images:
+   - `indexed-instanced.rgba` / `indexed-instanced.png`
+   - `compute-to-render.rgba` / `compute-to-render.png`
+   - `depth-order-reversed.rgba` / `depth-order-reversed.png`
+8. Validate each PNG before retention: signature, IHDR dimensions/format, chunk CRCs, zlib payload, scanline filters, and byte-for-byte equality with the normalized source pixels.
+9. Write a deterministic manifest containing the source fixture/facility/experiment/model versions, semantic-to-Visualizer/resource mapping, scene revision, adapter/queue identity, source commit and Actions run identity, workload SHA-256, raw pixel-readback SHA-256 values, and PNG SHA-256 values.
 
 The proof uses illustrative geometry and fixed presentation colors to make identity-to-draw mapping observable. It is not a scientific visualization of the fixture's 24 W / 120 J result, and it does not recalculate the Physics model.
 
@@ -27,12 +31,13 @@ The Build and test Visualize workflow:
 
 - installs the Vulkan loader, Mesa lavapipe, Vulkan tools, and shader compiler;
 - sparse-checks out the Laboratories specimen folder;
-- sets LABORATORY_SPECIMEN_PATH and VULKAN_SHADER_DIR;
+- sets `LABORATORY_SPECIMEN_PATH` and `VULKAN_SHADER_DIR`;
 - compiles the vertex, fragment, and compute shaders;
 - runs this proof harness;
-- records the explicit SOFTWARE_VULKAN_ONLY evidence classification.
+- validates the manifest's semantic mappings, resource/draw ranges, PNG signatures and hashes, raw readback sizes and hashes;
+- uploads `manifest.json`, all three raw RGBA readbacks, and all three PNG images as the `laboratory-scene-pixel-proof` artifact, failing if the artifact directory is empty.
 
-The four-job integration result is [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226), including Vulkan job 146328220089. The current workflow also uploads a laboratory-scene-pixel-proof artifact containing manifest.json and the raw RGBA readbacks; that artifact retention is being validated on the latest source revision.
+The four-job integration result [Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226) passed the original Laboratories-backed pixel proof, but predates the PNG and artifact-retention implementation. The first later exact-head run [Build and test #1848](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47756679815) passed the main build, GUI.SVG package proof, and Drone construction-frame proof, but its Vulkan harness failed to compile because the offscreen image dimensions were still passed as unsigned values to PNG helpers that require integers. The artifact-upload step was consequently skipped. Do not treat that run as PNG or artifact-retention verification; a successful run on the corrected source revision is still required.
 
 ## What this proves
 
@@ -40,7 +45,8 @@ The four-job integration result is [Build and test #1818](https://github.com/Tre
 - Three distinct scientific semantic IDs survive the public Visualize scene/frame/resource/workload path.
 - The resulting encoded workload reaches the existing offscreen Vulkan indexed-instancing renderer.
 - Pixel assertions cover indexed instancing, same-queue compute-to-render, and order-independent depth occlusion on Mesa lavapipe.
-- The workflow artifact preserves the exact source-to-entity/resource mapping, workload digest, adapter and queue class, source/run identity, and raw pixel bytes for later inspection.
+- The harness generates and internally round-trip-validates normalized PNG evidence while preserving the original raw pixel bytes.
+- The workflow is configured to retain the exact source-to-entity/resource mapping, workload digest, adapter and queue class, source/run identity, raw pixel bytes, and PNG images as a CI artifact. Actual artifact retention remains unverified until a successful exact-head run uploads it.
 
 ## What this does not prove
 
