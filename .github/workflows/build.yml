@@ -34,6 +34,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
           ref: development
           path: TheSingularityWorkshop.MicroBundleDomain
+      - name: Checkout Singularity Laboratories scientific specimen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.SingularityLaboratories
+          ref: development
+          path: SingularityLaboratories
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
           sudo apt-get update
@@ -57,6 +63,7 @@ jobs:
       - name: Execute native Vulkan upload/readback, compute-to-render, and indexed-draw proof
         env:
           VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
+          LABORATORY_SPECIMEN_PATH: ./SingularityLaboratories/samples/ScientificSceneSpecimen/specimen.json
         run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
 
   # Exercise the reusable GUI.SVG package as its own deliverable while the
