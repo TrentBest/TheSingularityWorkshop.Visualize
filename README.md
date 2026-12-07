@@ -11,7 +11,17 @@
 [![Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml/badge.svg?branch=master)](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml)
 > **Make the living world visible. Keep the world independent of its display.**
 
-**[Gallery](docs/GALLERY.md)** — short visual index · [MicroBundle delivery](docs/MICROBUNDLE.md) — capability identity and FSM_COS composition boundary · [SVG authoring model](docs/SVG_AUTHORING_MODEL.md) — typed authored vector scenes · [FSM_API boundary](docs/FSM_API_BOUNDARY.md) — direct vs. integration dependency · [Visualize-owned SVG backend](docs/STATIC_SVG_BACKEND.md) · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [GUI panel handoff](docs/GUI_PANEL_HANDOFF.md) — panel routing boundary and staged multi-panel plan
+**[Gallery](docs/GALLERY.md)** — short visual index · [Vulkan proof](samples/VulkanTransferProof/README.md) — Laboratories-backed semantic scene-to-pixel evidence · [MicroBundle delivery](docs/MICROBUNDLE.md) — capability identity and FSM_COS composition boundary · [SVG authoring model](docs/SVG_AUTHORING_MODEL.md) — typed authored vector scenes · [FSM_API boundary](docs/FSM_API_BOUNDARY.md) — direct vs. integration dependency · [Visualize-owned SVG backend](docs/STATIC_SVG_BACKEND.md) · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [GUI panel handoff](docs/GUI_PANEL_HANDOFF.md) — panel routing boundary and staged multi-panel plan
+
+## Laboratories-backed scientific scene-to-pixel proof
+
+The [shared Scientific Scene Specimen](https://github.com/TrentBest/TheSingularityWorkshop.SingularityLaboratories/tree/development/samples/ScientificSceneSpecimen) connects a Laboratories-owned, versioned educational experiment fixture to Visualize's existing Vulkan indexed-instancing proof. The Visualize harness reads the shared specimen.json; it does not copy the scientific values into a second fixture or reimplement the Physics equations.
+
+The proof validates the specimen's schema and educational-model classification, checks its expected observation, maps three stable scientific semantic IDs (resistive load, lumped thermal body, and electrical meter) to distinct VisualizerEntityId values, and resolves them through VisualizerSceneSnapshot → frame creation → VisualizerFrameResolver → VisualizerWorkloadEncoder. The combined encoded workload is submitted to the existing offscreen Vulkan indexed renderer. Geometry/material/instance resource IDs remain presentation identities, separate from scientific semantic IDs.
+
+[Build and test #1818](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226) passed all four jobs. Its Vulkan job 146328220089 verified the three semantic entities through the public scene/frame/resource path, indexed-instanced pixels, same-queue compute-to-render, and order-independent depth occlusion on Mesa lavapipe.
+
+**Evidence boundary:** this is a deterministic educational-model identity-to-pixel integration proof using illustrative scene geometry and fixed presentation colors. The fixture's expected 24 W demand and 120 J thermal transfer are regression expectations supplied by Laboratories; Visualize does not calculate or validate the physical model. This is not physical telemetry, calibrated instrumentation, a validated engineering prediction, physical-GPU performance, a live Renderer-driven Vulkan scene, or AnyApp/WPF host presentation. See the [Vulkan proof guide](samples/VulkanTransferProof/README.md) and [native Vulkan status](docs/GPU_NATIVE_VULKAN_DEVICE_PROOF.md).
 
 ## Deterministic environment-scene proof
 
