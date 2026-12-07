@@ -14,6 +14,7 @@ Open `http://localhost:8080/samples/Starbase01/WebGpuRunner/` in a current brows
 
 ## What is rendered
 
+- A deterministic 180-point starfield, generated from a fixed seed as crossed 3D quads; it is a visual backdrop, not physical celestial bodies.
 - A planetary backdrop with deterministic latitude/coast color bands; this is authored visual geometry, not a Physics body.
 - A rotating habitat torus, structural spokes, and central service spine.
 - Four lower-hub docking arms, approach collars, berths, and navigation beacons.
@@ -32,7 +33,7 @@ Choose **Play arrival** to watch the camera move from a planet-dominant establis
 node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs samples/Starbase01/WebGpuRunner/starbase-arrival-camera.test.mjs
 ```
 
-The tests verify coordinate identity, finite triangle-list data, stable unique component identities, contiguous component ranges, the authored planetary backdrop, expected station systems, deterministic rebuilds, and camera-path endpoints, bounds, monotonic approach, and continuity.
+The tests verify coordinate identity, finite triangle-list data, stable unique component identities, contiguous component ranges, the authored starfield and planetary backdrop, expected station systems, deterministic rebuilds, and camera-path endpoints, bounds, monotonic approach, and continuity.
 
 ## Honest boundary
 
