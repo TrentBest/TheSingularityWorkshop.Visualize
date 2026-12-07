@@ -332,7 +332,7 @@ static VisualizerWorkloadBytes EncodeSceneWorkload(
             instanceCount: 1,
             firstInstance: firstInstances[i],
             entity: entity);
-        objects.Add(new VisualizerSceneObject(entity, 0, true, [command]));
+        objects.Add(new VisualizerSceneObject(entity, firstInstances[i], true, [command]));
     }
 
     var scene = new VisualizerSceneSnapshot(
@@ -380,9 +380,9 @@ static VisualizerWorkloadBytes CombineWorkloads(IReadOnlyList<VisualizerWorkload
         for (var offset = 0; offset < workload.Indices.Length; offset += sizeof(uint))
         {
             var index = BinaryPrimitives.ReadUInt32LittleEndian(workload.Indices.AsSpan(offset, sizeof(uint)));
-            Span<byte> encoded = stackalloc byte[sizeof(uint)];
+            var encoded = new byte[sizeof(uint)];
             BinaryPrimitives.WriteUInt32LittleEndian(encoded, checked(index + vertexOffset));
-            indices.AddRange(encoded.ToArray());
+            indices.AddRange(encoded);
         }
         instances.AddRange(workload.Instances);
         vertexOffset = checked(vertexOffset + (uint)workload.VertexCount);
