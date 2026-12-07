@@ -32,7 +32,7 @@
     {
       label: "04 / 05 · PROOF",
       title: "A pixel is an observation.",
-      caption: "On Mesa llvmpipe software Vulkan, an indexed-instanced draw passed structured instance data into a 64×64 offscreen target. A separate depth proof showed near geometry occluding far geometry in either submission order. This is software-Vulkan pixel evidence—not physical-GPU performance, compute-to-render, AnyApp presentation, or a live Renderer-driven scene.",
+      caption: "On Mesa llvmpipe software Vulkan, indexed instancing and order-independent depth occlusion are pixel-verified. A same-queue compute shader also writes an instance record that the following graphics draw consumes from that same buffer; readback verifies the resulting magenta pixel. See Build and test #1812. This is software-Vulkan correctness evidence—not physical-GPU performance, AnyApp presentation, or a live Renderer-driven Vulkan scene.",
       evidence: true
     },
     {
