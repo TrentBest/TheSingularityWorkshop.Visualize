@@ -74,6 +74,10 @@ This folder records source-backed UML for individual C# files. Pages describe im
 
 The gate intentionally selects only top-level implementation files in these adapter folders. Nested `Proof/**` programs are executable evidence harnesses, not production adapter contracts; they are tracked separately with sample/proof documentation.
 
+## Sample behavior documentation
+
+Executable sample pages, browser WebGPU workloads, native proof programs and their evidence boundaries are mapped in [SAMPLE_BEHAVIOR_MAP.md](../SAMPLE_BEHAVIOR_MAP.md). This inventory is separate from the production UML gate and from the automated test behavior map.
+
 ## Test behavior documentation
 
 The checked-in automated test suites are mapped by behavior and evidence boundary in [TEST_BEHAVIOR_MAP.md](../TEST_BEHAVIOR_MAP.md). Tests remain executable specifications rather than production UML contracts; the map is maintained separately so a passing unit test is not mistaken for physical-GPU, native presentation, or browser parity evidence.
