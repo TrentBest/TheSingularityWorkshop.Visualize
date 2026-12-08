@@ -19,7 +19,7 @@ const source=fs.readFileSync("docs/experience/visualize-lab-console.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 assert.match(html,/id="lab-frame"/);
 assert.match(html,/data-lab-select="primitive"/);
-assert.match(html,/actions\/runs\/47763296527/);
+assert.match(html,/data-arrival-evidence href="https:\/\/github\.com\/TrentBest\/TheSingularityWorkshop\.Visualize\/actions\/workflows\/build\.yml"/, "the proof instrument must link to the maintained Build and test workflow, not a transient run ID");
 vm.runInNewContext(source,{document});
 assert.equal(document.documentElement.dataset.visualizeConsole,"ready");
 assert.equal(frame.src,"samples/PrimitiveGallery/index.html");
