@@ -1,6 +1,6 @@
 # UML source documentation
 
-This folder records source-backed UML for individual C# files. Pages describe implementation at the audited branch revision, not intended future behavior. The automated coverage gate currently enforces every root-level production contract and every production C# file under `src/GPU` (including Vulkan).
+This folder records source-backed UML for individual C# files. Pages describe implementation at the audited branch revision, not intended future behavior. The automated coverage gate currently enforces every root-level production contract, every production C# file under `src/GPU` (including Vulkan), and the top-level C# implementation files in the GUI.SVG and Renderer adapters.
 
 ## Core production contract coverage
 
@@ -60,13 +60,25 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `src/GPU/Vulkan/VulkanOffscreenImage.cs` | [VulkanOffscreenImage](GPU/Vulkan/VulkanOffscreenImage.cs.md) |
 | `src/GPU/Vulkan/VulkanQueueFamilySelector.cs` | [VulkanQueueFamilySelector](GPU/Vulkan/VulkanQueueFamilySelector.cs.md) |
 
-**Automated check:** `node scripts/test_uml_coverage.cjs` discovers all root-level C# files and all C# files under `src/GPU`, requires a path-preserving UML companion, and requires each source path to appear in this index.
+**Automated check:** `node scripts/test_uml_coverage.cjs` discovers root-level C# contracts, all C# files under `src/GPU`, and top-level adapter implementation files in `integrations/GuiSvg` and `integrations/RendererAdapter`; it requires a path-preserving UML companion and an index entry for each.
+
+
+## Cross-package integration adapters
+
+| Source path | UML page |
+|---|---|
+| `integrations/GuiSvg/GuiSvgVisualizerBackend.cs` | [GuiSvgVisualizerBackend](integrations/GuiSvg/GuiSvgVisualizerBackend.cs.md) |
+| `integrations/RendererAdapter/IRendererResourceIdMapper.cs` | [IRendererResourceIdMapper](integrations/RendererAdapter/IRendererResourceIdMapper.cs.md) |
+| `integrations/RendererAdapter/RendererFrameAdapter.cs` | [RendererFrameAdapter](integrations/RendererAdapter/RendererFrameAdapter.cs.md) |
+| `integrations/RendererAdapter/RendererVisualizerFrame.cs` | [RendererVisualizerFrame](integrations/RendererAdapter/RendererVisualizerFrame.cs.md) |
+
+The gate intentionally selects only top-level implementation files in these adapter folders. Nested `Proof/**` programs are executable evidence harnesses, not production adapter contracts; they are tracked separately with sample/proof documentation.
 
 ## Remaining implementation and verification surfaces
 
 The following are inventoried but are not yet enforced by the UML coverage gate:
 
-- **Cross-package integrations:** `integrations/GuiSvg/*.cs` and `integrations/RendererAdapter/*.cs` — concrete adapters and executable proof programs. Document these as integration surfaces, not root contracts.
+- **Integration proof programs:** nested `integrations/**/Proof/*.cs` and named proof projects — executable evidence harnesses, documented separately from production adapter contracts.
 - **Samples and proofs:** `samples/**/*.cs` — runnable demonstrations and proof harnesses; retain explicit evidence boundaries.
 - **Tests:** `tests/**/*.cs` — executable specifications; inventory them in test documentation rather than treating them as production API UML.
 - **WebGPU/host samples:** JavaScript, HTML, shader, and JSON sources are behavior-bearing artifacts too; their own test and sample documentation should account for them.
