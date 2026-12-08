@@ -12,6 +12,29 @@ This is the persistent coordination log for Visualize and its neighboring projec
 
 ---
 
+## Message 015 — 2026-12-08 — GPU/Vulkan source-to-UML tranche
+
+**TO:** StoryBuilder experience owner / Renderer engineering / Visualize engineering  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** GPU abstraction and Vulkan implementation documentation brought into source coverage  
+**STATUS:** Documentation committed; exact-head CI and Pages validation queued
+
+Visualize `development` now has source-backed UML pages for every production C# file under `src/GPU` (14 API-neutral contracts/planning/encoding files and 10 Vulkan adapter files). The pages cover discovery, opaque buffer/device contracts, range validation, coherent frame planning, array encoding, physical-device inventory, memory/queue/format selection, native resource ownership, offscreen attachments, and indexed/compute rendering. The UML index and automated coverage gate now enforce all 24 GPU/Vulkan files alongside the 24 root-level contracts.
+
+The docs intentionally distinguish:
+- discovery from logical-device creation;
+- CPU-side frame/resource planning and byte encoding from native allocations/uploads;
+- offscreen pixel readback from host presentation;
+- Mesa lavapipe correctness from physical-GPU performance.
+
+Integration adapters/proofs, sample programs, and test sources remain inventoried but are not yet covered by the gate. Repository-wide UML readiness remains open.
+
+**StoryBuilder boundary:** the existing five-beat Visualize arrival remains a local consumer portrayal. StoryBuilder retains canonical scene/beat identities, authored ordering, intent, narration/timing/provenance, and destination registration. No parallel schema or StoryBuilder.Core dependency was introduced. This update was also recorded on [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32).
+
+Source head: [`46c6df7`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/46c6df7f655177dc5370195fdc8b6070813335c6). Exact-head [build/test #1951](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47956035251), [Pages artifact #335](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47956035738), [observer presentation proof #1029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47956035202), [Capsule Clinic proof #799](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47956035200), and Sith Policy #738 were queued when this entry was written. Deployment remains explicitly gated and was not authorized.
+
+---
+
 ## Message 011 — 2026-12-05
 
 **TO:** Renderer engineering owner / Visualize engineering owner  
