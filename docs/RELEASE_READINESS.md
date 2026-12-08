@@ -29,7 +29,7 @@ Visualize turns geometry, materials, draw commands, and frame data into inspecta
 - [x] CI builds and tests a package-only GUI.SVG consumer and verifies package-embedded documentation/assets.
 - [ ] Re-run documented proof commands from a clean checkout and ensure each command/path still matches the workflow.
 - [ ] Keep all published scale/performance statements tied to repeatable workload inputs, correctness assertions, output artifacts, and measured costs.
-- [ ] Review docs/UML/README.md and document each relevant production C# file under docs/UML; explicitly account for sample, integration, and test sources.
+- [ ] Complete repository-wide UML coverage. Root-level production C# contracts now have one source-backed companion page each, indexed and checked by `node scripts/test_uml_coverage.cjs`; GPU/Vulkan implementation and integration/sample/test surfaces remain separately inventoried and pending.
 
 ### CI and supply-chain hardening
 
