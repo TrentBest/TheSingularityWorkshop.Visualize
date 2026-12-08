@@ -113,7 +113,7 @@ jobs:
               "docs/experience/visualize-cinematic.js",
               "docs/experience/visualize-lab-console.css",
               "docs/experience/visualize-lab-console.js",
-              "actions/runs/47763296527",
+              "actions/workflows/build.yml",
               "data-lab-select",
               "id=\"lab-frame\"",
               "data-visualize-arrival",
