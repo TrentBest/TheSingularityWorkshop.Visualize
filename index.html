@@ -45,7 +45,7 @@
       <div class="visualize-arrival-progress" data-arrival-progress>01 / 05 · ARRIVAL</div>
       <h1 id="visualize-arrival-title" data-arrival-title>Make the invisible work visible.</h1>
       <p class="visualize-arrival-caption" data-arrival-caption aria-live="polite">Welcome to Visualize, the Workshop's Visualization Laboratory. This is where selected presentation work becomes an inspectable frame—not where the world decides what it means.</p>
-      <a class="visualize-arrival-proof" data-arrival-evidence href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296527" hidden>Inspect verified software-Vulkan depth proof ↗</a>
+      <a class="visualize-arrival-proof" data-arrival-evidence href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/build.yml" hidden>Inspect verified software-Vulkan depth proof ↗</a>
       <div class="visualize-arrival-controls">
         <button class="primary" type="button" data-arrival-next>Continue the story</button>
         <button type="button" data-arrival-skip>Skip / Explore now</button>
@@ -112,7 +112,7 @@
       <div class="eyebrow">VERIFIED EVIDENCE</div>
       <h2>Pixels have provenance.</h2>
       <p>The latest exact-head code proof exercised scene identity, transfers, indexed drawing, and pixel readback on Mesa lavapipe.</p>
-      <a class="proof-link" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296527">Inspect exact-head CI proof ↗</a>
+      <a class="proof-link" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/build.yml">Inspect exact-head CI proof ↗</a>
       <a class="proof-secondary" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/samples/VulkanTransferProof/README.md">Read the Vulkan proof guide →</a>
       <span class="proof-stamp">SOFTWARE VULKAN · CORRECTNESS ONLY</span>
     </section>
@@ -125,7 +125,7 @@
 </main>
 <footer class="console-footer">
   <div><b>THE SINGULARITY WORKSHOP</b><span>Visualize presents the world; it does not own the world's meaning.</span></div>
-  <div class="build" id="buildInfo">Build provenance is supplied by the Pages workflow.</div>
+  <a class="build" id="buildInfo" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions" target="_blank" rel="noopener">Build provenance is supplied by the Pages workflow ↗</a>
   <div class="footer-links"><a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize">Repository</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions">Build evidence</a></div>
 </footer>
 <div class="historical-evidence" aria-label="Historical proof runs">
@@ -134,7 +134,7 @@
 </div>
 </div>
 <script>
-fetch("build-info.json").then(r=>r.ok?r.json():null).then(info=>{if(info){document.getElementById("buildInfo").textContent="Published from "+info.branch+" · commit "+info.commit+" · "+info.builtAt;}}).catch(()=>{});
+fetch("build-info.json").then(r=>r.ok?r.json():null).then(info=>{if(info){const readout=document.getElementById("buildInfo");readout.textContent="Pages artifact · "+info.branch+" · "+info.commit.slice(0,12)+" · "+info.builtAt+" ↗";if(info.runUrl)readout.href=info.runUrl;}}).catch(()=>{});
 </script>
 
 <script defer src="docs/experience/visualize-lab-console.js"></script>
