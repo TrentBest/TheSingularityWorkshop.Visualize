@@ -1,6 +1,6 @@
 # Native Vulkan GPU Proof — First Device-Backed Milestone
 
-**Current implementation status (2026-12-07; authoritative summary):**
+**Current implementation status (2026-12-08; authoritative summary):**
 
 - The optional Vulkan adapter creates a logical device for an explicitly selected adapter, allocates/binds native buffers, and performs bounded staging upload/readback with fence-completed submissions.
 - The offscreen graphics path executes indexed-instanced draws from Visualize-encoded 80-byte row-major instance records. Mesa lavapipe pixel readback verifies transforms, selected source ranges, background pixels, and order-independent near/far depth occlusion.
@@ -174,3 +174,8 @@ The complete four-job Visualize workflow passed in [Visualize build/test #1818](
 ## Exact-head validation checkpoint — 2026-12-07
 
 Development source `d6c2c84f323e04675077e1edf73d420dd2d5280f` passed exact-head [Build and test run 47763296527](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47763296527): `build-and-test`, `drone-construction-frame-proof`, `vulkan-software-transfer-proof`, and `gui-svg-package-proof` all completed successfully. The Vulkan job executed the native upload/readback, compute-to-render, and indexed-draw proof, then completed `Upload Laboratories scene provenance and pixel evidence`. The workflow listed the `laboratory-scene-pixel-proof` artifact (ID `16035323306`, 3,501 bytes; expires 2027-03-07). This confirms upload/retention metadata for this exact head; the artifact contents were not downloaded or independently re-inspected in this checkpoint. The same run also retained the Renderer tri-view, environment, MyCity, tactical-map, crowd, city-massing, GUI.SVG, and Drone Construction proof artifacts. All native Vulkan results remain Mesa lavapipe software-correctness evidence only; no physical-GPU, live Renderer-driven Vulkan, or AnyApp/WPF presentation claim is made.
+
+
+## Exact-head revalidation — 2026-12-08
+
+The current `development` source head `47001a982715d121356b43cdcd8e23595fbfd56a` passed [Build and test run #47998043811](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47998043811). All four jobs passed: core build/test, GUI.SVG package consumer proof, Drone Construction Renderer → Visualize → GUI.SVG frame proof, and the Mesa lavapipe Vulkan software transfer/render proof. This confirms that the documented software-Vulkan path and cross-repository CPU/SVG proofs remain green at the current source head. It does not replace the separately inspected Laboratories artifact-retention checkpoint from run #1864, nor expand any evidence boundary: no physical-GPU benchmark, live Renderer-driven Vulkan scene, or AnyApp/WPF host presentation is established.
