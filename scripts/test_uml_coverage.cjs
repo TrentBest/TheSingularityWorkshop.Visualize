@@ -1,5 +1,5 @@
-// Enforces path-preserving UML companions for root contracts and GPU/Vulkan production sources.
-// Integration, sample, and test surfaces remain explicitly inventoried in docs/UML/README.md.
+// Enforces path-preserving UML companions for core, GPU/Vulkan, and integration adapter sources.
+// Proof programs, samples, and tests remain separately inventoried in docs/UML/README.md.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -22,7 +22,20 @@ const gpuSources = walk(path.join(root, "src", "GPU")).map(full => {
     page: path.join("docs", "UML", "GPU", relative + ".md")
   };
 });
-const sources = [...rootSources, ...gpuSources].sort((a, b) => a.source.localeCompare(b.source));
+const integrationSources = ["GuiSvg", "RendererAdapter"].flatMap(folder => {
+  const directory = path.join(root, "integrations", folder);
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".cs"))
+    .map(entry => {
+      const source = path.join("integrations", folder, entry.name).split(path.sep).join("/");
+      return {
+        source,
+        page: path.join("docs", "UML", "integrations", folder, entry.name + ".md")
+      };
+    });
+});
+const sources = [...rootSources, ...gpuSources, ...integrationSources].sort((a, b) => a.source.localeCompare(b.source));
 const missing = sources.filter(item => !fs.existsSync(path.join(root, item.page)));
 if (missing.length) {
   console.error("Missing production UML pages:", missing.map(item => item.source + " -> " + item.page).join("\n"));
@@ -34,4 +47,4 @@ if (unindexed.length) {
   console.error("Production sources absent from UML index:", unindexed.map(item => item.source).join(", "));
   process.exit(1);
 }
-console.log(`UML coverage passed: ${rootSources.length} root contracts and ${gpuSources.length} GPU/Vulkan production C# files have indexed, path-preserving companion pages.`);
+console.log(`UML coverage passed: ${rootSources.length} root contracts, ${gpuSources.length} GPU/Vulkan production files, and ${integrationSources.length} integration adapter files have indexed, path-preserving companion pages.`);
