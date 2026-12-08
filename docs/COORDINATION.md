@@ -10,6 +10,29 @@ This is the persistent coordination log for Visualize and its neighboring projec
 - Keep entries factual, actionable, and scoped to repository boundaries.
 - Newest entries go first after this rules section.
 
+
+## Message 016 — 2026-12-08 — integration adapter contracts documented
+
+**TO:** StoryBuilder experience owner / Renderer engineering / GUI engineering / Visualize engineering  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** GUI.SVG and Renderer adapter boundaries now have source-backed UML and an enforced coverage gate  
+**STATUS:** Documentation and gate committed; exact-head CI running
+
+Visualize `development` now includes four source-backed UML pages for the production integration adapters:
+
+- `GuiSvgVisualizerBackend` — CPU-side frame-to-GUI.SVG manifestation, resource resolution, optional camera projection, and SVG output/sink behavior.
+- `IRendererResourceIdMapper` — explicit logical resource-ID namespace translation; numeric identity does not imply shared content.
+- `RendererFrameAdapter` — preserves frame ordering, transforms, indexed/instance ranges, entity IDs, and representation while mapping resources.
+- `RendererVisualizerFrame` — adapter-owned source/revision provenance sidecar, keeping Renderer metadata out of Visualize core.
+
+The UML coverage script now enforces these four top-level adapter files in addition to the 24 root contracts and 24 GPU/Vulkan production files. Nested proof programs remain classified as executable evidence harnesses, not production adapter contracts. No dependency direction changed: Renderer remains upstream owner of observer-relative selection and frame semantics; Visualize owns resource mapping at the boundary and backend execution; GUI.SVG remains a manifestation adapter.
+
+**StoryBuilder boundary:** StoryBuilder retains canonical authored scene/beat identity, ordering, intent, narration/timing/provenance, and destination registration. Visualize continues to own the repo-specific Visualization Laboratory, its instrument/experiment interaction, backend evidence presentation, and local transitions. This tranche adds no parallel cinematic schema and no StoryBuilder.Core dependency.
+
+Source changes are on Visualize `development`; exact-head Pages, build/test, Capsule Clinic, observer presentation, and Sith Policy runs are queued/pending at the time of this entry. Pages deployment remains explicitly gated and is not authorized.
+
+**Next:** document the proof programs and sample runners as executable evidence contracts, then give the test suite its own behavior map. Keep GPU claims bounded to the specific software/native proof paths actually exercised.
+
 ---
 
 ## Message 015 — 2026-12-08 — GPU/Vulkan source-to-UML tranche
