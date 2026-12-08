@@ -79,9 +79,9 @@ The gate intentionally selects only top-level implementation files in these adap
 The following are inventoried but are not yet enforced by the UML coverage gate:
 
 - **Integration proof programs:** nested `integrations/**/Proof/*.cs` and named proof projects — executable evidence harnesses, documented separately from production adapter contracts.
-- **Samples and proofs:** `samples/**/*.cs` — runnable demonstrations and proof harnesses; retain explicit evidence boundaries.
+- **Samples and proofs:** `samples/**/*.cs` — runnable demonstrations and proof harnesses; the [Proof and Sample Catalog](../PROOF_CATALOG.md) records their tested contracts and evidence boundaries.
 - **Tests:** `tests/**/*.cs` — executable specifications; inventory them in test documentation rather than treating them as production API UML.
-- **WebGPU/host samples:** JavaScript, HTML, shader, and JSON sources are behavior-bearing artifacts too; their own test and sample documentation should account for them.
+- **WebGPU/host samples:** JavaScript, HTML, shader, and JSON sources are behavior-bearing artifacts too; their own test and sample documentation should account for them. The catalog is an initial behavior/evidence map, not a source-level coverage gate.
 
 ## Rules
 
