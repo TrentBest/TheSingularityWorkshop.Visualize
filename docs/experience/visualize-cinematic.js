@@ -32,7 +32,7 @@
     {
       label: "04 / 05 · PROOF",
       title: "A pixel is an observation.",
-      caption: "On Mesa llvmpipe software Vulkan, indexed instancing and order-independent depth occlusion are pixel-verified. A same-queue compute shader also writes an instance record that the following graphics draw consumes from that same buffer; readback verifies the resulting magenta pixel. See exact-head Build and test run 47763296527. This is software-Vulkan correctness evidence—not physical-GPU performance, AnyApp presentation, or a live Renderer-driven Vulkan scene.",
+      caption: "On Mesa llvmpipe software Vulkan, indexed instancing and order-independent depth occlusion are pixel-verified. A same-queue compute shader also writes an instance record that the following graphics draw consumes from that same buffer; readback verifies the resulting magenta pixel. Inspect the repository's Build and test workflow for the exact-head run and job evidence. This is software-Vulkan correctness evidence—not physical-GPU performance, AnyApp presentation, or a live Renderer-driven Vulkan scene.",
       evidence: true
     },
     {
