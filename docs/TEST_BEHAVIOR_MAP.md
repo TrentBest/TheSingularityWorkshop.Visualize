@@ -53,7 +53,7 @@
 ## Integration and browser tests
 
 - `GuiSvgVisualizerBackendTests.cs`: a Visualizer frame is serialized through GUI.SVG and animation is explicit rather than silently implied.
-- `city-world.test.mjs`: browser-side CityWorld test file exists as a separate test surface. Its test assertions should be read directly before treating any particular browser interaction as covered.
+- `city-world.test.mjs`: validates stable building-to-parcel identity and provenance; rejects missing parcel identity; selects Renderer representation horizon and cadence; builds finite WebGPU vertex data with source provenance; verifies per-entity cadence caching, immediate rebuild on horizon transition, entity-isolated scheduler state, invalid cadence/frame rejection, and scheduled geometry reuse. These tests exercise the JavaScript model/geometry/scheduler layer, not an actual browser GPU device or host presentation.
 
 ## Evidence boundaries and remaining gaps
 
