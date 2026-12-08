@@ -33,7 +33,7 @@ This catalog distinguishes executable evidence from product capability. Each ent
 - [Renderer adapter proof](../integrations/RendererAdapter/Proof/Program.cs) — exercises Renderer representation selection, adaptation, identity preservation, and multiple output representations from one frame.
 - [Drone Construction proof](../integrations/RendererAdapter/DroneConstructionProof/README.md) — application-facing Renderer→Visualize integration proof.
 - [Capsule Clinic proof](../integrations/RendererAdapter/CapsuleClinicProof/README.md) — application-facing Renderer→Visualize integration proof.
-- [GUI.SVG CityMassing proof](../integrations/GuiSvg/CityMassingProof/README.md) and [Extremus crowd proof](../integrations/GuiSvg/ExtremusCrowdProof/README.md) — specialized scene and crowd manifestations. Respect each manifest's CPU/GPU and simulation boundary.
+- [GUI.SVG CityMassing proof](../integrations/GuiSvg/CityMassingProof/Program.cs) and [Extremus crowd proof](../integrations/GuiSvg/ExtremusCrowdProof/README.md) — specialized scene and crowd manifestations. Respect each manifest's CPU/GPU and simulation boundary.
 
 ## How to interpret a passing proof
 
