@@ -59,7 +59,7 @@ const document = {
 const window = { matchMedia() { return { matches: prefersReducedMotion }; } };
 const source = fs.readFileSync("docs/experience/visualize-cinematic.js", "utf8");
 const landingPage = fs.readFileSync("index.html", "utf8");
-assert.match(landingPage, /data-arrival-evidence href="https:\/\/github\.com\/TrentBest\/TheSingularityWorkshop\.Visualize\/actions\/runs\/47763296527"/, "proof beat must link to the latest exact-head software-Vulkan evidence run");
+assert.match(landingPage, /data-arrival-evidence href="https:\/\/github\.com\/TrentBest\/TheSingularityWorkshop\.Visualize\/actions\/workflows\/build\.yml"/, "proof beat must link to the maintained Build and test workflow rather than a stale run ID");
 vm.runInNewContext(source, { document, window }, { filename: "visualize-cinematic.js" });
 
 assert.equal(arrival.hidden, false, "cinematic should be the first arrival surface");
