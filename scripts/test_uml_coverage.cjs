@@ -1,23 +1,37 @@
-// Enforces one source-backed UML companion for every root-level production C# file.
-// GPU implementation and integration/sample/test surfaces are inventoried separately in docs/UML/README.md.
+// Enforces path-preserving UML companions for root contracts and GPU/Vulkan production sources.
+// Integration, sample, and test surfaces remain explicitly inventoried in docs/UML/README.md.
 const fs = require("node:fs");
 const path = require("node:path");
 
 const root = process.cwd();
-const sourceFiles = fs.readdirSync(root, { withFileTypes: true })
+function walk(directory) {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(directory, entry.name);
+    return entry.isDirectory() ? walk(full) : (entry.isFile() && entry.name.endsWith(".cs") ? [full] : []);
+  });
+}
+
+const rootSources = fs.readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isFile() && entry.name.endsWith(".cs"))
-  .map(entry => entry.name)
-  .sort();
-const missing = sourceFiles.filter(file =>
-  !fs.existsSync(path.join(root, "docs", "UML", file + ".md")));
+  .map(entry => ({ source: entry.name, page: path.join("docs", "UML", entry.name + ".md") }));
+const gpuSources = walk(path.join(root, "src", "GPU")).map(full => {
+  const relative = path.relative(path.join(root, "src", "GPU"), full);
+  return {
+    source: path.join("src", "GPU", relative).split(path.sep).join("/"),
+    page: path.join("docs", "UML", "GPU", relative + ".md")
+  };
+});
+const sources = [...rootSources, ...gpuSources].sort((a, b) => a.source.localeCompare(b.source));
+const missing = sources.filter(item => !fs.existsSync(path.join(root, item.page)));
 if (missing.length) {
-  console.error("Missing root production UML pages:", missing.join(", "));
+  console.error("Missing production UML pages:", missing.map(item => item.source + " -> " + item.page).join("\n"));
   process.exit(1);
 }
 const index = fs.readFileSync(path.join(root, "docs", "UML", "README.md"), "utf8");
-const unindexed = sourceFiles.filter(file => !index.includes("`" + file + "`"));
+const unindexed = sources.filter(item => !index.includes("`" + item.source + "`"));
 if (unindexed.length) {
-  console.error("Root production sources absent from UML index:", unindexed.join(", "));
+  console.error("Production sources absent from UML index:", unindexed.map(item => item.source).join(", "));
   process.exit(1);
 }
-console.log(`UML coverage passed: ${sourceFiles.length} root-level production C# files have indexed companion pages.`);
+console.log(`UML coverage passed: ${rootSources.length} root contracts and ${gpuSources.length} GPU/Vulkan production C# files have indexed, path-preserving companion pages.`);
