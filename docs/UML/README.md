@@ -1,52 +1,80 @@
 # UML source documentation
 
-This folder records source-backed UML for individual C# files. Pages describe implementation at the audited branch revision, not intended future behavior. The coverage test enforces companion pages and index entries for every root-level production C# source file.
+This folder records source-backed UML for individual C# files. Pages describe implementation at the audited branch revision, not intended future behavior. The automated coverage gate currently enforces every root-level production contract and every production C# file under `src/GPU` (including Vulkan).
 
 ## Core production contract coverage
 
 | Source file | UML page | Coverage |
 |---|---|---|
-| `IVisualizerBackend.cs` | [`IVisualizerBackend.cs.md`](IVisualizerBackend.cs.md) | Documented |
-| `IVisualizerFrameAdapter.cs` | [`IVisualizerFrameAdapter.cs.md`](IVisualizerFrameAdapter.cs.md) | Documented |
-| `IVisualizerImageResourceProvider.cs` | [`IVisualizerImageResourceProvider.cs.md`](IVisualizerImageResourceProvider.cs.md) | Documented |
-| `IVisualizerResourceProvider.cs` | [`IVisualizerResourceProvider.cs.md`](IVisualizerResourceProvider.cs.md) | Documented |
-| `SvgVisualizerBackend.cs` | [`SvgVisualizerBackend.cs.md`](SvgVisualizerBackend.cs.md) | Documented |
-| `VisualizeMicroBundle.cs` | [`VisualizeMicroBundle.cs.md`](VisualizeMicroBundle.cs.md) | Documented |
-| `Visualizer.cs` | [`Visualizer.cs.md`](Visualizer.cs.md) | Documented |
-| `VisualizerCapabilities.cs` | [`VisualizerCapabilities.cs.md`](VisualizerCapabilities.cs.md) | Documented |
-| `VisualizerExecution.cs` | [`VisualizerExecution.cs.md`](VisualizerExecution.cs.md) | Documented |
-| `VisualizerFrame.cs` | [`VisualizerFrame.cs.md`](VisualizerFrame.cs.md) | Documented |
-| `VisualizerFrameResult.cs` | [`VisualizerFrameResult.cs.md`](VisualizerFrameResult.cs.md) | Documented |
-| `VisualizerGeometry.cs` | [`VisualizerGeometry.cs.md`](VisualizerGeometry.cs.md) | Documented |
-| `VisualizerImageFrameResourcePlanner.cs` | [`VisualizerImageFrameResourcePlanner.cs.md`](VisualizerImageFrameResourcePlanner.cs.md) | Documented |
-| `VisualizerInstanceBuffer.cs` | [`VisualizerInstanceBuffer.cs.md`](VisualizerInstanceBuffer.cs.md) | Documented |
-| `VisualizerMaterial.cs` | [`VisualizerMaterial.cs.md`](VisualizerMaterial.cs.md) | Documented |
-| `VisualizerProjectionBatch.cs` | [`VisualizerProjectionBatch.cs.md`](VisualizerProjectionBatch.cs.md) | Documented |
-| `VisualizerProjectionRequest.cs` | [`VisualizerProjectionRequest.cs.md`](VisualizerProjectionRequest.cs.md) | Documented |
-| `VisualizerResourceCatalog.cs` | [`VisualizerResourceCatalog.cs.md`](VisualizerResourceCatalog.cs.md) | Documented |
-| `VisualizerResourceId.cs` | [`VisualizerResourceId.cs.md`](VisualizerResourceId.cs.md) | Documented |
-| `VisualizerRetainedImage.cs` | [`VisualizerRetainedImage.cs.md`](VisualizerRetainedImage.cs.md) | Documented |
-| `VisualizerRetainedImageCoverage.cs` | [`VisualizerRetainedImageCoverage.cs.md`](VisualizerRetainedImageCoverage.cs.md) | Documented |
-| `VisualizerRetainedImagePayload.cs` | [`VisualizerRetainedImagePayload.cs.md`](VisualizerRetainedImagePayload.cs.md) | Documented |
-| `VisualizerSceneSnapshot.cs` | [`VisualizerSceneSnapshot.cs.md`](VisualizerSceneSnapshot.cs.md) | Documented |
-| `VisualizerSvgDocument.cs` | [`VisualizerSvgDocument.cs.md`](VisualizerSvgDocument.cs.md) | Documented |
+| `IVisualizerBackend.cs` | [IVisualizerBackend](IVisualizerBackend.cs.md) | Documented |
+| `IVisualizerFrameAdapter.cs` | [IVisualizerFrameAdapter](IVisualizerFrameAdapter.cs.md) | Documented |
+| `IVisualizerImageResourceProvider.cs` | [IVisualizerImageResourceProvider](IVisualizerImageResourceProvider.cs.md) | Documented |
+| `IVisualizerResourceProvider.cs` | [IVisualizerResourceProvider](IVisualizerResourceProvider.cs.md) | Documented |
+| `SvgVisualizerBackend.cs` | [SvgVisualizerBackend](SvgVisualizerBackend.cs.md) | Documented |
+| `VisualizeMicroBundle.cs` | [VisualizeMicroBundle](VisualizeMicroBundle.cs.md) | Documented |
+| `Visualizer.cs` | [Visualizer](Visualizer.cs.md) | Documented |
+| `VisualizerCapabilities.cs` | [VisualizerCapabilities](VisualizerCapabilities.cs.md) | Documented |
+| `VisualizerExecution.cs` | [VisualizerExecution](VisualizerExecution.cs.md) | Documented |
+| `VisualizerFrame.cs` | [VisualizerFrame](VisualizerFrame.cs.md) | Documented |
+| `VisualizerFrameResult.cs` | [VisualizerFrameResult](VisualizerFrameResult.cs.md) | Documented |
+| `VisualizerGeometry.cs` | [VisualizerGeometry](VisualizerGeometry.cs.md) | Documented |
+| `VisualizerImageFrameResourcePlanner.cs` | [VisualizerImageFrameResourcePlanner](VisualizerImageFrameResourcePlanner.cs.md) | Documented |
+| `VisualizerInstanceBuffer.cs` | [VisualizerInstanceBuffer](VisualizerInstanceBuffer.cs.md) | Documented |
+| `VisualizerMaterial.cs` | [VisualizerMaterial](VisualizerMaterial.cs.md) | Documented |
+| `VisualizerProjectionBatch.cs` | [VisualizerProjectionBatch](VisualizerProjectionBatch.cs.md) | Documented |
+| `VisualizerProjectionRequest.cs` | [VisualizerProjectionRequest](VisualizerProjectionRequest.cs.md) | Documented |
+| `VisualizerResourceCatalog.cs` | [VisualizerResourceCatalog](VisualizerResourceCatalog.cs.md) | Documented |
+| `VisualizerResourceId.cs` | [VisualizerResourceId](VisualizerResourceId.cs.md) | Documented |
+| `VisualizerRetainedImage.cs` | [VisualizerRetainedImage](VisualizerRetainedImage.cs.md) | Documented |
+| `VisualizerRetainedImageCoverage.cs` | [VisualizerRetainedImageCoverage](VisualizerRetainedImageCoverage.cs.md) | Documented |
+| `VisualizerRetainedImagePayload.cs` | [VisualizerRetainedImagePayload](VisualizerRetainedImagePayload.cs.md) | Documented |
+| `VisualizerSceneSnapshot.cs` | [VisualizerSceneSnapshot](VisualizerSceneSnapshot.cs.md) | Documented |
+| `VisualizerSvgDocument.cs` | [VisualizerSvgDocument](VisualizerSvgDocument.cs.md) | Documented |
 
-**Automated check:** `node scripts/test_uml_coverage.cjs` discovers root-level `.cs` files, requires a same-named UML companion, and requires each source to appear in this index.
+## GPU abstraction and Vulkan implementation
 
-## Additional implementation surfaces — separately inventoried
+| Source path | UML page |
+|---|---|
+| `src/GPU/GpuAdapterInfo.cs` | [GpuAdapterInfo](GPU/GpuAdapterInfo.cs.md) |
+| `src/GPU/GpuBufferDescriptor.cs` | [GpuBufferDescriptor](GPU/GpuBufferDescriptor.cs.md) |
+| `src/GPU/GpuBufferUsage.cs` | [GpuBufferUsage](GPU/GpuBufferUsage.cs.md) |
+| `src/GPU/GpuDeviceInfo.cs` | [GpuDeviceInfo](GPU/GpuDeviceInfo.cs.md) |
+| `src/GPU/GpuHostInfo.cs` | [GpuHostInfo](GPU/GpuHostInfo.cs.md) |
+| `src/GPU/GpuSystemDetectionResult.cs` | [GpuSystemDetectionResult](GPU/GpuSystemDetectionResult.cs.md) |
+| `src/GPU/GpuSystemDetector.cs` | [GpuSystemDetector](GPU/GpuSystemDetector.cs.md) |
+| `src/GPU/IGpuAdapterProvider.cs` | [IGpuAdapterProvider](GPU/IGpuAdapterProvider.cs.md) |
+| `src/GPU/IGpuBuffer.cs` | [IGpuBuffer](GPU/IGpuBuffer.cs.md) |
+| `src/GPU/IGpuDevice.cs` | [IGpuDevice](GPU/IGpuDevice.cs.md) |
+| `src/GPU/ResolvedVisualizerDrawCommand.cs` | [ResolvedVisualizerDrawCommand](GPU/ResolvedVisualizerDrawCommand.cs.md) |
+| `src/GPU/VisualizerFrameResolver.cs` | [VisualizerFrameResolver](GPU/VisualizerFrameResolver.cs.md) |
+| `src/GPU/VisualizerFrameResourcePlanner.cs` | [VisualizerFrameResourcePlanner](GPU/VisualizerFrameResourcePlanner.cs.md) |
+| `src/GPU/VisualizerWorkloadEncoder.cs` | [VisualizerWorkloadEncoder](GPU/VisualizerWorkloadEncoder.cs.md) |
+| `src/GPU/Vulkan/VulkanAdapterProvider.cs` | [VulkanAdapterProvider](GPU/Vulkan/VulkanAdapterProvider.cs.md) |
+| `src/GPU/Vulkan/VulkanBufferUsageMapper.cs` | [VulkanBufferUsageMapper](GPU/Vulkan/VulkanBufferUsageMapper.cs.md) |
+| `src/GPU/Vulkan/VulkanGpuBuffer.cs` | [VulkanGpuBuffer](GPU/Vulkan/VulkanGpuBuffer.cs.md) |
+| `src/GPU/Vulkan/VulkanGpuDevice.cs` | [VulkanGpuDevice](GPU/Vulkan/VulkanGpuDevice.cs.md) |
+| `src/GPU/Vulkan/VulkanGpuDevice.Rendering.cs` | [VulkanGpuDevice.Rendering](GPU/Vulkan/VulkanGpuDevice.Rendering.cs.md) |
+| `src/GPU/Vulkan/VulkanMemoryTypeSelector.cs` | [VulkanMemoryTypeSelector](GPU/Vulkan/VulkanMemoryTypeSelector.cs.md) |
+| `src/GPU/Vulkan/VulkanOffscreenColorFormatSelector.cs` | [VulkanOffscreenColorFormatSelector](GPU/Vulkan/VulkanOffscreenColorFormatSelector.cs.md) |
+| `src/GPU/Vulkan/VulkanOffscreenDepthFormatSelector.cs` | [VulkanOffscreenDepthFormatSelector](GPU/Vulkan/VulkanOffscreenDepthFormatSelector.cs.md) |
+| `src/GPU/Vulkan/VulkanOffscreenImage.cs` | [VulkanOffscreenImage](GPU/Vulkan/VulkanOffscreenImage.cs.md) |
+| `src/GPU/Vulkan/VulkanQueueFamilySelector.cs` | [VulkanQueueFamilySelector](GPU/Vulkan/VulkanQueueFamilySelector.cs.md) |
 
-The following are production implementation areas, not part of the root-contract coverage gate yet. They must receive path-preserving UML pages before the full repository-wide coverage item can be closed:
+**Automated check:** `node scripts/test_uml_coverage.cjs` discovers all root-level C# files and all C# files under `src/GPU`, requires a path-preserving UML companion, and requires each source path to appear in this index.
 
-- **GPU abstraction:** `src/GPU/*.cs` — adapter/device contracts, host/device detection, buffer descriptors, frame resolution, resource planning, workload encoding.
-- **Vulkan backend:** `src/GPU/Vulkan/*.cs` — adapter provider, device/buffer implementations, memory/format/queue selection, offscreen images, rendering partial.
-- **Cross-package integrations:** `integrations/GuiSvg/*.cs` and `integrations/RendererAdapter/*.cs` — concrete adapters and executable proof programs. These should be documented as integration surfaces, not mistaken for root contracts.
-- **Samples and proofs:** `samples/**/*.cs` — runnable demonstrations and proof harnesses; document their purpose and evidence boundary in sample documentation.
+## Remaining implementation and verification surfaces
+
+The following are inventoried but are not yet enforced by the UML coverage gate:
+
+- **Cross-package integrations:** `integrations/GuiSvg/*.cs` and `integrations/RendererAdapter/*.cs` — concrete adapters and executable proof programs. Document these as integration surfaces, not root contracts.
+- **Samples and proofs:** `samples/**/*.cs` — runnable demonstrations and proof harnesses; retain explicit evidence boundaries.
 - **Tests:** `tests/**/*.cs` — executable specifications; inventory them in test documentation rather than treating them as production API UML.
+- **WebGPU/host samples:** JavaScript, HTML, shader, and JSON sources are behavior-bearing artifacts too; their own test and sample documentation should account for them.
 
 ## Rules
 
-- One page per in-scope production `.cs` file; preserve the source path in the page title.
+- One page per in-scope production `.cs` file; preserve its source path in the page title.
 - Include a class/interface diagram, responsibilities, public contract, dependencies, and observed constraints.
 - Distinguish executable behavior from architectural intent and from future work.
 - Link evidence to exact source paths and tests where known; do not infer GPU output from API presence or software-renderer correctness.
-- Do not close repository-wide UML coverage until GPU, Vulkan, integration, sample, and test surfaces have explicit coverage or reasoned exclusions.
+- Do not close repository-wide UML coverage until integration, sample, and test surfaces have explicit coverage or reasoned exclusions.
