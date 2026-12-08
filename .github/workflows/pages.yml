@@ -54,6 +54,9 @@ jobs:
       - name: Test cinematic beats, instrument routing, and visitor handoff
         run: node scripts/test_visualize_cinematic.cjs
 
+      - name: Enforce root production UML source coverage
+        run: node scripts/test_uml_coverage.cjs
+
       - name: Assemble the Pages experience
         shell: bash
         run: |
