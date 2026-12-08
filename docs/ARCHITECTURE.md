@@ -7,7 +7,7 @@ Visualize and Renderer are runtime capabilities composed by FSM_COS as MicroBund
 The Renderer source `ProjectReference` in the adapter project exists only to compile and test the narrow adapter contract. It is not a runtime dependency resolver or evidence of FSM_COS composition. Repository/host infrastructure owns artifact retrieval and materialization; FSM_COS owns dependency closure, local runtime-handle resolution, load order, and composition; Visualize owns capability behavior and presentation execution.
 
 
-**Status:** The architecture has initial executable contracts and multiple CPU/SVG integration proofs. Native graphics execution is pixel-verified through indexed instancing and depth-tested occlusion on Mesa lavapipe (software Vulkan). Physical-GPU execution/performance, compute-to-render, and AnyApp host-window presentation remain unproven. See the [current StoryBuilder evidence handoff](STORYBUILDER_HANDOFF.md) and [Vulkan proof record](GPU_NATIVE_VULKAN_DEVICE_PROOF.md).
+**Status:** The architecture has executable backend-neutral contracts, CPU/SVG integration proofs, and an optional native Vulkan path with pixel-verified indexed instancing, order-independent depth occlusion, and same-queue compute-to-render on Mesa lavapipe (software Vulkan). A Laboratories-backed semantic scene also preserves three fixture identities through Visualize scene/frame/resource/workload contracts and verifies the resulting pixel outputs. These are bounded software-Vulkan correctness proofs—not physical-GPU performance, a live Renderer-driven Vulkan scene, or AnyApp host-window presentation. See the [current StoryBuilder evidence handoff](STORYBUILDER_HANDOFF.md) and [Vulkan proof record](GPU_NATIVE_VULKAN_DEVICE_PROOF.md).
 
 ## 1. Why this project exists
 
