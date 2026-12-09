@@ -189,3 +189,19 @@ Visualize `development` at `47001a982715d121356b43cdcd8e23595fbfd56a` passed all
 StoryBuilder remains the canonical owner of shared narrative grammar, destination registration, and continuity. Visualize remains the owner of local laboratory composition, backend execution, proof presentation, and domain claims. The local five-beat arrival and instrument console consume the shared contract; they do not create a parallel story schema. Keep the evidence labels explicit: Primitive Lab is browser JavaScript/SVG; WebGPU instruments execute in the visitor's browser when supported; native Vulkan evidence is Mesa lavapipe software correctness. The Renderer adapter proof remains CPU/SVG, and there is no claim of physical-GPU performance, live Renderer-driven Vulkan, or AnyApp/WPF host presentation.
 
 The outstanding visitor-continuity gap remains a canonical StoryBuilder destination-register/navigation handoff and a persistent return path. Visualize has not self-registered a canonical route. No deployment, merge, release, package publication, master edit, or branch deletion was performed.
+
+## Message 016 — 2026-12-09 exact-head continuation
+
+The current development head is `08942b9d2e9ef125df1e09e69b8c80b2ad9a5623`. Its exact-head verification is complete:
+
+- [Build and test #1977](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48012168510) passed core build/test, GUI.SVG package consumer proof, Drone Construction Renderer → Visualize → GUI.SVG frame proof, and Vulkan software transfer/render proof.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48012168393) passed.
+- [Capsule Clinic Renderer → Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48012168566) passed.
+- [Observer-driven Renderer → Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48012168479) passed.
+- [Pages build #1978](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48012169002) passed and uploaded the `github-pages` artifact (ID `16145838771`, 352,841 bytes). The deploy job was skipped. This is artifact assembly evidence, not a published route or live visitor acceptance.
+
+The Visualize #30 contract audit now distinguishes implemented frame/resource validation from the remaining multi-target presentation seam. The current frame snapshots ordered draw commands and retained-image compositions; validates finite observer/view/projection data; and the GPU resolver validates resource and draw ranges. The backend contract reports capabilities, cancellation, disposal, timing observations, and backend-reported presentation. The unresolved work is explicit output/target correlation: source rectangle, target identity, viewport, projection transform, freshness/stale-frame behavior, and isolated per-target failure semantics. Screen-space panels and world-space projection must remain distinct target kinds, with panel layout and actual surface lifecycle owned by GUI/host. See [Visualize issue #30](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/30).
+
+The reusable Renderer adapter remains an integration project with `IsPackable=false` and a source-checkout Renderer reference; this is an open downstream-consumption decision tracked in [Visualize issue #53](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/53), not a published package. No package version or release is implied.
+
+StoryBuilder remains the owner of canonical destination registration, shared narrative grammar, and persistent return navigation. Visualize contributes the bounded visitor experience and evidence inventory; it does not self-register a route or define a competing scene/beat schema. The five-beat arrival and Primitive Lab remain as previously described. Deployment remains manual-gated and was not initiated.
