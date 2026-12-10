@@ -389,3 +389,33 @@ See [Visualize Laboratory Console](experience/VISUALIZE_LAB_CONSOLE.md). The Pag
 
 The fixed-viewport console source at `e66f663d1b039bf7808061d3e0d50f96a2dea618` passed Pages workflow [run 47946926131](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47946926131). Cinematic and console JavaScript syntax checks, both behavior test suites, required Pages entrypoints, registry destinations, Jazz Hands stamping, and artifact upload passed. GitHub lists artifact `github-pages` ID `16114909534` (321,737 bytes); no fresh download or browser visual inspection is claimed. Deploy was skipped; no live deployment occurred.
 
+
+## Message 015 — 2026-12-10 — Physical-GPU host trial, lighting, environment fields, and adaptive interaction
+
+**TO:** AnyApp / Renderer / Physics / GUI / FSM_UserIO / StoryBuilder  
+**FROM:** Visualize engineering  
+**STATUS:** Cross-repository implementation gates linked; physical-GPU and host-presented proof remain pending
+
+### Current technical baseline
+
+The current native Vulkan path includes explicit adapter/device creation, native buffers and bounded staging upload/readback, offscreen color/depth resources, indexed-instanced drawing, depth-tested pixel assertions, and a same-queue compute-to-render proof. The verified CI adapter is Mesa lavapipe. This is meaningful software-Vulkan execution/correctness evidence, but it is **not** a named physical-GPU benchmark, AnyApp host presentation, or a live Renderer-driven Vulkan scene.
+
+The immediate user trial should be a deliberately small, deterministic scene rendered through a named physical adapter in AnyApp. Keep the offscreen path as the repeatable reference. The normal presentation path should keep geometry/material/instance resources resident on the GPU and avoid per-frame CPU readback. CPU/SVG remains the deterministic fallback/reference.
+
+### Ownership and linked work
+
+- **Visualize #54 / AnyApp #64:** AnyApp owns WPF dispatcher/window/surface lifecycle, HWND, DPI, resize, focus/input, visibility, shutdown, user consent, host diagnostics, and fallback policy. Visualize owns frame/resource semantics, backend execution, child GPU resources, synchronization, and device-specific diagnostics. Keep native handles and WPF types out of Visualize core.
+- **AnyApp #66:** general-purpose GPU compute is a separate permissioned capability from GPU graphics/presentation. Do not use Visualize's render backend as an implicit SFX compute API.
+- **Renderer #1:** Renderer owns observer-relative representation, horizon cadence, visibility, aggregation, and invalidation. Measure its selection/scheduling separately from Visualize encoding/upload/submission, GPU pass timing, and host presentation.
+- **Visualize #4:** begin with a deterministic lighting reference scene, one documented light convention, stable identity/revisions, and dependency-aware invalidation. Physics owns authoritative physical source/environment facts where modeled; Visualize owns presentation and shader execution.
+- **Visualize #18/#35 and Physics #72:** Physics #72 now tracks a bounded, versioned particulate field for dust, pollen, and ash. Physics owns source/field evolution and physical semantics; Visualize owns GPU-resident visual representation; Renderer owns observer-facing fidelity and cadence. Fixtures remain labelled until the Physics model exists and is validated.
+- **FSM_UserIO #4 / GUI #58:** semantic actions remain platform-neutral. Runtime source/capability observations (touch, keyboard, gamepad, accessibility switch, voice) inform GUI's responsive control manifestation. A touch D-pad is a GUI affordance, not a new physical-device abstraction in FSM_UserIO. Prefer actual capability/pointer observations and user override over user-agent sniffing.
+- **StoryBuilder:** retain the shared cinematic contract and the five-beat lab arrival. The next showcase should present a real physical-GPU/AnyApp run record and lighting/environment experiments as inspectable lab instruments, with evidence labels and a persistent return route owned by StoryBuilder.
+
+### Physical-GPU trial and evidence protocol
+
+The first AnyApp trial should capture: adapter/device/driver/API, OS and build configuration, workload seed/hash, output dimensions, CPU frame preparation and encoding time, allocations, upload bytes, resource creations/reuse, command submission duration, GPU timestamps when supported, presentation intervals, and p50/p95/p99. Record the evidence state distinctly as discovered, device-created, GPU-executed, pixel-verified, host-presented, or hardware-benchmarked. Never label queue-submit duration as GPU execution time. A diagnostic readback may validate pixels; it must not become a normal per-frame CPU copy.
+
+### Follow-through
+
+The cross-repository coordination requests are recorded in Visualize #54, #4, #18, and #35; AnyApp #64; Renderer #1; FSM_UserIO #4; GUI #58; and Physics #72. The first milestone is a named physical GPU rendering the simple deterministic scene in AnyApp. Lighting and environmental particulate effects then layer onto that proven host path. No merge, release, package publication, Pages deployment, master edit, or branch deletion is implied by this note.
