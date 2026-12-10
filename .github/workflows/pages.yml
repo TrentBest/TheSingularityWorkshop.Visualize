@@ -59,6 +59,9 @@ jobs:
           node --check samples/Starbase01/WebGpuRunner/starbase-observer.mjs
           node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs samples/Starbase01/WebGpuRunner/starbase-arrival-camera.test.mjs samples/Starbase01/WebGpuRunner/starbase-observer.test.mjs
 
+      - name: Validate Starbase inline host integration
+        run: node scripts/test_starbase_inline_module.cjs
+
       - name: Enforce root, GPU, and Vulkan production UML source coverage
         run: node scripts/test_uml_coverage.cjs
 
