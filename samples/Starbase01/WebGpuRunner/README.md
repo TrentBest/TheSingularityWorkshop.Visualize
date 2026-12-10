@@ -32,7 +32,7 @@ Choose **Play arrival** to watch the camera move from a planet-dominant establis
 ## Tests
 
 ```sh
-node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs samples/Starbase01/WebGpuRunner/starbase-arrival-camera.test.mjs
+node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs samples/Starbase01/WebGpuRunner/starbase-arrival-camera.test.mjs samples/Starbase01/WebGpuRunner/starbase-observer.test.mjs
 ```
 
 The tests verify coordinate identity, finite triangle-list data, stable unique component identities, contiguous component ranges, station/hangar/shuttle assembly membership, the authored starfield and planetary backdrop, deterministic rebuilds, camera-path endpoints/bounds/continuity, and host observer pose/projection/viewport validation.
