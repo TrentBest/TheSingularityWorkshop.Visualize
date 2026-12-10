@@ -76,6 +76,17 @@ export function interpolateStarbaseObserverPose(from,to,progress) {
   if (!Number.isFinite(progress) || progress<0 || progress>1) {
     throw new RangeError("Observer interpolation progress must be between zero and one.");
   }
+  if (progress===0 || progress===1) {
+    const endpoint=progress===0?from:to;
+    return {
+      position:vector3(endpoint.position,"endpoint.position"),
+      target:vector3(endpoint.target,"endpoint.target"),
+      up:vector3(endpoint.up??[0,1,0],"endpoint.up"),
+      verticalFovRadians:endpoint.verticalFovRadians??DEFAULT_PROJECTION.verticalFovRadians,
+      near:endpoint.near??DEFAULT_PROJECTION.near,
+      far:endpoint.far??DEFAULT_PROJECTION.far
+    };
+  }
   const a=from,b=to;
   const mix=(left,right)=>left.map((value,index)=>value+(right[index]-value)*progress);
   const projection=a.verticalFovRadians+(b.verticalFovRadians-a.verticalFovRadians)*progress;
