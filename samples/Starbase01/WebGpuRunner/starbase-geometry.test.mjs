@@ -37,7 +37,7 @@ test("all component identities are unique and their ranges cover the mesh", () =
 test("the exterior contains the expected authored station systems", () => {
   const { components } = buildStarbaseGeometry();
   const kinds = new Set(components.map(c => c.kind));
-  for (const kind of ["habitat-ring","service-spine","docking-arm","docking-berth","hangar","solar-array","antenna-dish","navigation-light"]) {
+  for (const kind of ["habitat-ring","service-spine","docking-arm","docking-berth","hangar-floor","hangar-wall","shuttle-hull","solar-array","antenna-dish","navigation-light"]) {
     assert.ok(kinds.has(kind), "missing station system: " + kind);
   }
   for (let i=0;i<4;i++) assert.ok(components.some(c => c.id === "dock."+i+".berth"));
@@ -49,6 +49,35 @@ test("the exterior contains the expected authored station systems", () => {
   assert.equal(planet.kind, "planet-surface");
   assert.equal(planet.radius, 105);
   assert.deepEqual(planet.center, [0,-145,0]);
+});
+
+
+test("the open hangar and Shuttle 07 are stable semantic assemblies", () => {
+  const scene=buildStarbaseGeometry();
+  const ids=new Set(scene.components.map(component=>component.id));
+  for(const id of [
+    "hangar.bay.floor",
+    "hangar.bay.door-frame.port",
+    "hangar.bay.door-frame.starboard",
+    "hangar.bay.ceiling.light.0",
+    "shuttle-07.hull",
+    "shuttle-07.wing.port",
+    "station.shuttle-07.airlock",
+    "ship.shuttle-07.pilot-seat"
+  ]) assert.ok(ids.has(id),"missing stable component: "+id);
+
+  const hangar=scene.assemblies.find(assembly=>assembly.id==="station.hangar-bay-01");
+  const shuttle=scene.assemblies.find(assembly=>assembly.id==="station.shuttle-07");
+  const station=scene.assemblies.find(assembly=>assembly.id==="station.starbase-01");
+  assert.ok(station);
+  assert.ok(hangar);
+  assert.ok(shuttle);
+  assert.ok(hangar.componentIds.includes("hangar.bay.floor"));
+  assert.ok(hangar.componentIds.includes("station.shuttle-07.airlock"));
+  assert.ok(shuttle.componentIds.includes("ship.shuttle-07.pilot-seat"));
+  assert.ok(shuttle.componentIds.every(id=>hangar.componentIds.includes(id)));
+  assert.ok(station.componentIds.includes("hangar.bay.floor"));
+  assert.ok(!hangar.componentIds.includes("planet.surface"));
 });
 
 test("rebuilding the same station produces byte-identical geometry and component ranges", () => {
