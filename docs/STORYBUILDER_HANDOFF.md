@@ -1,10 +1,11 @@
 ## Current engineering snapshot — 2026-12-10
 
-**Current Visualize development head:** `ecfb3ebf8970adfa886eec7dc0d3f58d0db98264`. The Starbase 01 exterior/interior and host-observer slice is implemented on this head.
+**Current Visualize development head:** `a74b0339017ffced0f02bf844b37a958dd37e607`. The Starbase geometry/observer implementation is at `ecfb3ebf8970adfa886eec7dc0d3f58d0db98264`; subsequent commits added the inline-module Pages validator, refreshed this StoryBuilder handoff, and aligned the root README.
 
-- [Pages workflow #48481029227](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48481029227) passed: the cinematic and lab-console checks, all 14 Starbase geometry/camera/observer tests, UML coverage, Pages assembly, Jazz Hands stamping, and artifact upload. All 9 HTML pages were stamped. The deploy job was skipped; this is an artifact build, not a live Pages deployment.
-- [Sith Policy #48481028991](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48481028991) passed.
-- Main Build and test #48481028830 and Capsule Clinic Renderer → Visualize #48481028863 remain queued; Observer-driven Renderer → Visualize #48481028938 is in progress at this checkpoint. Do not treat the exact-head workflow set as complete until those finish.
+- [Pages artifact #48481380180](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48481380180) passed against the full Starbase implementation and inline host integration: all 14 geometry/camera/observer tests, inline module syntax/host API checks, UML coverage, Pages assembly, Jazz Hands stamping, and artifact upload. All 9 HTML pages were stamped. The deploy job was skipped. The later root README-only commit is outside the Pages artifact inputs.
+- [Sith Policy #48481425660](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48481425660) passed on the current development head.
+- [Capsule Clinic Renderer → Visualize #48481425735](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48481425735) passed on the current development head.
+- [Observer-driven Renderer → Visualize #48481425824](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/48481425824) is in progress; main Build and test #48481425686 is queued. Do not call the full exact-head workflow set green until both complete.
 
 **Native evidence boundary:** the offscreen Vulkan path includes device/buffer execution, indexed-instanced depth-tested pixel output, and same-queue compute-to-render on Mesa lavapipe. This is software-Vulkan correctness, not named physical-GPU performance or AnyApp/WPF host presentation. The Laboratories specimen is an illustrative educational-model fixture, not physical telemetry or calibrated-instrument evidence. The Renderer adapter proof remains CPU/SVG; the Laboratories-backed Vulkan harness is not a live Renderer-driven Vulkan scene.
 
