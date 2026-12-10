@@ -24,7 +24,7 @@ This gives us a concrete integration target. The Visualize-owned Vulkan backend 
 - Preserve the existing WPF window and dispatcher; the first native proof should be an opt-in diagnostic view hosted in `RootHost`, not a second window or loop.
 - Keep the current `RendererDesktopProofView` as the CPU/WPF comparison path. Do not relabel its output as GPU-rendered.
 - Inspect how the WPF visual/handle is created and destroyed before choosing the surface bridge. The root `Grid` alone does not establish that a Vulkan or wgpu surface can be safely created from it.
-- The current AnyApp project is `net8.0-windows` and `win-x64`; do not claim x86, ARM64, or cross-platform WPF support from this target.
+- The current AnyApp project is `net10.0-windows` and `win-x64`; do not claim x86, ARM64, or cross-platform WPF support from this target.
 - The AnyApp host-presented proof must run on Windows with the intended runtime assets and capture a visible output or verified readback. A named physical GPU/driver is required before hardware-performance claims; lavapipe remains software-Vulkan correctness evidence only.
 
 Sources inspected on the AnyApp `development` branch: [AnyApp.csproj](https://github.com/TrentBest/AnyApp/blob/development/AnyApp.csproj), [MainWindow.xaml](https://github.com/TrentBest/AnyApp/blob/development/MainWindow.xaml), and [RendererDesktopProofView.cs](https://github.com/TrentBest/AnyApp/blob/development/RendererDesktopProofView.cs).
