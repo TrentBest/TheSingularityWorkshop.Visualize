@@ -42,8 +42,13 @@ test("observer interpolation is continuous and preserves exact endpoints", () =>
   assert.deepEqual(interpolateStarbaseObserverPose(from,to,0),from);
   assert.deepEqual(interpolateStarbaseObserverPose(from,to,1),to);
   const middle=interpolateStarbaseObserverPose(from,to,0.5);
-  assert.deepEqual(middle.position,[15,1.325,26.55]);
+  const expected=[15,1.325,26.55];
+  assert.ok(middle.position.every((value,index)=>Math.abs(value-expected[index])<1e-9));
   assert.ok(middle.position.every(Number.isFinite));
+  const before=interpolateStarbaseObserverPose(from,to,0.499);
+  const after=interpolateStarbaseObserverPose(from,to,0.501);
+  const delta=Math.hypot(...before.position.map((value,index)=>value-after.position[index]));
+  assert.ok(delta<0.1,"adjacent observer samples should not jump");
 });
 
 test("observer frame rejects invalid viewports, clipping planes, and degenerate look directions", () => {
