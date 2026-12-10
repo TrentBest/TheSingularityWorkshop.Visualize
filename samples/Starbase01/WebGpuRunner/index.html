@@ -39,17 +39,19 @@ button:hover{background:#1a3444;border-color:#7fb6c5}
   </div>
   <div class="bottom">
     <div class="footer">DRAG TO ORBIT · SCROLL TO APPROACH<br>ESC / RELEASE POINTER · AUTO ROTATION CAN BE PAUSED</div>
-    <div class="controls"><button id="arrival">Play arrival</button><button id="rotate">Pause rotation</button><button id="reset">Reset view</button></div>
+    <div class="controls"><button id="hangar">Enter hangar</button><button id="arrival">Play arrival</button><button id="rotate">Pause rotation</button><button id="reset">Reset view</button></div>
   </div>
 </div>
 <div id="status">INITIALIZING WEBGPU SURVEY SYSTEM…</div>
 <script type="module">
 import { buildStarbaseGeometry } from "./starbase-geometry.mjs";
 import { ARRIVAL_DURATION_MS, sampleArrivalCamera } from "./starbase-arrival-camera.mjs";
+import { createStarbaseHangarObserverPose, createStarbaseObserverFrame } from "./starbase-observer.mjs";
 const canvas=document.querySelector("#scene"),status=document.querySelector("#status");
 const TAU=Math.PI*2;
 let device,context,pipeline,depthTexture,uniformBuffer,bindGroup,vertexBuffer;
 let yaw=.62,pitch=.28,distance=78,dragging=false,lastX=0,lastY=0,rotating=true,lastTime=0,arrivalStart=null;
+let hostObserverInput=null,hostObserverFrame=null;
 const arrivalButton=document.querySelector("#arrival");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function normalize(v){const l=Math.hypot(...v)||1;return v.map(x=>x/l);}
@@ -76,9 +78,38 @@ function resize(){
  const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.floor(innerWidth*dpr)),h=Math.max(1,Math.floor(innerHeight*dpr));
  if(canvas.width===w&&canvas.height===h)return;
  canvas.width=w;canvas.height=h;
- if(device){if(depthTexture)depthTexture.destroy();depthTexture=device.createTexture({size:[w,h,1],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});}
+ if(device){
+  if(depthTexture)depthTexture.destroy();
+  depthTexture=device.createTexture({size:[w,h,1],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});
+  if(hostObserverInput){
+   hostObserverInput={...hostObserverInput,viewportWidth:w,viewportHeight:h};
+   hostObserverFrame=createStarbaseObserverFrame(hostObserverInput);
+  }
+ }
 }
-function updateCamera(){device.queue.writeBuffer(uniformBuffer,0,cameraMatrix());}
+function updateCamera(){
+ if(!device)return;
+ const matrix=hostObserverFrame?hostObserverFrame.viewProjection:cameraMatrix();
+ device.queue.writeBuffer(uniformBuffer,0,matrix);
+}
+function setHostObserver(input){
+ if(!device)throw new Error("Starbase WebGPU is not ready; wait for the starbase01:ready event.");
+ const frame=createStarbaseObserverFrame(input);
+ if(frame.viewport.width!==canvas.width||frame.viewport.height!==canvas.height)
+  throw new RangeError("Host observer viewport must match the canvas drawing-buffer dimensions.");
+ hostObserverInput={...input};
+ hostObserverFrame=frame;
+ updateCamera();
+ return {schema:frame.schema,coordinateSpaceId:frame.coordinateSpaceId,pose:frame.pose,projection:frame.projection,viewport:frame.viewport};
+}
+function enterHangar(){
+ const pose=createStarbaseHangarObserverPose();
+ return setHostObserver({...pose,viewportWidth:canvas.width,viewportHeight:canvas.height});
+}
+function returnToSurvey(){
+ hostObserverInput=null;hostObserverFrame=null;
+ yaw=.62;pitch=.28;distance=78;updateCamera();
+}
 async function start(){
  try{
   if(!navigator.gpu)throw new Error("WebGPU is unavailable in this browser. Open this sample on localhost or HTTPS using a WebGPU-capable browser.");
@@ -119,25 +150,37 @@ function frame(now){
   const progress=clamp((now-arrivalStart)/ARRIVAL_DURATION_MS,0,1);
   const pose=sampleArrivalCamera(progress);yaw=pose.yaw;pitch=pose.pitch;distance=pose.distance;updateCamera();
   if(progress>=1){arrivalStart=null;arrivalButton.textContent="Replay arrival";}
- }else if(lastTime&&rotating&&!dragging){yaw+=(now-lastTime)*.000035;updateCamera();}
+ }else if(lastTime&&rotating&&!dragging&&!hostObserverFrame){yaw+=(now-lastTime)*.000035;updateCamera();}
  lastTime=now;
  const encoder=device.createCommandEncoder(),pass=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:{r:.012,g:.025,b:.043,a:1},loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:depthTexture.createView(),depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"discard"}});
  pass.setPipeline(pipeline);pass.setBindGroup(0,bindGroup);pass.setVertexBuffer(0,vertexBuffer);pass.draw(vertexBuffer.size/24);pass.end();device.queue.submit([encoder.finish()]);
  requestAnimationFrame(frame);
 }
-canvas.addEventListener("pointerdown",e=>{arrivalStart=null;arrivalButton.textContent="Replay arrival";dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointerdown",e=>{
+ if(hostObserverFrame)return;
+ arrivalStart=null;arrivalButton.textContent="Replay arrival";dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);
+});
 canvas.addEventListener("pointermove",e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.006,-1.35,1.35);lastX=e.clientX;lastY=e.clientY;updateCamera();});
 canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
 canvas.addEventListener("wheel",e=>{arrivalStart=null;arrivalButton.textContent="Replay arrival";distance=clamp(distance*Math.exp(e.deltaY*.001),32,180);updateCamera();},{passive:true});
 document.querySelector("#rotate").addEventListener("click",e=>{rotating=!rotating;e.currentTarget.textContent=rotating?"Pause rotation":"Resume rotation";});
-document.querySelector("#reset").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";yaw=.62;pitch=.28;distance=78;updateCamera();});
+document.querySelector("#reset").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";returnToSurvey();});
+document.querySelector("#hangar").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";try{enterHangar();}catch(error){status.classList.remove("hidden");status.textContent=String(error?.message||error);}});
 arrivalButton.addEventListener("click",()=>{
+ hostObserverInput=null;hostObserverFrame=null;
  rotating=false;document.querySelector("#rotate").textContent="Resume rotation";
  if(matchMedia("(prefers-reduced-motion: reduce)").matches){const pose=sampleArrivalCamera(1);yaw=pose.yaw;pitch=pose.pitch;distance=pose.distance;updateCamera();arrivalStart=null;arrivalButton.textContent="Replay arrival";}
  else{arrivalStart=performance.now();arrivalButton.textContent="Arrival in progress…";}
 });
 addEventListener("resize",()=>{resize();if(device)updateCamera();});
-start();
+window.starbase01=Object.freeze({
+ apiVersion:1,
+ coordinateSpaceId:"starbase-01.world",
+ setObserver:setHostObserver,
+ enterHangar,
+ returnToSurvey
+});
+start().then(()=>window.dispatchEvent(new CustomEvent("starbase01:ready",{detail:{apiVersion:1,coordinateSpaceId:"starbase-01.world"}})));
 </script>
 </body>
 </html>
