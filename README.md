@@ -150,7 +150,7 @@ The illustration above is the no-launch overview. For deeper inspection, the doc
 - **[Array-first GPU workload contract](samples/ArrayFirstWorkload/README.md)** — deterministic shared inputs and evidence limits for native/browser comparisons.
 - **[Array-first dataset generator](samples/ArrayFirstWorkload/Generator/README.md)** — create contiguous vertex, index, and instance arrays with a SHA-256 manifest.
 - **[Shared-data WebGPU runner](samples/ArrayFirstWorkload/WebGpuRunner/README.md)** — browser indexed-instancing proof that consumes the generated arrays and optional Renderer trace.
-- **[Starbase 01 WebGPU exterior survey](samples/Starbase01/WebGpuRunner/README.md)** — first metre-scale orbital-station geometry proof, rendered with WebGPU and tested for stable component identity; not yet connected to live Renderer selection or Physics.
+- **[Starbase 01 WebGPU exterior + hangar interior](samples/Starbase01/WebGpuRunner/README.md)** — deterministic metre-scale station, Hangar Bay 01, and Shuttle 07 geometry with stable semantic assemblies and a host-controlled observer-frame API; still not a live Renderer-selected frame, Physics-authoritative simulation, or walkable raWWar Experience.
 - **[Soldier Field WebGPU research lab](samples/SoldierField/WebGpuRunner/README.md)** — a 38-part procedural soldier with part-level damage and research experiments; browser-side evidence only, not a hardware-validated production renderer.
 - **[Primitive Gallery source and guide](samples/PrimitiveGallery/README.md)** — the interactive point/line progression and what each step demonstrates.
 - **[Primitive Gallery page](samples/PrimitiveGallery/index.html)** — inspect the experiment's actual HTML, SVG, and JavaScript.
