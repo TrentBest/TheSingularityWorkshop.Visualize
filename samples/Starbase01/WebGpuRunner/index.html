@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050b13">
-<title>Starbase 01 — Exterior Survey</title>
+<title>Starbase 01 — Exterior Survey and Hangar Interior</title>
 <style>
 :root{color-scheme:dark;font:14px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;background:#050b13;color:#e8f1f7}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
@@ -30,15 +30,15 @@ button:hover{background:#1a3444;border-color:#7fb6c5}
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Interactive WebGPU exterior model of Starbase 01"></canvas>
+<canvas id="scene" aria-label="Interactive WebGPU exterior and hangar interior model of Starbase 01"></canvas>
 <div class="crosshair"></div>
 <div class="hud">
   <div class="top">
-    <div><div class="brand">Singularity Workshop · Orbital Infrastructure</div><h1>STARBASE 01</h1><div class="sub">Exterior survey · Habitat / Logistics / Docking</div></div>
+    <div><div class="brand">Singularity Workshop · Orbital Infrastructure</div><h1>STARBASE 01</h1><div class="sub">Exterior survey · Hangar Bay 01 / Shuttle 07</div></div>
     <div class="readout"><b>STRUCTURE</b> / SB-01<br>FRAME / METRE-RIGHT-HANDED<br>RENDER / WEBGPU<br>GEOMETRY / PROCEDURAL<br><span id="component-count">COMPONENTS / —</span></div>
   </div>
   <div class="bottom">
-    <div class="footer">DRAG TO ORBIT · SCROLL TO APPROACH<br>ESC / RELEASE POINTER · AUTO ROTATION CAN BE PAUSED</div>
+    <div class="footer">SURVEY: DRAG TO ORBIT · SCROLL TO APPROACH<br>HANGAR: HOST-POSED OBSERVER · RESET TO RETURN</div>
     <div class="controls"><button id="hangar">Enter hangar</button><button id="arrival">Play arrival</button><button id="rotate">Pause rotation</button><button id="reset">Reset view</button></div>
   </div>
 </div>
@@ -143,6 +143,7 @@ struct VOut { @builtin(position) position: vec4f, @location(0) color: vec3f, @lo
   pipeline=device.createRenderPipeline({layout:"auto",vertex:{module:shader,entryPoint:"vs",buffers:[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"}]}]},fragment:{module:shader,entryPoint:"fs",targets:[{format}]},primitive:{topology:"triangle-list",cullMode:"none"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
   bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniformBuffer}}]});
   resize();updateCamera();status.classList.add("hidden");requestAnimationFrame(frame);
+  window.dispatchEvent(new CustomEvent("starbase01:ready",{detail:{apiVersion:1,coordinateSpaceId:"starbase-01.world"}}));
  }catch(error){status.textContent=String(error?.stack||error);}
 }
 function frame(now){
@@ -180,7 +181,7 @@ window.starbase01=Object.freeze({
  enterHangar,
  returnToSurvey
 });
-start().then(()=>window.dispatchEvent(new CustomEvent("starbase01:ready",{detail:{apiVersion:1,coordinateSpaceId:"starbase-01.world"}})));
+start();
 </script>
 </body>
 </html>
