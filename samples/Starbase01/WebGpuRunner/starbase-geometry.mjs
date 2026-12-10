@@ -119,6 +119,53 @@ function starfield(count = 180) {
   }
 }
 
+function addHangarInterior() {
+  // Bay envelope: interior remains spatially connected to the exterior module at z=9.
+  box("hangar.bay.floor",[0,-11.35,9],[11.4,0.35,9.6],[0.24,0.34,0.42],"hangar-floor");
+  box("hangar.bay.ceiling",[0,-4.65,9],[12,0.35,10],[0.25,0.34,0.42],"hangar-ceiling");
+  box("hangar.bay.port-wall",[-5.8,-8,9],[0.4,7,10],[0.28,0.38,0.47],"hangar-wall");
+  box("hangar.bay.starboard-wall",[5.8,-8,9],[0.4,7,10],[0.28,0.38,0.47],"hangar-wall");
+  box("hangar.bay.rear-wall",[0,-8,4.2],[12,7,0.4],[0.25,0.35,0.44],"hangar-wall");
+
+  // The exterior-facing +Z opening is framed, not filled by a solid door panel.
+  box("hangar.bay.door-frame.port",[-5.25,-8,14.05],[1.1,7,0.45],[0.42,0.54,0.62],"hangar-door-frame");
+  box("hangar.bay.door-frame.starboard",[5.25,-8,14.05],[1.1,7,0.45],[0.42,0.54,0.62],"hangar-door-frame");
+  box("hangar.bay.door-lintel",[0,-4.95,14.05],[9.5,0.75,0.45],[0.42,0.54,0.62],"hangar-door-frame");
+  box("hangar.bay.threshold",[0,-11.12,14.05],[9.5,0.48,0.65],[0.56,0.62,0.65],"hangar-threshold");
+
+  // Floor markings, service rails, structural ribs, and ceiling luminaires.
+  box("hangar.bay.deck.centerline",[0,-11.16,9],[0.12,0.025,8.3],[0.95,0.66,0.28],"hangar-marking");
+  for (let i=0;i<7;i++) {
+    const z=5.2+i*1.25;
+    box("hangar.bay.deck.port-marker."+i,[-4.55,-11.16,z],[0.48,0.025,0.12],[0.9,0.62,0.24],"hangar-marking");
+    box("hangar.bay.deck.starboard-marker."+i,[4.55,-11.16,z],[0.48,0.025,0.12],[0.9,0.62,0.24],"hangar-marking");
+  }
+  for (let i=0;i<4;i++) {
+    const z=5.3+i*2.35;
+    box("hangar.bay.rib.port."+i,[-5.35,-8,z],[0.18,6.1,0.28],[0.48,0.59,0.66],"hangar-rib");
+    box("hangar.bay.rib.starboard."+i,[5.35,-8,z],[0.18,6.1,0.28],[0.48,0.59,0.66],"hangar-rib");
+    box("hangar.bay.ceiling.light."+i,[0,-4.88,z],[4.4,0.06,0.22],[0.42,0.9,0.88],"hangar-light");
+  }
+  box("hangar.bay.port.service-rail",[-4.85,-10.45,9],[0.18,0.18,8.2],[0.48,0.59,0.66],"hangar-service-rail");
+  box("hangar.bay.starboard.service-rail",[4.85,-10.45,9],[0.18,0.18,8.2],[0.48,0.59,0.66],"hangar-service-rail");
+  box("hangar.bay.port.catwalk",[-5.0,-6.15,9],[1.1,0.2,8.4],[0.34,0.45,0.53],"hangar-catwalk");
+  box("hangar.bay.starboard.catwalk",[5.0,-6.15,9],[1.1,0.2,8.4],[0.34,0.45,0.53],"hangar-catwalk");
+
+  // Shuttle 07 is a deliberately simple authored placeholder, not a Physics body or flight model.
+  cylinder("shuttle-07.hull",[0,-9.72,6.65],[0,-9.72,10.65],0.43,[0.62,0.72,0.8],24,"shuttle-hull");
+  box("shuttle-07.wing.port",[-1.12,-9.78,8.35],[2.35,0.14,1.05],[0.48,0.6,0.7],"shuttle-wing");
+  box("shuttle-07.wing.starboard",[1.12,-9.78,8.35],[2.35,0.14,1.05],[0.48,0.6,0.7],"shuttle-wing");
+  box("shuttle-07.tail-fin",[0,-9.18,7.1],[0.16,1.0,0.82],[0.42,0.54,0.64],"shuttle-fin");
+  box("shuttle-07.tail-plane",[0,-9.72,7.12],[1.7,0.12,0.62],[0.43,0.56,0.66],"shuttle-wing");
+  box("shuttle-07.cockpit-canopy",[0,-9.3,9.95],[0.72,0.28,0.88],[0.2,0.62,0.72],"shuttle-canopy");
+  cylinder("shuttle-07.engine.port",[-0.24,-9.72,6.62],[-0.24,-9.72,6.18],0.18,[0.92,0.48,0.22],16,"shuttle-engine");
+  cylinder("shuttle-07.engine.starboard",[0.24,-9.72,6.62],[0.24,-9.72,6.18],0.18,[0.92,0.48,0.22],16,"shuttle-engine");
+  box("station.shuttle-07.airlock",[-0.48,-9.7,7.75],[0.14,0.78,0.72],[0.94,0.64,0.28],"shuttle-airlock");
+  box("shuttle-07.airlock-step",[-0.86,-10.2,7.75],[0.72,0.12,0.9],[0.56,0.65,0.7],"shuttle-access");
+  box("ship.shuttle-07.pilot-seat",[0,-9.05,9.48],[0.38,0.58,0.42],[0.88,0.68,0.34],"pilot-seat");
+  box("shuttle-07.pilot-console",[0,-9.15,10.08],[0.86,0.12,0.32],[0.2,0.82,0.76],"pilot-console");
+}
+
 export function buildStarbaseGeometry() {
   vertices.length=0; components.length=0;
   // Fixed-seed distant starfield: visual backdrop, not physical celestial bodies.
@@ -154,9 +201,8 @@ export function buildStarbaseGeometry() {
     box("dock."+i+".berth",[x*16,-16,z*16],[5.2,3.4,7.5],[0.34,0.43,0.53],"docking-berth");
     box("dock."+i+".beacon",[x*16,-13.8,z*16],[0.55,0.5,0.55],[0.22,0.9,0.75],"navigation-beacon");
   }
-  // Three hangar/industrial modules under the ring.
-  box("hangar.primary",[0,-8,9],[12,7,10],[0.31,0.39,0.48],"hangar");
-  box("hangar.door",[0,-8,14.1],[8.2,5.1,0.28],[0.12,0.2,0.28],"hangar-door");
+  // The primary module is a shell, not a solid block: its +Z threshold opens into a testable interior.
+  addHangarInterior();
   box("industrial.module.port",[-9,-9,-3],[8,6,9],[0.42,0.47,0.52],"industrial-module");
   box("industrial.module.starboard",[9,-9,-3],[8,6,9],[0.42,0.47,0.52],"industrial-module");
   // Solar wings extend from the upper service mast.
@@ -179,6 +225,34 @@ export function buildStarbaseGeometry() {
     coordinateSystem: { handedness:"right", units:"metres", up:"+Y", forward:"+Z" },
     vertexStrideBytes: 24,
     vertices: new Float32Array(vertices),
-    components: components.map(component => ({ ...component }))
+    components: components.map(component => ({ ...component })),
+    assemblies: [
+      {
+        id: "station.starbase-01",
+        kind: "station",
+        componentIds: components
+          .filter(component => !component.id.startsWith("sky.") && component.id !== "planet.surface")
+          .map(component => component.id)
+      },
+      {
+        id: "station.hangar-bay-01",
+        kind: "hangar",
+        componentIds: components
+          .filter(component => component.id.startsWith("hangar.bay.") ||
+            component.id.startsWith("shuttle-07.") ||
+            component.id === "station.shuttle-07.airlock" ||
+            component.id === "ship.shuttle-07.pilot-seat")
+          .map(component => component.id)
+      },
+      {
+        id: "station.shuttle-07",
+        kind: "shuttle",
+        componentIds: components
+          .filter(component => component.id.startsWith("shuttle-07.") ||
+            component.id === "station.shuttle-07.airlock" ||
+            component.id === "ship.shuttle-07.pilot-seat")
+          .map(component => component.id)
+      }
+    ]
   };
 }
