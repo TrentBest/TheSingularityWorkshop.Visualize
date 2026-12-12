@@ -38,7 +38,7 @@ button:hover{background:#1a3444;border-color:#7fb6c5}
     <div class="readout"><b>STRUCTURE</b> / SB-01<br>FRAME / METRE-RIGHT-HANDED<br>RENDER / WEBGPU<br>GEOMETRY / PROCEDURAL<br><span id="component-count">COMPONENTS / —</span></div>
   </div>
   <div class="bottom">
-    <div class="footer">SURVEY: DRAG TO ORBIT · SCROLL TO APPROACH<br>HANGAR: HOST-POSED OBSERVER · RESET TO RETURN</div>
+    <div class="footer">SURVEY: DRAG TO ORBIT · SCROLL TO APPROACH<br>HANGAR: WASD / ARROWS MOVE · DRAG TO LOOK<br>CAMERA-ONLY NAVIGATION · NO PHYSICS COLLISION</div>
     <div class="controls"><button id="hangar">Enter hangar</button><button id="arrival">Play arrival</button><button id="rotate">Pause rotation</button><button id="reset">Reset view</button></div>
   </div>
 </div>
@@ -47,11 +47,13 @@ button:hover{background:#1a3444;border-color:#7fb6c5}
 import { buildStarbaseGeometry } from "./starbase-geometry.mjs";
 import { ARRIVAL_DURATION_MS, sampleArrivalCamera } from "./starbase-arrival-camera.mjs";
 import { createStarbaseHangarObserverPose, createStarbaseObserverFrame } from "./starbase-observer.mjs";
+import { lookStarbaseHangarObserverPose, moveStarbaseHangarObserverPose } from "./starbase-walkabout.mjs";
 const canvas=document.querySelector("#scene"),status=document.querySelector("#status");
 const TAU=Math.PI*2;
 let device,context,pipeline,depthTexture,uniformBuffer,bindGroup,vertexBuffer;
 let yaw=.62,pitch=.28,distance=78,dragging=false,lastX=0,lastY=0,rotating=true,lastTime=0,arrivalStart=null;
-let hostObserverInput=null,hostObserverFrame=null;
+let hostObserverInput=null,hostObserverFrame=null,walkaboutActive=false;
+const pressedKeys=new Set();
 const arrivalButton=document.querySelector("#arrival");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function normalize(v){const l=Math.hypot(...v)||1;return v.map(x=>x/l);}
@@ -98,16 +100,23 @@ function setHostObserver(input){
  if(frame.viewport.width!==canvas.width||frame.viewport.height!==canvas.height)
   throw new RangeError("Host observer viewport must match the canvas drawing-buffer dimensions.");
  hostObserverInput={...input};
+ walkaboutActive=false;
+ pressedKeys.clear();
  hostObserverFrame=frame;
  updateCamera();
  return {schema:frame.schema,coordinateSpaceId:frame.coordinateSpaceId,pose:frame.pose,projection:frame.projection,viewport:frame.viewport};
 }
 function enterHangar(){
  const pose=createStarbaseHangarObserverPose();
- return setHostObserver({...pose,viewportWidth:canvas.width,viewportHeight:canvas.height});
+ const frame=setHostObserver({...pose,viewportWidth:canvas.width,viewportHeight:canvas.height});
+ walkaboutActive=true;
+ lastTime=0;
+ document.querySelector("#reset").textContent="Exit hangar";
+ return frame;
 }
 function returnToSurvey(){
- hostObserverInput=null;hostObserverFrame=null;
+ hostObserverInput=null;hostObserverFrame=null;walkaboutActive=false;pressedKeys.clear();
+ document.querySelector("#reset").textContent="Reset view";
  yaw=.62;pitch=.28;distance=78;updateCamera();
 }
 async function start(){
@@ -147,7 +156,17 @@ struct VOut { @builtin(position) position: vec4f, @location(0) color: vec3f, @lo
  }catch(error){status.textContent=String(error?.stack||error);}
 }
 function frame(now){
- if(arrivalStart!==null){
+  const deltaSeconds=lastTime?Math.min((now-lastTime)/1000,0.1):0;
+  if(walkaboutActive&&hostObserverInput&&deltaSeconds>0){
+   const forward=(pressedKeys.has("w")||pressedKeys.has("arrowup")?1:0)-(pressedKeys.has("s")||pressedKeys.has("arrowdown")?1:0);
+   const strafe=(pressedKeys.has("d")||pressedKeys.has("arrowright")?1:0)-(pressedKeys.has("a")||pressedKeys.has("arrowleft")?1:0);
+   if(forward||strafe){
+    hostObserverInput=moveStarbaseHangarObserverPose(hostObserverInput,{forward,strafe},deltaSeconds);
+    hostObserverFrame=createStarbaseObserverFrame(hostObserverInput);
+    updateCamera();
+   }
+  }
+  if(arrivalStart!==null){
   const progress=clamp((now-arrivalStart)/ARRIVAL_DURATION_MS,0,1);
   const pose=sampleArrivalCamera(progress);yaw=pose.yaw;pitch=pose.pitch;distance=pose.distance;updateCamera();
   if(progress>=1){arrivalStart=null;arrivalButton.textContent="Replay arrival";}
@@ -158,12 +177,27 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 canvas.addEventListener("pointerdown",e=>{
- if(hostObserverFrame)return;
- arrivalStart=null;arrivalButton.textContent="Replay arrival";dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener("pointermove",e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.006,-1.35,1.35);lastX=e.clientX;lastY=e.clientY;updateCamera();});
+  if(hostObserverFrame&&!walkaboutActive)return;
+  arrivalStart=null;arrivalButton.textContent="Replay arrival";dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+  if(walkaboutActive&&hostObserverInput){
+   hostObserverInput=lookStarbaseHangarObserverPose(hostObserverInput,-dx*.004,-dy*.004);
+   hostObserverFrame=createStarbaseObserverFrame(hostObserverInput);updateCamera();return;
+  }
+  yaw-=dx*.006;pitch=clamp(pitch+dy*.006,-1.35,1.35);updateCamera();
+ });
 canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
-canvas.addEventListener("wheel",e=>{arrivalStart=null;arrivalButton.textContent="Replay arrival";distance=clamp(distance*Math.exp(e.deltaY*.001),32,180);updateCamera();},{passive:true});
+canvas.addEventListener("wheel",e=>{if(walkaboutActive)return;arrivalStart=null;arrivalButton.textContent="Replay arrival";distance=clamp(distance*Math.exp(e.deltaY*.001),32,180);updateCamera();},{passive:true});
+ const movementKeys=new Set(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"]);
+ addEventListener("keydown",e=>{
+  const key=e.key.toLowerCase();
+  if(walkaboutActive&&movementKeys.has(key)){e.preventDefault();pressedKeys.add(key);}
+ });
+ addEventListener("keyup",e=>pressedKeys.delete(e.key.toLowerCase()));
+ addEventListener("blur",()=>{pressedKeys.clear();dragging=false;});
 document.querySelector("#rotate").addEventListener("click",e=>{rotating=!rotating;e.currentTarget.textContent=rotating?"Pause rotation":"Resume rotation";});
 document.querySelector("#reset").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";returnToSurvey();});
 document.querySelector("#hangar").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";try{enterHangar();}catch(error){status.classList.remove("hidden");status.textContent=String(error?.message||error);}});
