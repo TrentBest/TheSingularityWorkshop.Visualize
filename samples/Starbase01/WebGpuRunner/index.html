@@ -184,7 +184,7 @@ canvas.addEventListener("pointerdown",e=>{
   if(!dragging)return;
   const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
   if(walkaboutActive&&hostObserverInput){
-   hostObserverInput=lookStarbaseHangarObserverPose(hostObserverInput,-dx*.004,-dy*.004);
+   hostObserverInput=lookStarbaseHangarObserverPose(hostObserverInput,dx*.004,-dy*.004);
    hostObserverFrame=createStarbaseObserverFrame(hostObserverInput);updateCamera();return;
   }
   yaw-=dx*.006;pitch=clamp(pitch+dy*.006,-1.35,1.35);updateCamera();
