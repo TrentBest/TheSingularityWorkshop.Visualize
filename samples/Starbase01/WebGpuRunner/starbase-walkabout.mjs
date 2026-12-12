@@ -32,7 +32,7 @@ export function moveStarbaseHangarObserverPose(pose, movement, deltaSeconds, spe
   const horizontalLength = Math.hypot(direction[0], direction[2]);
   if (horizontalLength < 1e-8) throw new RangeError("Observer must have a horizontal viewing direction.");
   const forward = [direction[0] / horizontalLength, 0, direction[2] / horizontalLength];
-  const right = [forward[2], 0, -forward[0]];
+  const right = [-forward[2], 0, forward[0]];
   let dx = forward[0] * forwardAxis + right[0] * strafeAxis;
   let dz = forward[2] * forwardAxis + right[2] * strafeAxis;
   const magnitude = Math.hypot(dx, dz);
@@ -65,7 +65,7 @@ export function lookStarbaseHangarObserverPose(pose, yawDelta, pitchDelta) {
   const distance = Math.hypot(...direction);
   if (distance < 1e-8) throw new RangeError("Observer position and target must differ.");
   const unit = direction.map(value => value / distance);
-  const yaw = Math.atan2(unit[0], unit[2]) + yawDelta;
+  const yaw = Math.atan2(unit[0], -unit[2]) + yawDelta;
   const pitch = clamp(Math.asin(clamp(unit[1], -1, 1)) + pitchDelta, -1.15, 1.15);
   const horizontal = Math.cos(pitch);
   const nextDirection = [
