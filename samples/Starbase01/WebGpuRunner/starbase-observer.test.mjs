@@ -7,6 +7,10 @@ import {
   interpolateStarbaseObserverPose,
   isInsideStarbaseHangar
 } from "./starbase-observer.mjs";
+import {
+  lookStarbaseHangarObserverPose,
+  moveStarbaseHangarObserverPose
+} from "./starbase-walkabout.mjs";
 
 test("hangar observer preset is inside the declared bay and faces Shuttle 07", () => {
   const pose=createStarbaseHangarObserverPose();
@@ -56,4 +60,47 @@ test("observer frame rejects invalid viewports, clipping planes, and degenerate 
   assert.throws(()=>createStarbaseObserverFrame({...base,viewportWidth:0}),/viewport/);
   assert.throws(()=>createStarbaseObserverFrame({...base,near:2,far:1}),/clipping/);
   assert.throws(()=>createStarbaseObserverFrame({...base,target:[0,-9,12]}),/must differ/);
+});
+
+
+test("hangar walkabout moves in the observer's horizontal forward/right plane", () => {
+  const start=createStarbaseHangarObserverPose();
+  const forward=moveStarbaseHangarObserverPose(start,{forward:1,strafe:0},1);
+  assert.ok(forward.position[2]<start.position[2],"the preset looks toward -Z");
+  assert.equal(forward.position[1],start.position[1],"camera height remains stable");
+  assert.deepEqual(
+    forward.position.map((value,index)=>value-start.position[index]),
+    forward.target.map((value,index)=>value-start.target[index])
+  );
+  const diagonal=moveStarbaseHangarObserverPose(start,{forward:1,strafe:1},0.1);
+  const forwardOnly=moveStarbaseHangarObserverPose(start,{forward:1,strafe:0},0.1);
+  const diagonalDistance=Math.hypot(
+    diagonal.position[0]-start.position[0],
+    diagonal.position[2]-start.position[2]
+  );
+  const forwardDistance=Math.hypot(
+    forwardOnly.position[0]-start.position[0],
+    forwardOnly.position[2]-start.position[2]
+  );
+  assert.ok(Math.abs(diagonalDistance-forwardDistance)<1e-9,"diagonal movement must not be faster");
+});
+
+test("hangar walkabout stays inside the authored observer envelope and caps long frame deltas", () => {
+  const start=createStarbaseHangarObserverPose();
+  const moved=moveStarbaseHangarObserverPose(start,{forward:1,strafe:1},10,100);
+  assert.ok(isInsideStarbaseHangar(moved.position));
+  const capped=moveStarbaseHangarObserverPose(start,{forward:1,strafe:0},10,2.4);
+  const bounded=moveStarbaseHangarObserverPose(start,{forward:1,strafe:0},0.1,2.4);
+  assert.deepEqual(capped.position,bounded.position);
+  assert.throws(()=>moveStarbaseHangarObserverPose(start,{forward:1},-1),/non-negative/);
+  assert.throws(()=>moveStarbaseHangarObserverPose(start,{forward:NaN},0.1),/finite/);
+});
+
+test("hangar look rotation changes view direction without moving the observer", () => {
+  const start=createStarbaseHangarObserverPose();
+  const turned=lookStarbaseHangarObserverPose(start,Math.PI/2,0.1);
+  assert.deepEqual(turned.position,start.position);
+  assert.notDeepEqual(turned.target,start.target);
+  assert.ok(turned.target.every(Number.isFinite));
+  assert.throws(()=>lookStarbaseHangarObserverPose(start,NaN,0),/finite/);
 });
