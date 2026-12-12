@@ -51,7 +51,7 @@ import { lookStarbaseHangarObserverPose, moveStarbaseHangarObserverPose } from "
 const canvas=document.querySelector("#scene"),status=document.querySelector("#status");
 const TAU=Math.PI*2;
 let device,context,pipeline,depthTexture,uniformBuffer,bindGroup,vertexBuffer;
-let yaw=.62,pitch=.28,distance=78,dragging=false,lastX=0,lastY=0,rotating=true,lastTime=0,arrivalStart=null;
+let yaw=.62,pitch=.28,distance=78,dragging=false,lastX=0,lastY=0,rotating=true,lastTime=0,arrivalStart=null,subjectRotation=0,subjectStartVertex=0;
 let hostObserverInput=null,hostObserverFrame=null,walkaboutActive=false;
 const pressedKeys=new Set();
 const arrivalButton=document.querySelector("#arrival");
@@ -92,7 +92,7 @@ function resize(){
 function updateCamera(){
  if(!device)return;
  const matrix=hostObserverFrame?hostObserverFrame.viewProjection:cameraMatrix();
- device.queue.writeBuffer(uniformBuffer,0,matrix);
+ const data=new ArrayBuffer(80),floats=new Float32Array(data),uints=new Uint32Array(data);\n floats.set(matrix,0);floats[16]=subjectRotation;uints[17]=subjectStartVertex;\n device.queue.writeBuffer(uniformBuffer,0,data);
 }
 function setHostObserver(input){
  if(!device)throw new Error("Starbase WebGPU is not ready; wait for the starbase01:ready event.");
@@ -117,7 +117,7 @@ function enterHangar(){
 function returnToSurvey(){
  hostObserverInput=null;hostObserverFrame=null;walkaboutActive=false;pressedKeys.clear();
  document.querySelector("#reset").textContent="Reset view";
- yaw=.62;pitch=.28;distance=78;updateCamera();
+ yaw=.62;pitch=.28;distance=78;subjectRotation=0;updateCamera();
 }
 async function start(){
  try{
@@ -125,12 +125,12 @@ async function start(){
   const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No compatible WebGPU adapter was found.");
   device=await adapter.requestDevice();context=canvas.getContext("webgpu");
   const format=navigator.gpu.getPreferredCanvasFormat();context.configure({device,format,alphaMode:"opaque"});
-  const scene=buildStarbaseGeometry();document.querySelector("#component-count").textContent="COMPONENTS / "+scene.components.length;
+  const scene=buildStarbaseGeometry();document.querySelector("#component-count").textContent="COMPONENTS / "+scene.components.length;\n  subjectStartVertex=scene.components.find(component=>component.kind!=="background-star"&&component.kind!=="planet-surface")?.firstVertex??0;
   vertexBuffer=device.createBuffer({size:scene.vertices.byteLength,usage:GPUBufferUsage.VERTEX,mappedAtCreation:true});
   new Float32Array(vertexBuffer.getMappedRange()).set(scene.vertices);vertexBuffer.unmap();
-  uniformBuffer=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  uniformBuffer=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const shader=device.createShaderModule({code:`
-struct Camera { viewProjection: mat4x4f };
+struct Camera { viewProjection: mat4x4f, subjectRotation: f32, subjectStartVertex: u32, padding: vec2u };
 @group(0) @binding(0) var<uniform> camera: Camera;
 struct VOut { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) world: vec3f };
 @vertex fn vs(@location(0) position: vec3f,@location(1) color: vec3f)->VOut{
@@ -170,7 +170,7 @@ function frame(now){
   const progress=clamp((now-arrivalStart)/ARRIVAL_DURATION_MS,0,1);
   const pose=sampleArrivalCamera(progress);yaw=pose.yaw;pitch=pose.pitch;distance=pose.distance;updateCamera();
   if(progress>=1){arrivalStart=null;arrivalButton.textContent="Replay arrival";}
- }else if(lastTime&&rotating&&!dragging&&!hostObserverFrame){yaw+=(now-lastTime)*.000035;updateCamera();}
+ }else if(lastTime&&rotating&&!dragging&&!hostObserverFrame){subjectRotation=(subjectRotation+(now-lastTime)*.000035)%(Math.PI*2);updateCamera();}
  lastTime=now;
  const encoder=device.createCommandEncoder(),pass=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),clearValue:{r:.012,g:.025,b:.043,a:1},loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:depthTexture.createView(),depthClearValue:1,depthLoadOp:"clear",depthStoreOp:"discard"}});
  pass.setPipeline(pipeline);pass.setBindGroup(0,bindGroup);pass.setVertexBuffer(0,vertexBuffer);pass.draw(vertexBuffer.size/24);pass.end();device.queue.submit([encoder.finish()]);
