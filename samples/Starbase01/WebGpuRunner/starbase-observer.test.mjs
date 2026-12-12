@@ -72,6 +72,8 @@ test("hangar walkabout moves in the observer's horizontal forward/right plane", 
     forward.position.map((value,index)=>value-start.position[index]),
     forward.target.map((value,index)=>value-start.target[index])
   );
+  const right=moveStarbaseHangarObserverPose(start,{forward:0,strafe:1},0.1);
+  assert.ok(right.position[0]>start.position[0],"positive strafe moves toward +X when facing -Z");
   const diagonal=moveStarbaseHangarObserverPose(start,{forward:1,strafe:1},0.1);
   const forwardOnly=moveStarbaseHangarObserverPose(start,{forward:1,strafe:0},0.1);
   const diagonalDistance=Math.hypot(
@@ -101,6 +103,7 @@ test("hangar look rotation changes view direction without moving the observer", 
   const turned=lookStarbaseHangarObserverPose(start,Math.PI/2,0.1);
   assert.deepEqual(turned.position,start.position);
   assert.notDeepEqual(turned.target,start.target);
+  assert.ok(turned.target[0]>start.target[0],"positive yaw turns the view toward +X");
   assert.ok(turned.target.every(Number.isFinite));
   assert.throws(()=>lookStarbaseHangarObserverPose(start,NaN,0),/finite/);
 });
