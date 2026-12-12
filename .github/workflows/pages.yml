@@ -57,6 +57,7 @@ jobs:
       - name: Validate Starbase geometry and host observer contract
         run: |
           node --check samples/Starbase01/WebGpuRunner/starbase-observer.mjs
+          node --check samples/Starbase01/WebGpuRunner/starbase-walkabout.mjs
           node --test samples/Starbase01/WebGpuRunner/starbase-geometry.test.mjs samples/Starbase01/WebGpuRunner/starbase-arrival-camera.test.mjs samples/Starbase01/WebGpuRunner/starbase-observer.test.mjs
 
       - name: Validate Starbase inline host integration
@@ -97,6 +98,7 @@ jobs:
               "samples/Starbase01/WebGpuRunner/starbase-geometry.mjs",
               "samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs",
               "samples/Starbase01/WebGpuRunner/starbase-observer.mjs",
+              "samples/Starbase01/WebGpuRunner/starbase-walkabout.mjs",
               "samples/NormalLightingLab/index.html",
               "samples/VulkanTransferProof/README.md",
           ]
