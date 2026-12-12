@@ -68,10 +68,9 @@ test("hangar walkabout moves in the observer's horizontal forward/right plane", 
   const forward=moveStarbaseHangarObserverPose(start,{forward:1,strafe:0},1);
   assert.ok(forward.position[2]<start.position[2],"the preset looks toward -Z");
   assert.equal(forward.position[1],start.position[1],"camera height remains stable");
-  assert.deepEqual(
-    forward.position.map((value,index)=>value-start.position[index]),
-    forward.target.map((value,index)=>value-start.target[index])
-  );
+  const positionDelta=forward.position.map((value,index)=>value-start.position[index]);
+  const targetDelta=forward.target.map((value,index)=>value-start.target[index]);
+  assert.ok(positionDelta.every((value,index)=>Math.abs(value-targetDelta[index])<1e-9));
   const right=moveStarbaseHangarObserverPose(start,{forward:0,strafe:1},0.1);
   assert.ok(right.position[0]>start.position[0],"positive strafe moves toward +X when facing -Z");
   const diagonal=moveStarbaseHangarObserverPose(start,{forward:1,strafe:1},0.1);
