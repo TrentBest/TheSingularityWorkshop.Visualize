@@ -92,7 +92,9 @@ function resize(){
 function updateCamera(){
  if(!device)return;
  const matrix=hostObserverFrame?hostObserverFrame.viewProjection:cameraMatrix();
- const data=new ArrayBuffer(80),floats=new Float32Array(data),uints=new Uint32Array(data);\n floats.set(matrix,0);floats[16]=subjectRotation;uints[17]=subjectStartVertex;\n device.queue.writeBuffer(uniformBuffer,0,data);
+ const data=new ArrayBuffer(80),floats=new Float32Array(data),uints=new Uint32Array(data);
+ floats.set(matrix,0);floats[16]=subjectRotation;uints[17]=subjectStartVertex;
+ device.queue.writeBuffer(uniformBuffer,0,data);
 }
 function setHostObserver(input){
  if(!device)throw new Error("Starbase WebGPU is not ready; wait for the starbase01:ready event.");
