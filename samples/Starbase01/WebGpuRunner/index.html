@@ -202,7 +202,8 @@ document.querySelector("#rotate").addEventListener("click",e=>{rotating=!rotatin
 document.querySelector("#reset").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";returnToSurvey();});
 document.querySelector("#hangar").addEventListener("click",()=>{arrivalStart=null;arrivalButton.textContent="Play arrival";try{enterHangar();}catch(error){status.classList.remove("hidden");status.textContent=String(error?.message||error);}});
 arrivalButton.addEventListener("click",()=>{
- hostObserverInput=null;hostObserverFrame=null;
+ hostObserverInput=null;hostObserverFrame=null;walkaboutActive=false;pressedKeys.clear();
+ document.querySelector("#reset").textContent="Reset view";
  rotating=false;document.querySelector("#rotate").textContent="Resume rotation";
  if(matchMedia("(prefers-reduced-motion: reduce)").matches){const pose=sampleArrivalCamera(1);yaw=pose.yaw;pitch=pose.pitch;distance=pose.distance;updateCamera();arrivalStart=null;arrivalButton.textContent="Replay arrival";}
  else{arrivalStart=performance.now();arrivalButton.textContent="Arrival in progress…";}
