@@ -71,7 +71,7 @@ export function lookStarbaseHangarObserverPose(pose, yawDelta, pitchDelta) {
   const nextDirection = [
     Math.sin(yaw) * horizontal,
     Math.sin(pitch),
-    Math.cos(yaw) * horizontal
+    -Math.cos(yaw) * horizontal
   ];
   return {
     ...pose,
