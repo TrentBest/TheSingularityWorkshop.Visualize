@@ -127,7 +127,8 @@ async function start(){
   const adapter=await navigator.gpu.requestAdapter();if(!adapter)throw new Error("No compatible WebGPU adapter was found.");
   device=await adapter.requestDevice();context=canvas.getContext("webgpu");
   const format=navigator.gpu.getPreferredCanvasFormat();context.configure({device,format,alphaMode:"opaque"});
-  const scene=buildStarbaseGeometry();document.querySelector("#component-count").textContent="COMPONENTS / "+scene.components.length;\n  subjectStartVertex=scene.components.find(component=>component.kind!=="background-star"&&component.kind!=="planet-surface")?.firstVertex??0;
+  const scene=buildStarbaseGeometry();document.querySelector("#component-count").textContent="COMPONENTS / "+scene.components.length;
+  subjectStartVertex=scene.components.find(component=>component.kind!=="background-star"&&component.kind!=="planet-surface")?.firstVertex??0;
   vertexBuffer=device.createBuffer({size:scene.vertices.byteLength,usage:GPUBufferUsage.VERTEX,mappedAtCreation:true});
   new Float32Array(vertexBuffer.getMappedRange()).set(scene.vertices);vertexBuffer.unmap();
   uniformBuffer=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
