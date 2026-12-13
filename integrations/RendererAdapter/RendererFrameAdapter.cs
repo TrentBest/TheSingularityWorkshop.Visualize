@@ -75,7 +75,8 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
         return new RendererVisualizerFrame(
             Adapt(sourceFrame),
             sourceFrame.SourceId,
-            sourceFrame.SourceRevision);
+            sourceFrame.SourceRevision,
+            sourceFrame.SourceRevisionId);
     }
 
     private VisualizerResourceId MapResource(RenderResourceId sourceId, string resourceRole)
