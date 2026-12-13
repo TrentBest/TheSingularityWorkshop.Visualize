@@ -44,3 +44,14 @@ This is an exterior survey plus an inhabitable-interior geometry and bounded cam
 
 Next: consume the stable station/hangar/shuttle identities through a real Renderer-selected frame and validated raWWar host observer handoff; then add collision/contact and airlock/cabin transitions through their owning domain contracts. Replace this procedural blockout progressively rather than claiming it is already a finished cinematic asset.
 \n\n## Reusable model-preview direction\n\nThe Starbase sample now separates its subject turntable transform from its inspection camera: idle rotation applies to station geometry only, while the starfield and planetary backdrop retain world orientation. This is the first bounded step toward a reusable **Live Model Preview Builder (LMPB)**. The broader contract—catalogue selection outside Visualize core, stable subject bounds/pivot, shared orbit/zoom/pan/fit/reset behavior, and a second non-starbase subject—is tracked in [Visualize issue #59](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/59). The current sample is not yet a general-purpose model catalogue or LMPB implementation.\n
+## Subject turntable and inspection camera
+
+The sample keeps three responsibilities separate:
+
+- **Celestial environment:** the deterministic starfield and planetary backdrop remain outside the subject transform.
+- **Subject turntable:** the optional idle rotation is applied in the vertex shader only to vertices at or after the first station component. Background stars and planet vertices are excluded. The current Starbase fixture uses the world origin as its subject pivot.
+- **Inspection observer:** drag/orbit changes camera yaw and pitch; zoom changes camera distance. These inputs do not mutate the subject transform. Reset restores the survey camera and subject angle independently.
+
+The regression suite syntax-checks the extracted inline module and asserts that the shader uses the vertex index, subject-rotation uniform, and subject-start boundary. The geometry, arrival-camera, observer, walkabout, and inline-module tests are run by the Visualize build and Pages workflows.
+
+**Abstraction boundary:** this proves subject-only rotation for the Starbase fixture; it is not yet the reusable Live Model Preview Builder (LMPB). A generic preview-session contract, declared bounds/pivots for multiple subjects, and a second distinct subject plus catalogue composition remain future work tracked in [issue #59](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/59). The current sample is still a procedural WebGPU presentation, not a live raWWar world snapshot, Renderer-selected frame, or Physics-driven object.
