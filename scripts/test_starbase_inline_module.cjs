@@ -14,6 +14,9 @@ assert.match(html, /window\.starbase01=Object\.freeze/, "The host observer API m
 assert.match(html, /setObserver:setHostObserver/, "The host must be able to provide an explicit observer frame.");
 assert.match(html, /starbase01:ready/, "The host must be able to wait for WebGPU initialization.");
 assert.match(html, /starbase-observer\.mjs/, "The sample must use the shared observer-frame contract.");
+assert.match(html, /@builtin\(vertex_index\)/, "The shader must identify subject vertices independently of background geometry.");
+assert.match(html, /camera\.subjectRotation/, "Turntable rotation must be applied in the subject transform.");
+assert.match(html, /vertexIndex>=camera\.subjectStartVertex/, "The turntable transform must exclude celestial/background vertices.");
 
 const directory = mkdtempSync(join(tmpdir(), "starbase-inline-module-"));
 try {
