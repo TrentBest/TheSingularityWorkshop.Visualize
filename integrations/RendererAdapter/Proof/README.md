@@ -6,7 +6,7 @@ This executable proof emits three views from **one canonical Renderer frame**:
 2. **Renderer structure** — JSON projection of the actual Renderer RenderFrame, including ordered commands, stable entity IDs, resource IDs, selected representations, transforms, and draw ranges.
 3. **Visualization output** — Visualize's own SvgVisualizerBackend consumes the exact same adapted VisualizerFrame and resource catalog and emits CPU/SVG output.
 
-The proof adapts the Renderer frame exactly once. Runtime assertions verify command count, order, entity identity, geometry/material resource identity, and representation mapping before either backend receives it. Both backends must report the same submitted draw count as the source frame.
+The proof adapts the Renderer frame exactly once. Runtime assertions verify command count, order, entity identity, geometry/material resource identity, and representation mapping before either backend receives it. The adapter sidecar also preserves Renderer source identity, numeric revision, and opaque source revision ID without adding Renderer-specific fields to VisualizerFrame. Both backends must report the same submitted draw count as the source frame.
 
 ## Run
 
