@@ -136,8 +136,12 @@ async function start(){
 struct Camera { viewProjection: mat4x4f, subjectRotation: f32, subjectStartVertex: u32, padding: vec2u };
 @group(0) @binding(0) var<uniform> camera: Camera;
 struct VOut { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) world: vec3f };
-@vertex fn vs(@location(0) position: vec3f,@location(1) color: vec3f)->VOut{
- var out:VOut;out.position=camera.viewProjection*vec4f(position,1.0);out.color=color;out.world=position;return out;
+@vertex fn vs(@location(0) position: vec3f,@location(1) color: vec3f,@builtin(vertex_index) vertexIndex:u32)->VOut{
+ var out:VOut;
+ let angle=camera.subjectRotation;let c=cos(angle);let s=sin(angle);
+ let rotated=vec3f(position.x*c-position.z*s,position.y,position.x*s+position.z*c);
+ let subjectPosition=select(position,rotated,vertexIndex>=camera.subjectStartVertex);
+ out.position=camera.viewProjection*vec4f(subjectPosition,1.0);out.color=color;out.world=subjectPosition;return out;
 }
 @fragment fn fs(input:VOut)->@location(0) vec4f{
  let dx=dpdx(input.world);let dy=dpdy(input.world);let raw=cross(dx,dy);
