@@ -11,7 +11,7 @@ namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
 /// </remarks>
 public sealed class RendererVisualizerFrame
 {
-    internal RendererVisualizerFrame(VisualizerFrame frame, string? sourceId, long sourceRevision)
+    internal RendererVisualizerFrame(VisualizerFrame frame, string? sourceId, long sourceRevision, string? sourceRevisionId)
     {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
@@ -19,10 +19,15 @@ public sealed class RendererVisualizerFrame
             throw new ArgumentException("A source revision requires a source identifier.", nameof(sourceRevision));
         if (sourceId is not null)
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
+        if (sourceRevisionId is not null && string.IsNullOrWhiteSpace(sourceRevisionId))
+            throw new ArgumentException("A source revision identifier cannot be empty or whitespace.", nameof(sourceRevisionId));
+        if (sourceId is null && sourceRevisionId is not null)
+            throw new ArgumentException("A source revision identifier requires a source identifier.", nameof(sourceRevisionId));
 
         Frame = frame;
         SourceId = sourceId;
         SourceRevision = sourceRevision;
+        SourceRevisionId = sourceRevisionId;
     }
 
     /// <summary>Gets the backend-neutral frame snapshot.</summary>
@@ -33,6 +38,9 @@ public sealed class RendererVisualizerFrame
 
     /// <summary>Gets the exact source revision used to produce the frame.</summary>
     public long SourceRevision { get; }
+
+    /// <summary>Gets the opaque source-owned revision token, when supplied by Renderer.</summary>
+    public string? SourceRevisionId { get; }
 
     /// <summary>Gets whether explicit source provenance was supplied by Renderer.</summary>
     public bool HasSourceProvenance => SourceId is not null;
