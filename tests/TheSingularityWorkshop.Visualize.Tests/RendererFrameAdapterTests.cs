@@ -149,13 +149,15 @@ public sealed class RendererFrameAdapterTests
                     entity: new RenderEntityId(777))
             ],
             "capsule-clinic-session",
-            42);
+            42,
+            "revision:42:source-snapshot");
 
         var actual = new RendererFrameAdapter().AdaptWithProvenance(source);
 
         Assert.True(actual.HasSourceProvenance);
         Assert.Equal("capsule-clinic-session", actual.SourceId);
         Assert.Equal(42, actual.SourceRevision);
+        Assert.Equal("revision:42:source-snapshot", actual.SourceRevisionId);
         Assert.Single(actual.Frame.Commands);
         Assert.Equal(777UL, actual.Frame.Commands[0].Entity.Value);
     }
@@ -168,6 +170,7 @@ public sealed class RendererFrameAdapterTests
         Assert.False(actual.HasSourceProvenance);
         Assert.Null(actual.SourceId);
         Assert.Equal(0, actual.SourceRevision);
+        Assert.Null(actual.SourceRevisionId);
         Assert.Single(actual.Frame.Commands);
     }
 
