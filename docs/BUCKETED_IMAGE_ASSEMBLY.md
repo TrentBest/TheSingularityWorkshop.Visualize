@@ -172,3 +172,6 @@ The Renderer-side handoff requirement is tracked in [Renderer issue #29](https:/
 7. **Face-detail proof:** demonstrate pore-scale close inspection without inflating distant work.
 
 No ten-minute refresh interval, thousand-item throughput, GPU performance improvement, or production-ready cache is claimed until a reproducible proof measures it.
+
+
+The current CPU resource-planning path now has a deterministic scale regression: `VisualizerBucketedImageAssemblyTests.ImageFramePlanner_PlansOneThousandBucketContributionsAndDeduplicatesRepeatedComposition` plans 1,000 retained-image contributions across 10 opaque source buckets and verifies repeated compositions reuse the same planned image resources. This proves CPU-side resource-plan cardinality and order/deduplication only; it does **not** rasterize/composite 1,000 images, prove GPU residency, or measure performance.
