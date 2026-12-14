@@ -22,8 +22,8 @@ public sealed class VisualizerBucketCacheTests
         Assert.True(cache.TryGet(changed, out fallback));
         Assert.Equal("far-city-v1", fallback!.Payload);
 
-        Assert.True(cache.TryPublish(replacement, changed, "far-city-v2"));
         var currentRequest = Request(10, 20, 2, VisualizerBucketRefreshState.Valid);
+        Assert.True(cache.TryPublish(replacement, currentRequest, "far-city-v2"));
         Assert.True(cache.TryGet(currentRequest, out var current));
         Assert.Equal("far-city-v2", current!.Payload);
         Assert.True(current.IsCurrent);
