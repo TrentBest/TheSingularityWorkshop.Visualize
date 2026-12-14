@@ -88,6 +88,49 @@ public sealed class VisualizerBucketCacheTests
         }
     }
 
+
+    [Fact]
+    public void Cache_ReusesUnchangedOutputsAndRefreshesOnlyChangedBucketAmongOneThousand()
+    {
+        const int bucketCount = 1000;
+        var cache = new VisualizerBucketCache<string>();
+
+        for (var bucket = 1; bucket <= bucketCount; bucket++)
+        {
+            var request = Request(42, (ulong)bucket, 1, VisualizerBucketRefreshState.Due);
+            var ticket = cache.BeginRefresh(request);
+            Assert.True(cache.TryPublish(ticket, request, $"payload-{bucket}-v1"));
+        }
+
+        var currentCount = 0;
+        var staleCount = 0;
+        VisualizerBucketWorkRequest? changedRequest = null;
+        for (var bucket = 1; bucket <= bucketCount; bucket++)
+        {
+            var revision = bucket == 500 ? 2UL : 1UL;
+            var request = Request(42, (ulong)bucket, revision, VisualizerBucketRefreshState.Valid);
+            Assert.True(cache.TryGet(request, out var snapshot));
+            if (snapshot!.IsCurrent)
+                currentCount++;
+            else
+            {
+                staleCount++;
+                changedRequest = Request(42, (ulong)bucket, revision, VisualizerBucketRefreshState.Due);
+            }
+        }
+
+        Assert.Equal(bucketCount - 1, currentCount);
+        Assert.Equal(1, staleCount);
+        Assert.NotNull(changedRequest);
+
+        var refresh = cache.BeginRefresh(changedRequest!);
+        Assert.True(cache.TryPublish(refresh, changedRequest!, "payload-500-v2"));
+
+        Assert.True(cache.TryGet(Request(42, 500, 2, VisualizerBucketRefreshState.Valid), out var refreshed));
+        Assert.True(refreshed!.IsCurrent);
+        Assert.Equal("payload-500-v2", refreshed.Payload);
+    }
+
     private static VisualizerBucketWorkRequest Request(
         ulong horizon, ulong bucket, ulong sourceRevision, VisualizerBucketRefreshState state,
         ulong membershipRevision = 1, ulong resourceRevision = 1, ulong observerRevision = 1,
