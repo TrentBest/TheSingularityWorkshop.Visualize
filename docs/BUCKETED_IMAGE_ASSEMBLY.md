@@ -182,3 +182,15 @@ The current CPU resource-planning path now has a deterministic scale regression:
 Renderer `development` now documents a proposed immutable observer-to-frame bucket batch in [OBSERVER_FRAME_BUCKET_CONTRACT.md](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/OBSERVER_FRAME_BUCKET_CONTRACT.md), commit [`6f8e34c`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/6f8e34c57b90141ab97dfbfc90c61a789f436ac7). The proposal matches the Visualize consumer boundary: one shared immutable `RenderFrame`; stable observer, Event Horizon, and bucket identities; distinct source, observer, and membership revisions; immutable work disposition; and frame-local command association. Renderer retains classification and scheduling policy; Visualize retains visual realization, output caching, and backend execution.
 
 This is a design proposal only—not a public API, implemented adapter, or permission to fabricate Visualize-side identities. Before the consumer can wire `VisualizerBucketCache<TPayload>` to live Renderer batches, Renderer must settle command ownership/overlap/omission semantics, disposition lifecycle (especially pending versus completed refresh), stale-source/observer rejection, and the acceptance tests in the proposal. The CPU cache remains a publication primitive; no live frame-batch reuse proof, GPU-resident compositor, depth-aware parallax/disocclusion, or near-field environmental effect proof is implied.
+
+
+## Renderer proposal clarification — 2026-12-14
+
+Renderer has now clarified the four consumer questions raised in Visualize issue #63 (Renderer issue #29 comment [7687872614](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29#issuecomment-7687872614)). The proposal now specifies:
+
+- Every command in a publishable batch belongs to exactly one bucket record. Overlap and unassigned commands are rejected; an intentionally empty bucket has an explicit zero-command association.
+- The five mutually exclusive dispositions are `refresh-required`, `pending-preparation`, `refreshed`, `valid-reuse`, and `invalidated`. Only `refreshed` and `valid-reuse` records may contribute commands to a publishable batch. Ticket issuance is not completion; failed, cancelled, partial, and pending preparation are not publishable.
+- A batch is atomic across one source revision and one observer revision. Any stale included record rejects that batch; a narrower rebuilt batch must not be represented as a complete world snapshot without an explicit completeness contract.
+- Moving a member invalidates both old and new membership generations. An intentionally empty bucket is valid only after successful preparation of that empty result.
+
+This closes the design questions, not the implementation gate. Renderer still labels the contract a proposal, not a public API. Visualize must wait for upstream acceptance tests and implemented immutable batch types before wiring the CPU publication cache to live Renderer output. The existing cache's local refresh publication gate is not a substitute for Renderer batch atomicity, command ownership validation, or host preparation lifecycle.
