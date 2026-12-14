@@ -159,7 +159,7 @@ These are not yet the complete bucketed image-assembly pipeline. In particular:
 5. No end-to-end proof yet shows a distant bucket reused across many display frames while a near bucket updates, followed by targeted parallax and source invalidation.
 6. The hyper-detailed dust, smoke, and face-scale workloads still need their own visual and performance evidence.
 
-The Renderer-side handoff requirement is tracked in [Renderer issue #29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29). Visualize must consume the authoritative classification rather than invent a second policy.
+The Renderer-side handoff requirement is tracked in [Renderer issue #29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29). Renderer has now published a **design proposal**, [Observer-to-frame bucket provenance contract](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/OBSERVER_FRAME_BUCKET_CONTRACT.md) at commit [`6f8e34c`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/6f8e34c57b90141ab97dfbfc90c61a789f436ac7). It proposes an immutable batch around one shared `RenderFrame`, with observer/horizon/bucket identities, independent source/observer/membership revisions, explicit refresh/reuse/invalidated/pending disposition, and frame-local command association. **This is not a public API and is not implemented.** The live Visualize adapter remains unable to consume authoritative horizon/bucket provenance until Renderer settles command ownership/overlap and disposition lifecycle, adds the contract types, and proves the acceptance cases. Visualize must consume that authoritative classification rather than invent a second policy.
 
 ## Proof ladder
 
@@ -175,3 +175,10 @@ No ten-minute refresh interval, thousand-item throughput, GPU performance improv
 
 
 The current CPU resource-planning path now has a deterministic scale regression: `VisualizerBucketedImageAssemblyTests.ImageFramePlanner_PlansOneThousandBucketContributionsAndDeduplicatesRepeatedComposition` plans 1,000 retained-image contributions across 10 opaque source buckets and verifies repeated compositions reuse the same planned image resources. This proves CPU-side resource-plan cardinality and order/deduplication only; it does **not** rasterize/composite 1,000 images, prove GPU residency, or measure performance.
+
+
+## Renderer handoff design proposal — 2026-12-14
+
+Renderer `development` now documents a proposed immutable observer-to-frame bucket batch in [OBSERVER_FRAME_BUCKET_CONTRACT.md](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/OBSERVER_FRAME_BUCKET_CONTRACT.md), commit [`6f8e34c`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/6f8e34c57b90141ab97dfbfc90c61a789f436ac7). The proposal matches the Visualize consumer boundary: one shared immutable `RenderFrame`; stable observer, Event Horizon, and bucket identities; distinct source, observer, and membership revisions; immutable work disposition; and frame-local command association. Renderer retains classification and scheduling policy; Visualize retains visual realization, output caching, and backend execution.
+
+This is a design proposal only—not a public API, implemented adapter, or permission to fabricate Visualize-side identities. Before the consumer can wire `VisualizerBucketCache<TPayload>` to live Renderer batches, Renderer must settle command ownership/overlap/omission semantics, disposition lifecycle (especially pending versus completed refresh), stale-source/observer rejection, and the acceptance tests in the proposal. The CPU cache remains a publication primitive; no live frame-batch reuse proof, GPU-resident compositor, depth-aware parallax/disocclusion, or near-field environmental effect proof is implied.
