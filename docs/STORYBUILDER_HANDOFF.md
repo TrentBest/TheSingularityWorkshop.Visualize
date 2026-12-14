@@ -73,12 +73,12 @@ This is an **exterior survey plus interior geometry/observer slice**, not the co
 
 The Pages workflow copies index.html, docs/, samples/, and optional assets/ into _site; validates required destinations and evidence links; stamps the Jazz Hands identity on published HTML; and uploads the Pages artifact. The five-beat cinematic behavior is covered by a Node regression test for all beats, the proof-link beat, focus wrapping, skip, replay, reduced motion, Escape, and Primitive Lab handoff.
 
-The current development Pages content includes the Laboratories scene-to-pixel card and links to the updated compute proof and reproducible specimen guide. The workflow validator now requires those exact evidence links and the local proof-guide file. Recent Pages artifact attempts were cancelled during subsequent source pushes. A fresh artifact build is pending, so **the current Pages artifact has not yet been re-verified**. The deploy job remains manual-only and was not invoked.
+The current development Pages content includes the Laboratories scene-to-pixel card and links to the updated compute proof and reproducible specimen guide. The workflow validator requires those exact evidence links and the local proof-guide file. The latest verified artifact build is [Pages workflow #409](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49187074898), triggered by handoff commit `8b55c0790722c89f40cd80b111cafaafdc52f434`. Its cinematic/instrument JavaScript validation, five-beat and routing tests, Starbase geometry/observer tests, inline host integration checks, UML source coverage, artifact assembly, Jazz Hands stamping, and artifact upload all passed. The deploy job was skipped; no public deployment is claimed.
 
 - **Pages source:** present on development.
-- **Cinematic source/tests:** present; latest exact-head validation is pending with Build and test #1842.
+- **Cinematic source/tests:** passed in Pages workflow #409 at the exact source commit above.
 - **Laboratories proof guide and current evidence links:** present and required by the Pages validator.
-- **Pages artifact assembly:** verified for run #251 at build commit `149a4c656d7c5b9dd41887b7ead749d1a7250cb5`; the `github-pages` artifact was uploaded and inspected. This handoff document was refreshed afterward, so run #251 does not include that final handoff-only edit.
+- **Pages artifact assembly:** successful; artifact upload completed. This verifies build/artifact assembly, not public-route behavior or visitor runtime acceptance.
 - **Published deployment / public route / live visitor behavior:** not verified and not claimed.
 
 ## Next showpiece: Event-Horizon City Survey
