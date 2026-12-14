@@ -93,4 +93,63 @@ public sealed class VisualizerBucketedImageAssemblyTests
         Assert.Contains("coherent image frame", error.Message);
     }
 
+
+    [Fact]
+    public void ImageFramePlanner_UsesOneAtomicSnapshotForAllDistinctImages()
+    {
+        var first = CreatePayload(1, 10, 7);
+        var second = CreatePayload(2, 11, 7);
+        var provider = new SnapshotOnlyImageProvider(new Dictionary<VisualizerImageId, VisualizerRetainedImagePayload>
+        {
+            [first.Descriptor.Image] = first,
+            [second.Descriptor.Image] = second
+        });
+        var frame = new VisualizerFrame(
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [
+                new VisualizerImageComposition(first.Descriptor.Image, 0),
+                new VisualizerImageComposition(second.Descriptor.Image, 1),
+                new VisualizerImageComposition(first.Descriptor.Image, 2)
+            ]);
+
+        var plan = VisualizerImageFrameResourcePlanner.Plan(frame, provider);
+
+        Assert.Equal(1, provider.SnapshotCalls);
+        Assert.Equal(0, provider.IndividualReads);
+        Assert.Equal(new[] { first.Descriptor.Image, second.Descriptor.Image }, provider.RequestedImages);
+        Assert.Equal(2, plan.Images.Count);
+        Assert.Equal(new[] { 0, 1, 0 }, plan.Compositions.Select(item => item.ImageResourceIndex));
+    }
+
+    private static VisualizerRetainedImagePayload CreatePayload(ulong id, ulong bucket, ulong observerRevision) =>
+        new(
+            new VisualizerRetainedImageDescriptor(new VisualizerImageId(id), bucket, 1, id, observerRevision, 1, 1),
+            VisualizerImagePixelFormat.Rgba8Srgb,
+            4,
+            new byte[] { (byte)id, 2, 3, 255 });
+
+    private sealed class SnapshotOnlyImageProvider(
+        IReadOnlyDictionary<VisualizerImageId, VisualizerRetainedImagePayload> images)
+        : IVisualizerImageFrameSnapshotProvider
+    {
+        public int SnapshotCalls { get; private set; }
+        public int IndividualReads { get; private set; }
+        public IReadOnlyList<VisualizerImageId> RequestedImages { get; private set; } = [];
+
+        public IReadOnlyDictionary<VisualizerImageId, VisualizerRetainedImagePayload> GetImageSnapshot(
+            IReadOnlyCollection<VisualizerImageId> requested)
+        {
+            SnapshotCalls++;
+            RequestedImages = requested.ToArray();
+            return images.Where(pair => requested.Contains(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+        }
+
+        public bool TryGetImage(VisualizerImageId id, out VisualizerRetainedImagePayload? image)
+        {
+            IndividualReads++;
+            return images.TryGetValue(id, out image);
+        }
+    }
 }
