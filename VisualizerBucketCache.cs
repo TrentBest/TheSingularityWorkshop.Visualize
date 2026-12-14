@@ -92,7 +92,7 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
 
             snapshot = new VisualizerBucketCacheSnapshot<TPayload>(
                 entry.Payload, entry.Work,
-                request.RefreshState == VisualizerBucketRefreshState.Valid && entry.Work == request);
+                request.RefreshState == VisualizerBucketRefreshState.Valid && SameWork(entry.Work, request));
             return true;
         }
     }
@@ -125,7 +125,7 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
         ArgumentNullException.ThrowIfNull(candidate);
         if (currentRequest.RefreshState == VisualizerBucketRefreshState.Valid) return false;
         if (ticket.EventHorizonId != currentRequest.EventHorizonId ||
-            ticket.BucketId != currentRequest.BucketId || ticket.Work != currentRequest)
+            ticket.BucketId != currentRequest.BucketId || !SameWork(ticket.Work, currentRequest))
             return false;
 
         lock (_gate)
@@ -139,6 +139,16 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
             return true;
         }
     }
+
+    private static bool SameWork(VisualizerBucketWorkRequest left, VisualizerBucketWorkRequest right) =>
+        left.EventHorizonId == right.EventHorizonId &&
+        left.BucketId == right.BucketId &&
+        StringComparer.Ordinal.Equals(left.BucketName, right.BucketName) &&
+        left.SourceRevision == right.SourceRevision &&
+        left.MembershipRevision == right.MembershipRevision &&
+        left.ResourceRevision == right.ResourceRevision &&
+        left.ObserverRevision == right.ObserverRevision &&
+        left.DependencyRevision == right.DependencyRevision;
 
     private sealed record Entry(TPayload Payload, VisualizerBucketWorkRequest Work);
 }
