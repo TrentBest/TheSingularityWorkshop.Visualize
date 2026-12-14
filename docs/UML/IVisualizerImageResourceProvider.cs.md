@@ -6,8 +6,10 @@
 Resolves stable retained-image identities to immutable CPU pixel payloads. It is separate from geometry/material resource lookup and deliberately exposes no native GPU handles.
 
 ## Contract
-- `TryGetImage(VisualizerImageId, out VisualizerRetainedImagePayload?)` reports whether the current payload is available.
-- The payload is a CPU-side immutable snapshot; resolving it does not upload or present pixels.
+- `IVisualizerImageResourceProvider.TryGetImage(...)` resolves one current immutable CPU payload.
+- `IVisualizerImageFrameSnapshotProvider.GetImageSnapshot(...)` captures all requested image identities under one synchronization boundary; missing identities are omitted for the planner to report.
+- `VisualizerRetainedImagePayloadStore` implements the snapshot interface and holds its update lock for the complete multi-image capture.
+- The snapshot is CPU-side only; it does not upload, synchronize GPU work, or present pixels.
 
 ## Neighborhood
 ```mermaid
@@ -16,9 +18,15 @@ classDiagram
     <<interface>>
     +TryGetImage(id, image) bool
   }
+  class IVisualizerImageFrameSnapshotProvider {
+    <<interface>>
+    +GetImageSnapshot(images) IReadOnlyDictionary
+  }
+  IVisualizerImageFrameSnapshotProvider --|> IVisualizerImageResourceProvider
+  VisualizerRetainedImagePayloadStore ..|> IVisualizerImageFrameSnapshotProvider
   IVisualizerImageResourceProvider ..> VisualizerImageId
   IVisualizerImageResourceProvider ..> VisualizerRetainedImagePayload
-  VisualizerImageFrameResourcePlanner ..> IVisualizerImageResourceProvider
+  VisualizerImageFrameResourcePlanner ..> IVisualizerImageFrameSnapshotProvider
 ```
 
 ## Evidence boundary
