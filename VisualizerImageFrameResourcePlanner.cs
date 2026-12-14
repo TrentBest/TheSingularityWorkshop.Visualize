@@ -53,6 +53,7 @@ public static class VisualizerImageFrameResourcePlanner
         var images = new List<VisualizerPlannedImage>();
         var imageIndices = new Dictionary<VisualizerImageId, int>();
         var compositions = new VisualizerPlannedImageComposition[frame.ImageCompositions.Count];
+        ulong? frameObserverRevision = null;
 
         for (var compositionIndex = 0;
              compositionIndex < frame.ImageCompositions.Count;
@@ -67,6 +68,17 @@ public static class VisualizerImageFrameResourcePlanner
                 if (payload.Descriptor.Image != composition.Image)
                     throw new InvalidOperationException(
                         $"Image composition {compositionIndex} resolved payload identity {payload.Descriptor.Image.Value}, expected {composition.Image.Value}.");
+
+                // A composed image may contain independently refreshed source buckets, but every
+                // retained contribution must describe the same observer snapshot. Mixing observer
+                // revisions would splice incompatible views into one apparently current frame.
+                if (frameObserverRevision is null)
+                    frameObserverRevision = payload.Descriptor.ObserverRevision;
+                else if (frameObserverRevision.Value != payload.Descriptor.ObserverRevision)
+                    throw new InvalidOperationException(
+                        $"Image composition {compositionIndex} uses observer revision {payload.Descriptor.ObserverRevision}, " +
+                        $"but the frame already contains observer revision {frameObserverRevision.Value}; " +
+                        "a coherent image frame requires one observer revision.");
 
                 imageIndex = images.Count;
                 imageIndices.Add(composition.Image, imageIndex);
