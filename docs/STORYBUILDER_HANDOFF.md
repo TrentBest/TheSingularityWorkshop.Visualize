@@ -264,3 +264,20 @@ This is not yet an end-to-end implementation claim. The current Renderer `Render
 Visualize `development` now contains `VisualizerBucketCache<TPayload>` and focused tests. The CPU-side cache consumes an upstream horizon/bucket identity plus source, membership, resource, observer, and dependency revisions and the upstream refresh state. It retains the previous payload while replacement work is in flight, isolates bucket IDs across horizons, and rejects candidates whose generation or revision vector is stale. This is a publication-gate primitive only: it is not a live Renderer adapter, GPU-resident cache, compositor, or parallax implementation. See [Bucket Cache Publication](BUCKET_CACHE_PUBLICATION.md) and [Bucketed Image Assembly](BUCKETED_IMAGE_ASSEMBLY.md).
 
 Renderer #29 has not yet supplied the explicit Event Horizon/bucket handoff needed to wire this cache to live frames. StoryBuilder #32 has not yet supplied the requested Visualize-specific five-beat manifest; the Laboratories seven-beat scene remains separate and will not be reused. The local scene adapter remains read-only and no authored proposal is being treated as canon.
+
+
+## Current authored-scene consumer status — 2026-12-14
+
+StoryBuilder's canonical `storybuilder.authored-scene-beat.v1` contract is published on its `development` branch. The normative contract and schema are maintained upstream:
+
+- [Authored scene/beat contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/AUTHORED_SCENE_BEAT_CONTRACT.md)
+- [Versioned JSON Schema](https://github.com/TrentBest/StoryBuilder/blob/development/contracts/authored-scene-beat.v1.schema.json)
+- [StoryBuilder contract implementation commit](https://github.com/TrentBest/StoryBuilder/commit/634a324de8ca596f513eaa774e5a3aab50569c4f)
+
+Visualize's `StoryBuilderAuthoredSceneBeatManifest` is a read-only consumer adapter. It preserves the exact exported bytes and SHA-256, scene/workspace/revision identity, authored beat identity/order, intent, timing, status, and text/accessibility alternatives. It does not promote proposed material to canon, interpret beats as renderer commands, infer runtime behavior, or grant media playback/derivative rights. The StoryBuilder schema remains the normative full-contract validator; Visualize must not fork or extend it locally.
+
+**The Visualize-specific authored five-beat scene is still pending from StoryBuilder.** The requested progression is Arrival, Purpose, Composition/ownership, Bounded proof, and Handoff into the instrument lab, under the theme “Make the invisible work visible.” It should remain proposed/ready-for-review until explicitly accepted. The separate Singularity Laboratories seven-beat proposal is a different scene and must not be reused. Once the Visualize manifest arrives, Visualize will pin its exact bytes/digest, map the stable authored beat IDs into its existing local portrayal, and add deterministic mapping/round-trip coverage.
+
+Visualize owns local composition, transitions, controls, accessibility behavior, and evidence presentation. StoryBuilder owns canonical narrative content, stable identities, authored order, revision, and provenance. Renderer owns observer-relative work selection; Visualize's bucket cache is a separate CPU-side publication gate and is not yet connected to an authoritative live Renderer horizon/bucket handoff. Neither authored beats nor the cache imply a rendered cinematic, GPU compositor, or public Pages deployment.
+
+Coordination checkpoint: [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32#issuecomment-7686422046) · [Visualize #63](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/63#issuecomment-7686422476).
