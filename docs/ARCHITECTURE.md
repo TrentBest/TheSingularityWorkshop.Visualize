@@ -84,7 +84,7 @@ Cache invalidation must account for relevant world changes, observer movement/or
 | World identity, soldier history, ranks, medals, equipment, orders | Experience / domain |
 | Stateful procedure and schedule | FSM_API and domain procedure |
 | Ideal physical procedure, pose sequence, transition mathematics, bounded variation | Gestures capability (proposed package) |
-| Observer-relative representation and Event Horizon policy | Renderer |
+| Observer-relative Event Horizon + named bucket classification and refresh/validity policy | Renderer |
 | Resource descriptions, GPU execution, frame submission, backend diagnostics | Visualizer |
 | Native window, input lifecycle, application startup | Host |
 | Composition and capability assembly | FSM_COS |
@@ -103,7 +103,7 @@ The current `GuiSvgVisualizerBackend` is an integration proof, not the final own
 | --- | --- |
 | Visualize scene/frame → Visualize SVG output | Visual scene primitives and resource/draw descriptions to deterministic SVG |
 | GUI semantic tree → GUI.SVG | Semantic UI nodes, attributes, accessibility and declared animation to SVG |
-| Renderer → Visualize | Observer-relative representation/work selection; not SVG element serialization |
+| Renderer → Visualize | Event Horizon + named bucket assignments and handoff provenance; not visual treatment or SVG element serialization |
 | Host | Owns surface lifecycle and decides how/where emitted output is presented |
 
 The two SVG paths can coexist. Do not copy GUI.SVG's entire semantic vocabulary into Visualize or introduce a shared package pre-emptively. Extract a low-level shared utility only if real duplication is demonstrated and the dependency graph remains acyclic. CPU-generated SVG is not evidence of GPU execution, browser interactivity, or that an output was presented; capability reports and documentation must keep those claims separate.
@@ -122,7 +122,7 @@ Resource revisions, ownership, eviction, upload staging, and residency policy ar
 
 A frame contains observer-relative view data and an ordered snapshot of draw commands. The backend is responsible for translating that snapshot into supported GPU work.
 
-The current Renderer command model includes geometry and material IDs, world transform, index count, first index, base vertex, and selected representation. It does not by itself provide vertex buffers, textures, shaders, material parameters, or a native surface. Visualizer therefore must not claim that accepting a RenderFrame alone is enough to draw it.
+The current Renderer command model includes geometry and material IDs, world transform, index count, first index, base vertex, and a legacy conceptual representation enum. It does not yet carry explicit Event Horizon and named bucket identity through the frame adapter. It also does not provide vertex buffers, textures, shaders, material parameters, or a native surface. Visualizer therefore must not claim that accepting a RenderFrame alone is enough to draw it. The required bucketed consumer contract is tracked in [Renderer #29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29) and [Visualize #63](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/63).
 
 The initial contracts introduce a resource-provider interface and backend capability report. The first concrete backend must define and validate:
 - geometry layout and index format;
@@ -152,9 +152,7 @@ The GPU may evaluate a shared Gesture over many entities when its mathematics an
 
 ## 8. Event Horizons apply before and during presentation
 
-Renderer's Event Horizons are changes in computational representation, not merely mesh simplification. A distant squad may need formation motion, faction identity, silhouette, and a visible unit standard, but not detailed finger articulation for each soldier.
-
-Visualizer should support multiple representations and update strategies without redefining the policy that selects them. It may use instancing, compact buffers, GPU culling, compute-generated pose data, or indirect drawing when supported and measured.
+Renderer assigns observer-relative work to Event Horizons and named buckets, with independent due/valid/invalidated policy for each bucket. The Renderer handoff should not prescribe the visual form. Visualize decides how each bucket's content becomes a visual resource and may use instancing, compact buffers, GPU culling, compute-generated detail, retained image regions, depth/coverage-aware reprojection, or indirect drawing when supported and measured. See [Bucketed Image Assembly](BUCKETED_IMAGE_ASSEMBLY.md).
 
 ## 9. Lighting and other independently scheduled visual domains
 
@@ -177,7 +175,7 @@ Visualizer is not:
 
 1. The Experience remains authoritative.
 2. GPU state is derived, disposable, and rebuildable.
-3. Renderer owns observer-relative representation decisions.
+3. Renderer owns observer-relative Event Horizon and named bucket classification; Visualize owns the visual manifestation.
 4. Gestures own procedural motion meaning; Visualizer consumes evaluated motion.
 5. Host-specific APIs do not leak into the backend-neutral contract.
 6. Backend-specific features are capability-reported, not silently assumed.
