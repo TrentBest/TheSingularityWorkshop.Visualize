@@ -13,6 +13,18 @@
 [![Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml/badge.svg?branch=master)](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/sith-policy.yml)
 > **Make the living world visible. Keep the world independent of its display.**
 
+## Hyper-Detailed Visualization Pipeline
+
+**Our ambition is not merely high-definition rendering. It is hyper-detailed visualization: spend computation where the observer can perceive the detail, and let the nearby world resolve into extraordinary visual richness.**
+
+Renderer owns the observer-relative decision about what representation and fidelity are warranted. Visualize owns the manifestation and execution of that selected work. The pipeline should preserve inexpensive, coherent representations at distance, then progressively concentrate geometry, material response, lighting interactions, particles, and volumetric work in the space immediately around the observer. Detail is allocated by more than distance alone: projected size, visibility, lighting, motion, interaction, temporal change, and available compute all matter.
+
+This is not simply mesh LOD or a higher texture setting. It is a **perceptually allocated, interaction-responsive visual pipeline**. A footprint can disturb loose soil and produce a localized dust puff; a broom can lift a dense cloud of particles that becomes visible as light crosses it; smoke can expand through a volume, catch illumination, obscure what lies behind it, and disperse; and a face viewed at arm's length should have room to resolve into extremely fine surface detail—including pores—when the source assets, representation, and hardware budget support it. At distance, those same phenomena retain their important shape, motion, lighting, and scene meaning without paying for every microscopic element.
+
+The goal is not to simulate every microscopic physical process everywhere. Domain systems provide authoritative events and physical fields where required; Renderer selects observer-relative representations and work; Visualize realizes the visual result using GPU-friendly, bounded, reusable workloads. A cheaper distant approximation must never change gameplay or physical truth. Fine detail is a presentation capability, not permission for Visualize to take ownership of Physics.
+
+**Status:** this is the target description and engineering direction, not a claim that the complete pipeline is implemented. Current proofs establish bounded CPU/SVG and software-Vulkan capabilities; localized volumetric effects, contact-driven environmental particles, face-scale microdetail, and their integrated near/far transitions still require implementation and evidence. See [Visual effects and GPU domain](docs/VISUAL_EFFECTS_AND_GPU_DOMAIN.md), [Architecture](docs/ARCHITECTURE.md), and [GPU backend strategy](docs/GPU_BACKEND_STRATEGY.md).
+
 **[Gallery](docs/GALLERY.md)** — short visual index · [Vulkan proof](samples/VulkanTransferProof/README.md) — Laboratories-backed semantic scene-to-pixel evidence · [MicroBundle delivery](docs/MICROBUNDLE.md) — capability identity and FSM_COS composition boundary · [SVG authoring model](docs/SVG_AUTHORING_MODEL.md) — typed authored vector scenes · [FSM_API boundary](docs/FSM_API_BOUNDARY.md) — direct vs. integration dependency · [Visualize-owned SVG backend](docs/STATIC_SVG_BACKEND.md) · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [GUI panel handoff](docs/GUI_PANEL_HANDOFF.md) — panel routing boundary and staged multi-panel plan
 
 ## Laboratories-backed scientific scene-to-pixel proof
