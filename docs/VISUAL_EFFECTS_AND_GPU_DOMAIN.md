@@ -287,8 +287,8 @@ A checked item is not automatically implemented: the audit should record one of 
 
 ### 15.1 The governing principle
 
-- **Renderer owns the decision:** observer-relative representation, visibility, projected importance, Event Horizon boundaries, and detail/update cadence.
-- **Visualize owns the manifestation:** geometry and material realization, particle and volume rendering, lighting interaction, compositing, GPU execution, and visual fallbacks for the selected representation.
+- **Renderer owns classification:** observer-relative assignment to an Event Horizon and named processing bucket, plus the policy signals that say which bucket work is due, still valid, or invalidated. Renderer does not prescribe Visualize's shaders, particle implementation, smoke representation, material model, or image layout.
+- **Visualize owns manifestation and assembly:** it decides how bucket contents become geometry, materials, particles, volumes, lighting products, retained resources, and the final composed image. It reuses valid outputs and executes only the visual work the current handoff requires.
 - **Experience and domain systems own meaning:** footprints, sweeping, impacts, combustion, smoke sources, character identity, and other causes originate with their authoritative owners.
 - **Physics owns physical consequences:** when a phenomenon requires physical transport, forces, collisions, fluid behavior, or material response, Visualize consumes those authoritative inputs rather than quietly becoming their solver.
 
@@ -312,11 +312,11 @@ The environment should not look like a collection of detached particle emitters.
 | Face-to-face inspection | Fine surface relief, pores, subtle roughness/normal variation, detailed eyes and material response where assets support them | Stable facial silhouette, expression and broad material response |
 | Rain or spray near a light | Individual droplets/splashes, wet-surface response and visible illuminated media | Rain bands, surface sheen and regional visibility cues |
 
-The light condition matters. Dust in a dark corner may be present but visually subtle; the same suspended particles crossing a sunbeam or flashlight cone should become legible through scattering and contrast. A bright particle sprite alone is not equivalent to illuminated participating media. The renderer should support both individual particles and a coherent volume, combining them when that produces a better image within budget.
+The light condition matters. Dust in a dark corner may be present but visually subtle; the same suspended particles crossing a sunbeam or flashlight cone should become legible through scattering and contrast. A bright particle sprite alone is not equivalent to illuminated participating media. Visualize should support both individual particles and a coherent volume, combining them when that produces a better image within the bucket's available budget.
 
 ### 15.4 Events, fields, and visuals remain distinct
 
-A contact event may identify position, surface/material, impulse or energy descriptor, and stable source identity. The owning domain determines whether a footprint or surface disturbance actually occurred. A simulation may supply particle trajectories, density, velocity, or other fields. Renderer selects the observer-relevant representation. Visualize turns the selected data into dust, volume, lighting, and compositing. A visual quality reduction must not change the footprint, the amount of dirt displaced in authoritative state, or any gameplay consequence.
+A contact event may identify position, surface/material, impulse or energy descriptor, and stable source identity. The owning domain determines whether a footprint or surface disturbance actually occurred. A simulation may supply particle trajectories, density, velocity, or other fields. Renderer places the work in its Event Horizon and named bucket. Visualize determines the visual treatment and assembles dust, volume, lighting, and compositing from that bucket's inputs. A visual quality reduction must not change the footprint, the amount of dirt displaced in authoritative state, or any gameplay consequence.
 
 For smoke, the source event and evolving density/velocity fields have independent lifetimes. The source can stop while the volume continues to advect and dissipate. A bounded near-field representation may combine a coarse volume with local high-detail particles and emitters. Many sources should share pipelines, noise resources, volume atlases, and GPU pools where valid, without losing source identity or domain ownership.
 
