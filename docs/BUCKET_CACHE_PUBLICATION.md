@@ -20,4 +20,4 @@ The cache isolates identical bucket IDs belonging to different Event Horizons. I
 
 ## Evidence boundary
 
-Tests cover independent horizon/bucket identity, revision mismatch, superseded candidate rejection, fallback retention, and atomic replacement at the CPU publication-gate level. They do not prove GPU residency, image composition, depth/coverage reprojection, device synchronization, or throughput. A concrete Renderer handoff adapter is still required before this contract can consume live authoritative bucket assignments.
+Tests cover independent horizon/bucket identity, each source/membership/resource/observer/dependency revision dimension, bucket-name mismatch, superseded candidate rejection, due-to-valid publication, fallback retention, and atomic replacement at the CPU publication-gate level. They do not prove GPU residency, image composition, depth/coverage reprojection, device synchronization, or throughput. A concrete Renderer handoff adapter is still required before this contract can consume live authoritative bucket assignments.
