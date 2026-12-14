@@ -13,6 +13,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `SvgVisualizerBackend.cs` | [SvgVisualizerBackend](SvgVisualizerBackend.cs.md) | Documented |
 | `VisualizeMicroBundle.cs` | [VisualizeMicroBundle](VisualizeMicroBundle.cs.md) | Documented |
 | `Visualizer.cs` | [Visualizer](Visualizer.cs.md) | Documented |
+| `VisualizerBucketCache.cs` | [VisualizerBucketCache](VisualizerBucketCache.cs.md) | Documented |
 | `VisualizerCapabilities.cs` | [VisualizerCapabilities](VisualizerCapabilities.cs.md) | Documented |
 | `VisualizerExecution.cs` | [VisualizerExecution](VisualizerExecution.cs.md) | Documented |
 | `VisualizerFrame.cs` | [VisualizerFrame](VisualizerFrame.cs.md) | Documented |
