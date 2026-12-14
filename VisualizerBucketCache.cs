@@ -17,6 +17,16 @@ public enum VisualizerBucketRefreshState
 /// </summary>
 public sealed record VisualizerBucketWorkRequest
 {
+    /// <summary>Creates a request using the authoritative upstream horizon, bucket, and revision identity.</summary>
+    /// <param name="eventHorizonId">Opaque Event Horizon identity assigned by Renderer.</param>
+    /// <param name="bucketId">Opaque named-bucket identity assigned by Renderer.</param>
+    /// <param name="bucketName">Stable diagnostic name for the upstream bucket.</param>
+    /// <param name="sourceRevision">Revision of the bucket's source content.</param>
+    /// <param name="membershipRevision">Revision of the bucket's member set.</param>
+    /// <param name="resourceRevision">Revision of Visualize resource inputs.</param>
+    /// <param name="observerRevision">Revision of observer context used by upstream classification.</param>
+    /// <param name="dependencyRevision">Revision of dependencies relevant to this bucket.</param>
+    /// <param name="refreshState">Upstream due/valid/invalidated state; Visualize does not calculate it.</param>
     public VisualizerBucketWorkRequest(
         ulong eventHorizonId, ulong bucketId, string bucketName,
         ulong sourceRevision, ulong membershipRevision, ulong resourceRevision,
@@ -39,14 +49,23 @@ public sealed record VisualizerBucketWorkRequest
         RefreshState = refreshState;
     }
 
+    /// <summary>Opaque Event Horizon identity assigned by Renderer; Visualize does not derive it.</summary>
     public ulong EventHorizonId { get; }
+    /// <summary>Opaque bucket identity assigned by Renderer.</summary>
     public ulong BucketId { get; }
+    /// <summary>Stable upstream bucket name for diagnostics and traceability.</summary>
     public string BucketName { get; }
+    /// <summary>Revision of the source content represented by this bucket.</summary>
     public ulong SourceRevision { get; }
+    /// <summary>Revision of the bucket's upstream membership.</summary>
     public ulong MembershipRevision { get; }
+    /// <summary>Revision of Visualize-owned resource inputs used to produce the payload.</summary>
     public ulong ResourceRevision { get; }
+    /// <summary>Observer-context revision supplied by the upstream owner.</summary>
     public ulong ObserverRevision { get; }
+    /// <summary>Revision of dependencies relevant to the bucket output.</summary>
     public ulong DependencyRevision { get; }
+    /// <summary>Upstream refresh policy state consumed without reclassification.</summary>
     public VisualizerBucketRefreshState RefreshState { get; }
 }
 
