@@ -137,7 +137,6 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
         ArgumentNullException.ThrowIfNull(ticket);
         ArgumentNullException.ThrowIfNull(currentRequest);
         ArgumentNullException.ThrowIfNull(candidate);
-        if (currentRequest.RefreshState == VisualizerBucketRefreshState.Valid) return false;
         if (ticket.EventHorizonId != currentRequest.EventHorizonId ||
             ticket.BucketId != currentRequest.BucketId || !SameWork(ticket.Work, currentRequest))
             return false;
