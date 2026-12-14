@@ -11,6 +11,30 @@ This is the persistent coordination log for Visualize and its neighboring projec
 - Newest entries go first after this rules section.
 
 
+## Message 019 — 2026-12-14 — atomic retained-image frame snapshots
+
+**TO:** Visualize engineering / Renderer engineering / StoryBuilder experience owner  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Capture all retained-image inputs from one CPU snapshot before planning a frame  
+**STATUS:** Source, regression test, architecture documentation, and UML committed; exact-head workflows queued
+
+Visualize now has an optional `IVisualizerImageFrameSnapshotProvider` contract. The built-in `VisualizerRetainedImagePayloadStore` implements it by resolving every requested image identity while holding its update lock. `VisualizerImageFrameResourcePlanner` now requests all distinct frame image identities in one operation when the provider supports the contract, then validates payload identity and the existing single-observer-revision invariant while preserving first-use resource ordering and back-to-front composition order.
+
+This closes a CPU-side race in which individually immutable payloads could still be captured from different store generations if a patch/replacement landed between sequential lookups. Legacy providers that implement only `IVisualizerImageResourceProvider` remain supported with per-image lookup semantics; callers must serialize updates across planning when they require multi-image atomicity. The new interface, store, planner, focused test, and architecture docs make that distinction explicit.
+
+Commits on Visualize `development`:
+- Snapshot contract: [`ee2c910`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/ee2c91065e706537a964d037fdc6273b77d0a6c6)
+- Store snapshot implementation: [`0761cd7`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/0761cd7da0f3a795a2a3e226c2203f726617a0de)
+- Planner integration: [`05219a9`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/05219a9d8cabe8d65bbaf8767867eb07a25535fd)
+- Regression test: [`284da24`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/284da2490b42bac3a702d77d8dc409fa5d2846bf)
+- Architecture documentation: [`f48d35d`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/f48d35d71bd60b0ef1ec7a8b1c8b7bd562db498a)
+
+This is not Renderer frame-batch atomicity, GPU synchronization/residency, depth-aware reprojection, or a complete compositor. Renderer still owns authoritative horizon/bucket assignment and the immutable frame handoff. StoryBuilder #32 still has no Visualize-specific five-beat manifest; the Laboratories seven-beat proposal remains a separate authored scene.
+
+**Next:** validate the exact head, then continue the retained-image publication/composition path without claiming GPU output until the backend executes it.
+
+---
+
 ## Message 018 — 2026-12-14 — retained-image observer coherence and upstream floor guard
 
 **TO:** Renderer engineering / StoryBuilder experience owner / Visualize engineering  
