@@ -213,3 +213,9 @@ The next Visualize implementation slice remains: consume the published immutable
 ## Frame-level observer coherence — 2026-12-14
 
 The CPU retained-image frame planner now rejects a composition that combines payloads produced for different observer revisions. Independently refreshed source buckets may legitimately carry different source-content revisions, but they cannot be spliced into one apparently current image when their observer snapshots differ. The planner still resolves each unique image once and preserves back-to-front composition order. This is a CPU metadata/publication guard only: it does not create the missing Renderer observer/horizon/bucket batch, perform reprojection, or claim GPU composition.
+
+## Atomic retained-image snapshots — 2026-12-14
+
+The built-in `VisualizerRetainedImagePayloadStore` now implements `IVisualizerImageFrameSnapshotProvider`. The frame planner asks it for all distinct image identities in one operation; the store captures those immutable payload references while holding its update lock. A frame therefore cannot accidentally combine an earlier payload for one image with a later payload for another merely because a patch/replacement landed between per-image lookups. The existing observer-revision coherence check still applies after snapshot capture.
+
+Custom providers may implement the same optional snapshot interface to supply equivalent atomicity. Providers that implement only `IVisualizerImageResourceProvider` continue to use per-image lookups; callers remain responsible for serializing updates across planning when they require a multi-image atomic snapshot. This is CPU-side metadata/payload consistency, not GPU synchronization, Renderer batch atomicity, or a compositor.
