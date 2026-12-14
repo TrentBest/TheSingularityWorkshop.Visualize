@@ -118,8 +118,9 @@ public sealed class VisualizerRetainedImagePayload
 /// </summary>
 /// <remarks>
 /// Updates are accepted only when their base content revision matches the current payload.
-/// The store is thread-safe for individual operations; callers that need a multi-image atomic frame
-/// snapshot must serialize frame planning with image updates. No GPU upload or presentation is performed.
+/// The store is thread-safe for individual operations, and GetImageSnapshot captures a requested
+/// multi-image set under one lock. Providers without the snapshot interface require caller-side
+/// serialization when multi-image atomicity is needed. No GPU upload or presentation is performed.
 /// </remarks>
 public sealed class VisualizerRetainedImagePayloadStore : IVisualizerImageFrameSnapshotProvider
 {
