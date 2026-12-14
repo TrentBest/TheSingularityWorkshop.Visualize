@@ -15,6 +15,10 @@
 
 ## Hyper-Detailed Visualization Pipeline
 
+## Bucketed image assembly
+
+Visualize is being developed as an incremental image-assembly pipeline, not a conventional full-scene renderer that recomputes every object each display frame. Renderer assigns work to Event Horizons and named buckets; Visualize materializes those buckets and composes newly produced output with still-valid cached results. The display image stays current while distant ingredients can remain cached until a real invalidation or freshness condition requires work. See the [Bucketed Image Assembly architecture](docs/BUCKETED_IMAGE_ASSEMBLY.md) for ownership, parallax/coverage rules, cache safety, implementation gaps, and the proof ladder.
+
 **Our ambition is not merely high-definition rendering. It is hyper-detailed visualization: spend computation where the observer can perceive the detail, and let the nearby world resolve into extraordinary visual richness.**
 
 Renderer owns the observer-relative decision about what representation and fidelity are warranted. Visualize owns the manifestation and execution of that selected work. The pipeline should preserve inexpensive, coherent representations at distance, then progressively concentrate geometry, material response, lighting interactions, particles, and volumetric work in the space immediately around the observer. Detail is allocated by more than distance alone: projected size, visibility, lighting, motion, interaction, temporal change, and available compute all matter.
