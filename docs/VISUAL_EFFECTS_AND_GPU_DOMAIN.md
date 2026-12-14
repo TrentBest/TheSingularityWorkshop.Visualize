@@ -11,7 +11,7 @@ A gameplay phenomenon may cross several ownership boundaries. Consider a large f
 - The experience/organism domain defines sensing, intent, prey criteria, and biological state.
 - Physics or a specialized environmental simulation defines reservoir release, transport, mixing, flow, and any modeled physical interactions.
 - Gameplay/domain rules define exposure, incapacitation, death, decomposition, and nutrient absorption.
-- Renderer selects what phenomenon representation and fidelity are needed for each observer and budget.
+- Renderer assigns the phenomenon's work to an observer-relative Event Horizon and named bucket, exposing due/valid/invalidated state; Visualize decides how the phenomenon is visually manifested.
 - Visualize turns the selected representation into a readable image: eruption, plume, turbulence cues, cloud body, light scattering, ground interaction, obscuration, and dissipation.
 - Optional Audio/Haptics capabilities manifest the same event through their own channels.
 
@@ -95,7 +95,7 @@ A scalable composition could use the following stages:
 1. **Trigger:** The domain emits a stable release event when its sensing and rules permit it.
 2. **Source:** The physical model provides release rate, source transform, and any defined pressure, temperature, or composition data. If no physical model exists, an authored source curve can be used and labelled as such.
 3. **Transport:** A domain simulation may provide a velocity/density grid, particles, coarse cells, or another representation. Visualize must not require a particular solver representation.
-4. **Representation:** Renderer determines which sources, field regions, boundaries, and threat cues are observable and at what fidelity.
+4. **Classification:** Renderer assigns the relevant sources/regions to Event Horizons and named buckets and exposes which bucket work is due, valid, or invalidated.
 5. **Visual realization:** Visualize creates an initial jet/burst, turbulent-looking plume, spreading body, drifting edge, light attenuation, partial occlusion, and dissipation cues. A single effect may combine a coarse volume with sparse particles and a few local high-detail emitters.
 6. **Gameplay readability:** The experience exposes hazard boundaries or cues appropriate to the game design. The actual hazard remains a domain/simulation value; visible opacity alone is not a reliable toxicity metric.
 7. **Lifecycle:** The source can stop while the cloud persists; regions can advect, mix, settle, or decay; resources can be reclaimed when no observer or simulation consumer needs detailed presentation.
@@ -122,7 +122,7 @@ The target is to put suitable high-volume, parallel, image-producing work on the
 - Authoritative game rules and biological lifecycle decisions.
 - Persistence, stable identity, schema migration, resource ownership, and capability composition.
 - Irregular low-population state transitions and orchestration where transfer/synchronization costs dominate.
-- Renderer policy that selects representation and computational responsibility, while allowing later GPU-assisted visibility paths.
+- Renderer Event Horizon/bucket classification and refresh/validity policy, while allowing later GPU-assisted visibility paths.
 - Small effects whose upload, dispatch, readback, or synchronization costs exceed the benefit of parallel execution.
 - Validation and deterministic reference calculations used to test GPU output.
 
@@ -155,7 +155,7 @@ A thousand visual sources do not necessarily mean a thousand independent GPU res
 
 Aggregation is permitted only when it preserves the distinctions needed by the consumer. Overlapping gas sources may share a visual density field while retaining separate source IDs, source lifecycles, and per-target exposure calculations in their owning domain.
 
-Renderer selects relevant representation and detail. Visualize realizes the selected representation. A visual fallback may be cheaper than the physical representation, but it must not alter gameplay semantics.
+Renderer classifies the work into an Event Horizon and named bucket. Visualize chooses the visual realization and may use a cheaper distant fallback, but it must not alter gameplay semantics.
 
 ## 9. Persistence and reconstruction
 
