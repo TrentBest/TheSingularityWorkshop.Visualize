@@ -11,7 +11,7 @@ public sealed class VisualizerBucketCacheTests
         var cache = new VisualizerBucketCache<string>();
         var initial = Request(10, 20, 1, VisualizerBucketRefreshState.Invalidated);
         var firstTicket = cache.BeginRefresh(initial);
-        Assert.True(cache.TryPublish(firstTicket, initial, "far-city-v1"));
+        Assert.True(cache.TryPublish(firstTicket, Request(10, 20, 1, VisualizerBucketRefreshState.Valid), "far-city-v1"));
 
         var changed = Request(10, 20, 2, VisualizerBucketRefreshState.Due);
         Assert.True(cache.TryGet(changed, out var fallback));
@@ -30,6 +30,26 @@ public sealed class VisualizerBucketCacheTests
     }
 
     [Fact]
+    public void Cache_RejectsCandidateUntilUpstreamReportsCompletedValidOutput()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var due = Request(3, 4, 8, VisualizerBucketRefreshState.Due);
+        var ticket = cache.BeginRefresh(due);
+
+        Assert.False(cache.TryPublish(ticket, due, "not-yet-complete"));
+        Assert.False(cache.TryGet(due, out _));
+
+        var invalidated = Request(3, 4, 8, VisualizerBucketRefreshState.Invalidated);
+        Assert.False(cache.TryPublish(ticket, invalidated, "still-invalid"));
+
+        var completed = Request(3, 4, 8, VisualizerBucketRefreshState.Valid);
+        Assert.True(cache.TryPublish(ticket, completed, "completed"));
+        Assert.True(cache.TryGet(completed, out var current));
+        Assert.Equal("completed", current!.Payload);
+        Assert.True(current.IsCurrent);
+    }
+
+    [Fact]
     public void Cache_RejectsSupersededAndRevisionStaleCandidates()
     {
         var cache = new VisualizerBucketCache<string>();
@@ -38,9 +58,9 @@ public sealed class VisualizerBucketCacheTests
         var latest = Request(1, 2, 2, VisualizerBucketRefreshState.Invalidated);
         var latestTicket = cache.BeginRefresh(latest);
 
-        Assert.False(cache.TryPublish(staleTicket, first, "stale"));
-        Assert.False(cache.TryPublish(latestTicket, first, "wrong-revision"));
-        Assert.True(cache.TryPublish(latestTicket, latest, "accepted"));
+        Assert.False(cache.TryPublish(staleTicket, Request(1, 2, 1, VisualizerBucketRefreshState.Valid), "stale"));
+        Assert.False(cache.TryPublish(latestTicket, Request(1, 2, 1, VisualizerBucketRefreshState.Valid), "wrong-revision"));
+        Assert.True(cache.TryPublish(latestTicket, Request(1, 2, 2, VisualizerBucketRefreshState.Valid), "accepted"));
     }
 
     [Fact]
@@ -54,7 +74,8 @@ public sealed class VisualizerBucketCacheTests
         foreach (var request in new[] { near, far, otherObserver })
         {
             var ticket = cache.BeginRefresh(request);
-            Assert.True(cache.TryPublish(ticket, request, $"{request.EventHorizonId}:{request.BucketId}"));
+            var completed = WithState(request, VisualizerBucketRefreshState.Valid);
+            Assert.True(cache.TryPublish(ticket, completed, $"{request.EventHorizonId}:{request.BucketId}"));
         }
 
         Assert.True(cache.TryGet(Request(1, 10, 1, VisualizerBucketRefreshState.Valid), out var nearOutput));
@@ -64,7 +85,6 @@ public sealed class VisualizerBucketCacheTests
         Assert.Equal("1:11", farOutput!.Payload);
         Assert.Equal("2:10", observerOutput!.Payload);
     }
-
 
     [Fact]
     public void Cache_RejectsCandidatesWhenAnyIndependentRevisionOrBucketNameChanges()
@@ -84,10 +104,9 @@ public sealed class VisualizerBucketCacheTests
         {
             var original = Request(7, staleRequest.BucketId, 1, VisualizerBucketRefreshState.Due);
             var ticket = cache.BeginRefresh(original);
-            Assert.False(cache.TryPublish(ticket, staleRequest, "stale-candidate"));
+            Assert.False(cache.TryPublish(ticket, WithState(staleRequest, VisualizerBucketRefreshState.Valid), "stale-candidate"));
         }
     }
-
 
     [Fact]
     public void Cache_ReusesUnchangedOutputsAndRefreshesOnlyChangedBucketAmongOneThousand()
@@ -99,7 +118,7 @@ public sealed class VisualizerBucketCacheTests
         {
             var request = Request(42, (ulong)bucket, 1, VisualizerBucketRefreshState.Due);
             var ticket = cache.BeginRefresh(request);
-            Assert.True(cache.TryPublish(ticket, request, $"payload-{bucket}-v1"));
+            Assert.True(cache.TryPublish(ticket, WithState(request, VisualizerBucketRefreshState.Valid), $"payload-{bucket}-v1"));
         }
 
         var currentCount = 0;
@@ -124,12 +143,19 @@ public sealed class VisualizerBucketCacheTests
         Assert.NotNull(changedRequest);
 
         var refresh = cache.BeginRefresh(changedRequest!);
-        Assert.True(cache.TryPublish(refresh, changedRequest!, "payload-500-v2"));
+        var completedRequest = WithState(changedRequest!, VisualizerBucketRefreshState.Valid);
+        Assert.True(cache.TryPublish(refresh, completedRequest, "payload-500-v2"));
 
         Assert.True(cache.TryGet(Request(42, 500, 2, VisualizerBucketRefreshState.Valid), out var refreshed));
         Assert.True(refreshed!.IsCurrent);
         Assert.Equal("payload-500-v2", refreshed.Payload);
     }
+
+    private static VisualizerBucketWorkRequest WithState(
+        VisualizerBucketWorkRequest request, VisualizerBucketRefreshState state) =>
+        new(request.EventHorizonId, request.BucketId, request.BucketName,
+            request.SourceRevision, request.MembershipRevision, request.ResourceRevision,
+            request.ObserverRevision, request.DependencyRevision, state);
 
     private static VisualizerBucketWorkRequest Request(
         ulong horizon, ulong bucket, ulong sourceRevision, VisualizerBucketRefreshState state,
