@@ -57,9 +57,9 @@ public sealed class VisualizerBucketCacheTests
             Assert.True(cache.TryPublish(ticket, request, $"{request.EventHorizonId}:{request.BucketId}"));
         }
 
-        Assert.True(cache.TryGet(near with { RefreshState = VisualizerBucketRefreshState.Valid }, out var nearOutput));
-        Assert.True(cache.TryGet(far with { RefreshState = VisualizerBucketRefreshState.Valid }, out var farOutput));
-        Assert.True(cache.TryGet(otherObserver with { RefreshState = VisualizerBucketRefreshState.Valid }, out var observerOutput));
+        Assert.True(cache.TryGet(Request(1, 10, 1, VisualizerBucketRefreshState.Valid), out var nearOutput));
+        Assert.True(cache.TryGet(Request(1, 11, 1, VisualizerBucketRefreshState.Valid), out var farOutput));
+        Assert.True(cache.TryGet(Request(2, 10, 1, VisualizerBucketRefreshState.Valid), out var observerOutput));
         Assert.Equal("1:10", nearOutput!.Payload);
         Assert.Equal("1:11", farOutput!.Payload);
         Assert.Equal("2:10", observerOutput!.Payload);
