@@ -26,11 +26,6 @@ public sealed record VisualizerBucketWorkRequest
         if (eventHorizonId == 0) throw new ArgumentOutOfRangeException(nameof(eventHorizonId));
         if (bucketId == 0) throw new ArgumentOutOfRangeException(nameof(bucketId));
         if (string.IsNullOrWhiteSpace(bucketName)) throw new ArgumentException("A stable upstream bucket name is required.", nameof(bucketName));
-        if (sourceRevision == 0) throw new ArgumentOutOfRangeException(nameof(sourceRevision));
-        if (membershipRevision == 0) throw new ArgumentOutOfRangeException(nameof(membershipRevision));
-        if (resourceRevision == 0) throw new ArgumentOutOfRangeException(nameof(resourceRevision));
-        if (observerRevision == 0) throw new ArgumentOutOfRangeException(nameof(observerRevision));
-        if (dependencyRevision == 0) throw new ArgumentOutOfRangeException(nameof(dependencyRevision));
         if (!Enum.IsDefined(refreshState)) throw new ArgumentOutOfRangeException(nameof(refreshState));
 
         EventHorizonId = eventHorizonId;
