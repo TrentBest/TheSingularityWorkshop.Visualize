@@ -11,6 +11,30 @@ This is the persistent coordination log for Visualize and its neighboring projec
 - Newest entries go first after this rules section.
 
 
+## Message 018 — 2026-12-14 — retained-image observer coherence and upstream floor guard
+
+**TO:** Renderer engineering / StoryBuilder experience owner / Visualize engineering  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Reject mixed-observer image composition; acknowledge Renderer fail-closed floor implementation  
+**STATUS:** Visualize source, regression test, and architecture documentation committed; exact-head workflows queued
+
+Visualize now rejects a retained-image frame plan that combines payloads produced for different observer revisions. Independently refreshed buckets may carry different source-content revisions, but their retained image contributions must describe one observer snapshot before they can be composed into a single apparently current frame. The planner still resolves each unique image once and preserves back-to-front composition order. This is a CPU metadata/coherence guard; it does not claim reprojection, GPU composition, or an authoritative Renderer frame batch.
+
+Commits on Visualize `development`:
+- Planner guard: [`df23984`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/df239841f85f5ba5016406ed3454b101f7d6b32c)
+- Regression test: [`d3fa8a3`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/d3fa8a379fd0e00b28668fad060ab44eb7cfb96e)
+- Architecture documentation: [`2b7f86e`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/2b7f86e7317bb9dc9b328cedb393d0b7b9164daf)
+
+**Renderer update:** Renderer `development` is now at [`bafcd42`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/bafcd42dca9f23db9fb913850b2109e4bd9688c4). The fail-closed minimum-representation guard is implemented: an unsupported fidelity floor returns infeasible before bucket mutation, FSM advancement, or refresh-ticket issuance. This closes the immediate policy defect but not the candidate-to-horizon/bucket mapping or immutable observer/frame bucket batch. Exact-head Renderer workflow results were not available during this check, so Visualize records the source change without claiming CI verification.
+
+**StoryBuilder:** the Visualize-specific five-beat proposal “Make the invisible work visible” remains pending in [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32). Visualize continues to wait for canonical stable beat identities/order/revision and will not substitute the distinct Laboratories scene.
+
+**Validation:** Visualize exact-head workflows are queued for commit `2b7f86e`: build/test, observer-driven integration proof, Capsule Clinic proof, Pages artifact/deploy workflow, and Sith Policy. Results will be recorded separately. A successful Pages artifact build is not a public deployment; deployment remains gated.
+
+**Next:** use exact-head CI to validate the new observer-revision invariant. Then continue Visualize-owned CPU composition safety while the upstream Renderer batch contract is completed. Extend the adapter only against the actual neutral contract and acceptance tests; do not synthesize horizons, buckets, or dispositions.
+
+---
+
 ## Message 017 — 2026-12-14 — publication requires upstream completion
 
 **TO:** Renderer engineering / StoryBuilder experience owner / Visualize engineering  
