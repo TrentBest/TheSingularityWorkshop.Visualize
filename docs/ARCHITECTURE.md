@@ -13,9 +13,9 @@ The Renderer source `ProjectReference` in the adapter project exists only to com
 
 Renderer and Visualizer solve different problems.
 
-Renderer asks: *What must computationally exist for this observer to perceive and interact with the world?*
+Renderer asks: *Which Event Horizon and named processing bucket does this observer-relative work belong to, and is that bucket due, valid, or invalidated?*
 
-Visualizer asks: *How do we efficiently execute the resulting presentation work on a GPU and present the result through this host?*
+Visualizer asks: *How do we manifest the contents of those buckets and assemble the current image while reusing every still-valid result?*
 
 This separation is important to the Workshop's core hypothesis: reduce cost by reducing unnecessary computational detail before drawing, then execute the remaining parallel presentation work efficiently.
 
@@ -31,17 +31,18 @@ FSM_API: stateful coordination and scheduled evaluation
 Gesture procedures / evaluated pose data
         |
         v
-Renderer: observer perception + Event Horizon policy
+Renderer: Event Horizon + named bucket classification
         |
-        | horizon representations + render work
+        | bucket membership + due / valid / invalidation state
         v
 FSM_API: schedule horizon work, dependencies, cadence, invalidation
         |
         v
 Visualizer contracts
-  - batched arrays / resource revisions
-  - device capabilities
-  - backend execution / diagnostics
+  - bucket inputs and source provenance
+  - batched visual arrays / resource revisions
+  - retained bucket outputs and image composition
+  - device capabilities / execution diagnostics
         |
         v
 GPU backend
@@ -56,7 +57,7 @@ Host surface -> pixels
   - browser + WebGPU path
 ~~~
 
-This is the intended responsibility flow, not a claim that all stages are implemented. Renderer determines what representation is warranted for an observer. FSM_API coordinates stateful work and scheduling; Visualizer and its GPU backend execute the due presentation work.
+This is the intended responsibility flow, not a claim that all stages are implemented. Renderer classifies work by Event Horizon and bucket; it does not prescribe the visual implementation. FSM_API coordinates stateful work and scheduling; Visualizer materializes bucket contents, reuses valid output, and composes the image.
 
 ### Event Horizons as the work boundary
 
@@ -64,15 +65,15 @@ Event Horizons are observer-relative computational boundaries, not simply conven
 
 The intended per-frame sequence is:
 
-1. Determine observer/camera state and the current perception budget.
-2. Have Renderer classify the required representations and expose the work that is newly needed or invalidated.
-3. Use FSM_API processing groups to coordinate dependencies, cadence, and which horizon work is due.
-4. Reuse valid horizon output; recompute and transfer only what changed or must be refreshed.
-5. Execute compact arrays and batched work on the GPU, then compose near and far representations correctly.
+1. Determine observer/camera state and receive Renderer’s Event Horizon + named bucket assignments and validity signals.
+2. Use FSM_API processing groups to coordinate dependencies and execute only due bucket work.
+3. Let Visualize choose the visual realization for each bucket's contents; do not push that decision back into Renderer.
+4. Reuse valid bucket outputs; prepare replacements separately and publish only when source/dependency/observer coverage is still correct.
+5. Assemble the current image from thousands of batched visual contributions plus retained near/middle/far results; do not rebuild unchanged distant work just because a display frame is due.
 
 Cache invalidation must account for relevant world changes, observer movement/orientation, resource revisions, lighting, and horizon-specific freshness rules. Lighting and shadows are independent work domains: a changed light may invalidate affected lighting and shadow results without rebuilding unrelated geometry or valid distant horizons. Each domain can have its own freshness policy, subject to dependency-driven refreshes when correctness requires it. The implementation must define and test these rules; distance alone is not a sufficient invalidation policy. See [Physics-based lighting, shadows, and extensible math](LIGHTING_AND_SHADOWS.md).
 
-**Hyper-Detailed Visualization Pipeline:** this is the intended quality model for the perception-to-presentation path. Renderer chooses observer-relative detail and cadence; Visualize concentrates geometry, material, particle, volumetric, and lighting work where it is perceptually valuable, while reusing economical distant representations. Contact-driven dust, light-revealed airborne particles, expanding smoke volumes, and face-scale surface detail are target workloads—not current end-to-end capability claims. Domain and Physics owners remain authoritative for causes and physical consequences; a visual approximation or quality reduction must not change world truth. The [hyper-detailed visualization specification](VISUAL_EFFECTS_AND_GPU_DOMAIN.md#15-hyper-detailed-visualization-concentrate-fidelity-around-the-observer) defines the proof ladder.
+**Hyper-Detailed Visualization Pipeline:** this is the intended quality model for the perception-to-presentation path. Renderer classifies work into Event Horizons and named buckets; Visualize determines the visual realization and concentrates geometry, material, particle, volumetric, and lighting work where it is valuable, while reusing economical distant bucket outputs. Contact-driven dust, light-revealed airborne particles, expanding smoke volumes, and face-scale surface detail are target workloads—not current end-to-end capability claims. Domain and Physics owners remain authoritative for causes and physical consequences; a visual approximation or quality reduction must not change world truth. The [hyper-detailed visualization specification](VISUAL_EFFECTS_AND_GPU_DOMAIN.md#15-hyper-detailed-visualization-concentrate-fidelity-around-the-observer) and [Bucketed Image Assembly](BUCKETED_IMAGE_ASSEMBLY.md) define the proof ladders.
 
 **Role separation:** FSM_API is the stateful coordination/scheduling layer, not the GPU rasterizer. The GPU performs data-parallel arithmetic and graphics work suited to it. The backend should receive batched arrays and compact work descriptions, not require one managed wrapper or draw submission per world entity. The optimization target is the complete perception-to-presentation path, including cache reuse and final composition.
 
