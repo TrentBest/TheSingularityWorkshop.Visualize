@@ -281,3 +281,18 @@ Visualize's `StoryBuilderAuthoredSceneBeatManifest` is a read-only consumer adap
 Visualize owns local composition, transitions, controls, accessibility behavior, and evidence presentation. StoryBuilder owns canonical narrative content, stable identities, authored order, revision, and provenance. Renderer owns observer-relative work selection; Visualize's bucket cache is a separate CPU-side publication gate and is not yet connected to an authoritative live Renderer horizon/bucket handoff. Neither authored beats nor the cache imply a rendered cinematic, GPU compositor, or public Pages deployment.
 
 Coordination checkpoint: [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32#issuecomment-7686422046) · [Visualize #63](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/63#issuecomment-7686422476).
+
+
+## Exact-head validation and visitor-delivery checkpoint — 2026-12-14
+
+The current documented development checkpoint is `c2addf89cfad63f90e0782eeb3d707e37dbdc7b3` ([handoff refresh commit](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/c2addf89cfad63f90e0782eeb3d707e37dbdc7b3)). Its triggered validation has now completed:
+
+- [Build and test #49204513950](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49204513950): all four jobs passed — core build/test, Drone Construction frame proof, GUI.SVG package consumer proof, and Mesa lavapipe Vulkan software transfer/render proof.
+- [Observer presentation #49204513930](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49204513930): passed; generated and verified two observer-driven GUI.SVG frames.
+- [Capsule Clinic #49204513979](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49204513979): passed; generated and verified the deterministic SVG and provenance manifest.
+- [Pages artifact build #49204514195](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49204514195): build passed and uploaded `github-pages` artifact ID `16714435118` (378,536 bytes; SHA-256 `d3eb11f52e8440895a889a33713907b168e31f0d15162a331fa880c387d83bf8`). The deploy job was skipped. This is artifact assembly, not a public deployment or live-route/visual acceptance test.
+- [Sith Policy #49204513898](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49204513898): passed.
+
+These checks establish repeatable CPU/SVG, consumer-integration, and Mesa lavapipe software-Vulkan evidence. They do not establish physical-GPU performance, a GPU-resident bucket cache/compositor, depth-aware parallax/disocclusion, Physics-backed near-field dust/smoke, or a live Renderer Event Horizon/bucket handoff. The exact upstream classification handoff remains pending in [Renderer #29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29); the latest Visualize request is [comment 7684857289](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29#issuecomment-7684857289). The Visualize-specific StoryBuilder five-beat manifest also remains pending; see [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32#issuecomment-7686422046).
+
+The repository currently has four branches: `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Sith Policy passed, but that must not be represented as proof that the preferred two-branch inventory has been achieved. No branches were deleted; owner review/cleanup remains outstanding. No deployment, merge, release, or package publication was initiated.
