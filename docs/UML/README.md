@@ -30,6 +30,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `VisualizerRetainedImagePayload.cs` | [VisualizerRetainedImagePayload](VisualizerRetainedImagePayload.cs.md) | Documented |
 | `VisualizerSceneSnapshot.cs` | [VisualizerSceneSnapshot](VisualizerSceneSnapshot.cs.md) | Documented |
 | `VisualizerSvgDocument.cs` | [VisualizerSvgDocument](VisualizerSvgDocument.cs.md) | Documented |
+| `StoryBuilderAuthoredSceneBeatManifest.cs` | [StoryBuilderAuthoredSceneBeatManifest](StoryBuilderAuthoredSceneBeatManifest.cs.md) | Documented |
 
 ## GPU abstraction and Vulkan implementation
 
