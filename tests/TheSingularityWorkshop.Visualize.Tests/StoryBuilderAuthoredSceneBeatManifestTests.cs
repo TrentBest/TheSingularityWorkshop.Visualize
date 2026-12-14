@@ -1,0 +1,139 @@
+using System.Security.Cryptography;
+using System.Text;
+using TheSingularityWorkshop.Visualize;
+using Xunit;
+
+namespace TheSingularityWorkshop.Visualize.Tests;
+
+public sealed class StoryBuilderAuthoredSceneBeatManifestTests
+{
+    private const string Manifest = """
+    {
+      "schema":"storybuilder.authored-scene-beat.v1",
+      "workspaceId":"00000000-0000-4000-8000-000000000001",
+      "sceneId":"00000000-0000-4000-8000-000000000002",
+      "sceneRevisionId":"00000000-0000-4000-8000-000000000003",
+      "sceneRevisionNumber":2,
+      "supersedesRevisionId":"00000000-0000-4000-8000-000000000004",
+      "title":"Visualization Laboratory",
+      "location":null,
+      "placeId":null,
+      "purpose":"Make the invisible work visible.",
+      "captureMode":"beatByBeat",
+      "status":"readyForReview",
+      "beats":[
+        {
+          "id":"00000000-0000-4000-8000-000000000005",
+          "sequence":1,
+          "kind":"action",
+          "actorId":null,
+          "actorLabel":"Visitor",
+          "action":"Arrive at the laboratory threshold.",
+          "reaction":null,
+          "dialogue":null,
+          "poseOrPosition":null,
+          "emotionalTone":null,
+          "captureNote":null,
+          "intent":"Establish the visitor's point of arrival.",
+          "intendedDurationMilliseconds":2400,
+          "attribution":"StoryBuilder proposal",
+          "status":"proposed",
+          "eventIds":[],
+          "textAlternatives":[
+            {
+              "id":"00000000-0000-4000-8000-000000000006",
+              "kind":"caption",
+              "languageTag":"en-US",
+              "text":"Welcome to the Visualization Laboratory.",
+              "attribution":"StoryBuilder proposal",
+              "sourceIds":[]
+            },
+            {
+              "id":"00000000-0000-4000-8000-000000000007",
+              "kind":"accessibilityDescription",
+              "languageTag":"en-US",
+              "text":"A laboratory opens beyond the threshold.",
+              "attribution":"StoryBuilder proposal",
+              "sourceIds":[]
+            }
+          ],
+          "mediaReferences":[]
+        }
+      ]
+    }
+    """;
+
+    [Fact]
+    public void Parse_PreservesAuthoredIdentityOrderAlternativesAndExactBytes()
+    {
+        var bytes = Encoding.UTF8.GetBytes(Manifest);
+        var manifest = StoryBuilderAuthoredSceneBeatManifest.Parse(bytes);
+
+        Assert.Equal("00000000-0000-4000-8000-000000000001", manifest.WorkspaceId);
+        Assert.Equal("00000000-0000-4000-8000-000000000002", manifest.SceneId);
+        Assert.Equal("00000000-0000-4000-8000-000000000003", manifest.SceneRevisionId);
+        Assert.Equal(2, manifest.SceneRevisionNumber);
+        Assert.Equal("readyForReview", manifest.Status);
+        Assert.Single(manifest.Beats);
+        Assert.Equal("00000000-0000-4000-8000-000000000005", manifest.Beats[0].Id);
+        Assert.Equal(1, manifest.Beats[0].Sequence);
+        Assert.Equal("proposed", manifest.Beats[0].Status);
+        Assert.Equal(2, manifest.Beats[0].TextAlternatives.Count);
+        Assert.Equal("accessibilityDescription", manifest.Beats[0].TextAlternatives[1].Kind);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes)), manifest.SourceSha256);
+        Assert.Equal(bytes, manifest.CopySourceBytes());
+    }
+
+    [Fact]
+    public void Parse_RejectsWrongSchemaIdentifier()
+    {
+        var json = Manifest.Replace(
+            "storybuilder.authored-scene-beat.v1",
+            "storybuilder.authored-scene-beat.v2",
+            StringComparison.Ordinal);
+
+        var error = Assert.Throws<FormatException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(json)));
+
+        Assert.Contains("$.schema", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_RejectsOutOfOrderBeatsInsteadOfSilentlySortingThem()
+    {
+        var second = Manifest.Replace(
+            "\"sequence\":1",
+            "\"sequence\":2",
+            StringComparison.Ordinal);
+        second = second.Replace(
+            "\"sequence\":2,",
+            "\"sequence\":1,",
+            StringComparison.Ordinal);
+
+        var error = Assert.Throws<FormatException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(second)));
+
+        Assert.Contains("ascending authored order", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_RejectsUnknownPropertiesRatherThanSilentlyDiscardingThem()
+    {
+        var json = Manifest.Replace(
+            "\"title\":\"Visualization Laboratory\"",
+            "\"title\":\"Visualization Laboratory\",\"inventedField\":true",
+            StringComparison.Ordinal);
+
+        var error = Assert.Throws<FormatException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(json)));
+
+        Assert.Contains("inventedField", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_RejectsEmptyInput()
+    {
+        Assert.Throws<ArgumentException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(ReadOnlySpan<byte>.Empty));
+    }
+}
