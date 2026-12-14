@@ -121,7 +121,7 @@ public sealed class VisualizerRetainedImagePayload
 /// The store is thread-safe for individual operations; callers that need a multi-image atomic frame
 /// snapshot must serialize frame planning with image updates. No GPU upload or presentation is performed.
 /// </remarks>
-public sealed class VisualizerRetainedImagePayloadStore : IVisualizerImageResourceProvider
+public sealed class VisualizerRetainedImagePayloadStore : IVisualizerImageFrameSnapshotProvider
 {
     private readonly object _gate = new();
     private readonly Dictionary<VisualizerImageId, VisualizerRetainedImagePayload> _payloads = [];
@@ -147,6 +147,22 @@ public sealed class VisualizerRetainedImagePayloadStore : IVisualizerImageResour
     {
         lock (_gate)
             return _payloads.Remove(image);
+    }
+
+    /// <summary>Captures all requested current payloads under one lock for a coherent frame snapshot.</summary>
+    /// <remarks>Missing identities are omitted; returned payloads are immutable snapshots.</remarks>
+    public IReadOnlyDictionary<VisualizerImageId, VisualizerRetainedImagePayload> GetImageSnapshot(
+        IReadOnlyCollection<VisualizerImageId> images)
+    {
+        ArgumentNullException.ThrowIfNull(images);
+        lock (_gate)
+        {
+            var snapshot = new Dictionary<VisualizerImageId, VisualizerRetainedImagePayload>();
+            foreach (var id in images.Distinct())
+                if (_payloads.TryGetValue(id, out var payload))
+                    snapshot.Add(id, payload);
+            return snapshot;
+        }
     }
 
     /// <summary>Attempts to resolve the immutable current payload for an image identity.</summary>
