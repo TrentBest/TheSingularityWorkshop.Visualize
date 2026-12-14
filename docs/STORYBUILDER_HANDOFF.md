@@ -311,3 +311,21 @@ The handoff checkpoint commit `bec01433e85f9b58d48b4e0b1e800df576582789` has now
 All jobs and steps in these five runs completed successfully. The artifact was built from `development` at the exact `bec01433` head. The branch inventory remains four branches (`development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`); the Sith Policy pass does not mean the preferred two-branch inventory is achieved.
 
 No new StoryBuilder #32 authored-scene response or Renderer #29 Event Horizon/bucket contract was present at this checkpoint. The Visualize-specific five-beat manifest and authoritative Renderer horizon/bucket handoff remain external inputs. The CPU bucket publication gate is not yet connected to a live Renderer batch and does not imply a GPU-resident cache/compositor, depth-aware parallax/disocclusion, Physics-backed dust/smoke, or near-field microdetail. No deployment, merge, release, package publication, or branch deletion was initiated.
+
+
+
+## Exact-head verification refresh — 2026-12-14 (5e32a04)
+
+The handoff documentation commit `5e32a04b0e73c466b0056ae6130c38d30421ec2c` has now completed its exact-head validation:
+
+- [Build and test #49207695029](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49207695029): all four jobs passed — core build/test, Drone Construction Renderer → Visualize → GUI.SVG frame proof, GUI.SVG package-only consumer proof, and Mesa lavapipe software-Vulkan transfer/render proof. The core build's generated evidence includes Renderer-selected frame output, tri-view identity/order, deterministic environment and city fixtures, material skins, MyCity revisions, tactical-map identities, and crowd-instance SVG/provenance.
+- [Observer-driven presentation #49207694993](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49207694993): passed.
+- [Capsule Clinic #49207694958](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49207694958): passed.
+- [Sith Policy #49207694983](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49207694983): passed.
+- [Pages artifact build #49207695355](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49207695355): build and upload passed; artifact ID `16714229794`, 381,251 bytes, SHA-256 `1e64a913c89eefe24cb4448ecfc1cedbc547f24eebad5af57631b7ff81941acc`. The deploy job was skipped. This is a verified Pages artifact, not a public deployment or live-route acceptance.
+
+The build/test, observer, Capsule Clinic, Sith Policy, and Pages runs are all complete and successful. The software Vulkan result remains Mesa lavapipe evidence, not physical-GPU performance. The Pages artifact does not imply a live deployment.
+
+The Visualize-specific five-beat authored-scene proposal remains pending from [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32). The latest StoryBuilder thread still contains the request and the separate Laboratories proposal; the latter is not a substitute. Renderer #29 now has a detailed consumer-gap investigation in [comment 7686937249](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29#issuecomment-7686937249), but no authoritative Event Horizon + named-bucket frame/batch contract has yet been supplied. The CPU bucket publication gate therefore remains a standalone primitive, not a live Renderer integration or GPU-resident compositor.
+
+The branch inventory remains four branches: `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. No branches were deleted. No merge, release, package publication, or Pages deployment was initiated.
