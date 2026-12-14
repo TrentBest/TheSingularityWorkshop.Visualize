@@ -1,0 +1,174 @@
+# Bucketed Image Assembly
+
+## The architecture in one sentence
+
+**Renderer classifies work into an Event Horizon and a named bucket; Visualize turns the contents of those buckets into visual resources and assembles the current image from both newly produced and still-valid cached results.**
+
+Visualize is not a conventional scene renderer that walks every object, decides what it means, chooses its visual treatment, and rebuilds the entire scene every display frame. Its defining pipeline is an **incremental, bucketed image-assembly system**. The display image is current; its ingredients do not all need to be recomputed.
+
+## Ownership is deliberately narrow
+
+| Owner | Decision / responsibility |
+| --- | --- |
+| Experience and domain systems | What exists, what happened, identity, authoritative state, and interaction meaning |
+| Physics / environmental simulation | Physical consequences and authoritative fields such as contact, displacement, density, and velocity |
+| Renderer | Assigns observer-relative work to an Event Horizon and a named processing bucket; exposes classification and relevant invalidation/refresh state |
+| FSM_API / composition host | Coordinates due processing groups, dependencies, execution order, and publication gates |
+| Visualize | Interprets bucket contents as visual work; builds geometry/material/particle/volume/lighting resources; caches valid outputs; composes the image |
+| Host / AnyApp | Owns surface/window lifecycle, presentation timing, device availability, and user-visible fallback |
+
+Renderer must not prescribe Visualize's shaders, particle implementation, smoke representation, material model, draw strategy, or image layout. It tells Visualize **which Event Horizon and bucket own the work**. Visualize owns how that bucket is manifested. Visualize must not infer authoritative physical state from pixels or alter gameplay truth to make a cheaper image.
+
+A bucket is a scheduling and invalidation partition, not necessarily a single visual primitive or texture. One bucket can expand into thousands of entities, instances, particle records, volume regions, materials, and GPU work items. Conversely, compatible buckets may share immutable GPU resources without losing their independent validity and provenance.
+
+## Display frames are not world recomputation commands
+
+The display surface may need a new composed image every refresh. That does not mean every contributing bucket needs a new representation.
+
+At each display opportunity, Visualize should:
+
+1. Receive the current observer view plus the Renderer/host handoff identifying the Event Horizons and buckets relevant to the frame.
+2. Resolve each bucket's current output and its provenance/validity state.
+3. Reuse every output whose source, observer coverage, dependencies, resources, and freshness policy remain valid.
+4. Execute only the work whose refresh is due or whose output was invalidated.
+5. Keep the last valid output visible while a replacement is prepared.
+6. Compose current near-field output with cached middle/far output and other visual layers.
+7. Publish the completed image without forcing unrelated buckets to refresh.
+
+A new display frame is therefore an **assembly opportunity**, not an instruction to redraw the world.
+
+## Bucket output is not always a full-screen bitmap
+
+Visualize should support several output forms, selected by the Visualize implementation rather than dictated by Renderer:
+
+- GPU-resident geometry and instance buffers;
+- particle populations and transient effect buffers;
+- volumetric density/lighting resources;
+- retained image tiles, atlases, impostors, or depth-aware image layers;
+- derived lighting/shadow products;
+- compact procedural descriptions evaluated by a GPU pass.
+
+The composition engine may combine thousands of small visual contributions into a single image. It should batch compatible work, reuse shared resources, and avoid a managed object or CPU draw submission for every world entity. “Blit” is a useful mental model for assembling retained image regions, but not every bucket should be flattened to a color-only bitmap: geometry, depth, motion, coverage, and material/lighting data may be required for correct parallax, occlusion, transparency, and near-field transitions.
+
+## Independent freshness, invalidation, and reuse
+
+Each bucket's output must carry enough identity to answer:
+
+- Which Event Horizon and bucket produced it?
+- Which source and membership revision did it consume?
+- Which Visualize resource/material/shader revisions did it depend on?
+- For which observer pose/revision, view region, and projection is it valid?
+- Which lighting, shadow, environmental-field, and other dependencies contributed?
+- What coverage/depth information is available for reuse or reprojection?
+- When was it produced, and what freshness policy applies?
+- Is a replacement in progress, accepted, stale, or rejected?
+
+The bucket cadence belongs to Renderer/its scheduling boundary. A far-background bucket might be evaluated on a timescale of minutes—ten minutes is a possible experiment, not a default—or only when a validity condition fails. Visualize should not invent a competing cadence. It should honor the supplied due/valid state and report what was actually reused or rebuilt.
+
+### Invalidation is targeted
+
+A bucket may require refresh because of:
+
+- source content or membership change;
+- an Event Horizon/bucket reassignment;
+- observer translation or rotation beyond the representation's coverage tolerance;
+- parallax error exceeding a defined threshold;
+- newly exposed pixels or disocclusion;
+- geometry, material, texture, shader, or resource revision;
+- changed illumination or a dependent shadow/volume result;
+- an explicit request or freshness deadline.
+
+These causes are not interchangeable. A light change may invalidate lighting and shadows without invalidating static geometry. A near-field footstep should not force a distant skyline rebuild. A camera translation may leave a direction-only sky background valid while invalidating a world-space city image that lacks sufficient depth.
+
+### Parallax and coverage are correctness gates
+
+A cached image may be reused under observer movement only to the extent its representation supports that reuse. A flat color image is not a universal world cache. World-space reprojection needs depth or world-position coverage; newly exposed regions need fresh data or a valid fallback. The system must detect holes and disocclusion rather than silently stretching stale pixels across them.
+
+The policy is: **reuse the largest correct portion, not the largest possible portion.**
+
+### Safe replacement
+
+Refresh into a candidate resource set. Do not overwrite the last valid output while work is in flight. Accept the candidate only if the source, membership, observer, resource, and dependency revisions still match and its coverage is adequate. If the candidate is stale or incomplete, reject it and keep the prior valid result (or a declared fallback) until a correct replacement is ready.
+
+## The image-assembly loop
+
+```text
+Renderer: Event Horizon + named bucket assignments
+                    |
+                    v
+       Bucket work / due / valid / invalidated
+                    |
+          FSM_API processing groups
+                    |
+                    v
+       Visualize bucket materialization
+       ├── geometry + instances
+       ├── particles + transient effects
+       ├── volumes + environmental media
+       ├── lighting + shadows
+       └── retained image / depth / coverage
+                    |
+             cache by provenance
+                    |
+          +---------+----------+
+          |                    |
+     valid cached         due / invalid
+          |                    |
+       reuse               build candidate
+          |                    |
+          +---------+----------+
+                    |
+          bucket-aware composition
+                    |
+          current host surface image
+```
+
+The image can be recomposed every display frame while the far background, static structures, distant populations, and other unchanged buckets remain resident and untouched.
+
+## Hyper-detail belongs in local manifestation
+
+The bucket model is what makes the hyper-detailed target plausible. Distant environment buckets can retain economical, slowly refreshed representations. Near the observer, Visualize can allocate high-frequency work to fine geometry, surface microdetail, contact dust, individual particles, volumetric smoke, light scattering, and detailed material response.
+
+Examples:
+
+- A footprint updates the local contact/surface bucket and spawns a nearby dust response; it does not invalidate the entire environment.
+- Sweeping updates a bounded floor region and its particle/volume products; the illuminated cloud becomes visible through light interaction.
+- Smoke continues evolving after its source event ends, with only affected volume regions and dependent lighting refreshed.
+- A face in the interactive near bucket can resolve to pore-scale detail when the asset and hardware budget support it.
+- A distant skyline remains cached until parallax, content, lighting dependencies, resource revisions, or its declared freshness policy require new work.
+
+The visual effect may be represented by a coarse distant plume and a detailed local volume at the same time, provided the two are coherent and do not double-count energy or change semantic identity.
+
+## What exists today—and what is missing
+
+Visualize already has useful building blocks:
+
+- ordered draw and image-composition references in `VisualizerFrame`;
+- immutable retained-image pixel payloads and dirty-rectangle copy-on-write updates;
+- image-resource planning that de-duplicates payloads while preserving composition order;
+- retained-image provenance including an opaque source-bucket value, source/content revisions, and observer revision;
+- CPU reference coverage reprojection that explicitly reports uncovered target pixels;
+- array-first GPU workload encoding and a software-Vulkan indexed-instancing/depth/compute proof.
+
+These are not yet the complete bucketed image-assembly pipeline. In particular:
+
+1. The current Renderer `RenderFrame` / `RenderDrawCommand` adapter does not yet carry explicit Event Horizon identity and named bucket identity through to each Visualize work batch. The current representation enum is not a substitute for that classification.
+2. The current retained-image descriptor has an opaque source-bucket number but no complete horizon/bucket revision contract or generalized multi-bucket validity state.
+3. The current image resource planner is a CPU snapshot planner; it does not own a persistent GPU-resident bucket cache or execute a complete multi-layer image compositor.
+4. Current coverage reprojection is a CPU reference grid, not a production depth-aware GPU reprojection/disocclusion path.
+5. No end-to-end proof yet shows a distant bucket reused across many display frames while a near bucket updates, followed by targeted parallax and source invalidation.
+6. The hyper-detailed dust, smoke, and face-scale workloads still need their own visual and performance evidence.
+
+The Renderer-side handoff requirement is tracked in [Renderer issue #29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29). Visualize must consume the authoritative classification rather than invent a second policy.
+
+## Proof ladder
+
+1. **Bucketed assembly reference proof:** create far, middle, and near buckets with stable identities; compose them into one image while preserving source and layer provenance.
+2. **Reuse proof:** advance display frames while far/middle source revisions remain unchanged; prove their output is reused and only near work is rebuilt. Record refresh and reuse counters.
+3. **Targeted invalidation proof:** change one near source and prove unrelated buckets remain valid; then change a dependent light and invalidate only affected lighting/shadow outputs.
+4. **Parallax proof:** move the observer through controlled translations and rotations. Reuse cached coverage within tolerance; trigger a refresh or valid reprojection when parallax/coverage thresholds are crossed. Verify disocclusion holes.
+5. **Scale proof:** compose thousands of visual contributions from batched arrays and shared resources. Report allocations, bytes transferred, cache residency, CPU scheduling time, GPU stage time, and frame-time percentiles on named hardware.
+6. **Environmental detail proof:** add footstep/sweeping dust and illuminated smoke volumes to the near bucket while the far environment remains cached.
+7. **Face-detail proof:** demonstrate pore-scale close inspection without inflating distant work.
+
+No ten-minute refresh interval, thousand-item throughput, GPU performance improvement, or production-ready cache is claimed until a reproducible proof measures it.
