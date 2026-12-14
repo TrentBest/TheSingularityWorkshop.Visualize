@@ -72,7 +72,7 @@ public sealed class VisualizerBucketCacheTests
         var cache = new VisualizerBucketCache<string>();
         var staleRequests = new[]
         {
-            Request(7, 1, 1, VisualizerBucketRefreshState.Due, sourceRevision: 2),
+            Request(7, 1, 2, VisualizerBucketRefreshState.Due),
             Request(7, 2, 1, VisualizerBucketRefreshState.Due, membershipRevision: 2),
             Request(7, 3, 1, VisualizerBucketRefreshState.Due, resourceRevision: 2),
             Request(7, 4, 1, VisualizerBucketRefreshState.Due, observerRevision: 2),
