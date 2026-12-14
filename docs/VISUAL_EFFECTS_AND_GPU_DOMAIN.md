@@ -279,3 +279,70 @@ Before declaring a visual domain covered, audit each capability by state, inputs
 - [ ] Optional composition: effects can be absent, installed, replaced, or quality-reduced without requiring every other modality.
 
 A checked item is not automatically implemented: the audit should record one of **not scoped**, **specified**, **prototype**, **verified CPU**, **verified GPU**, or **production-ready**, with evidence links and hardware/test conditions.
+
+
+## 15. Hyper-detailed visualization: concentrate fidelity around the observer
+
+**Hyper-Detailed Visualization Pipeline** is the intended defining capability of Visualize: produce extraordinary local visual fidelity without spending equivalent computation across the entire world. The target is not simply “high definition,” more polygons, or larger textures. It is a perceptually allocated pipeline in which the most expensive and rapidly changing visual work is concentrated where an observer can see, inspect, and interact with it.
+
+### 15.1 The governing principle
+
+- **Renderer owns the decision:** observer-relative representation, visibility, projected importance, Event Horizon boundaries, and detail/update cadence.
+- **Visualize owns the manifestation:** geometry and material realization, particle and volume rendering, lighting interaction, compositing, GPU execution, and visual fallbacks for the selected representation.
+- **Experience and domain systems own meaning:** footprints, sweeping, impacts, combustion, smoke sources, character identity, and other causes originate with their authoritative owners.
+- **Physics owns physical consequences:** when a phenomenon requires physical transport, forces, collisions, fluid behavior, or material response, Visualize consumes those authoritative inputs rather than quietly becoming their solver.
+
+The pipeline should consider distance, projected size, visibility/occlusion, lighting, motion, interaction likelihood, temporal change, and available compute. Distance is an important signal, not the sole quality switch. A nearby object hidden behind an opaque wall may not warrant the same work as a visible object under direct inspection. A distant explosion may still deserve a high-priority silhouette, light flash, or plume because it dominates perception.
+
+### 15.2 Detail should resolve as the observer approaches
+
+A far representation preserves the scene's important identity, silhouette, motion, and environmental influence at low cost. As the observer approaches, the representation can progressively resolve into finer geometry, material variation, normal/detail structure, local shadows, particles, and volumetric interactions. At face-to-face range, the target includes fine skin relief and pore-scale appearance where source data and budgets permit. This is a target for the asset, representation, and rendering pipeline together—not a promise that a shader can invent accurate biological detail from nothing.
+
+Transitions must be stable. Avoid visible popping, mismatched lighting, duplicated energy, or a phenomenon changing its meaning as its representation changes. Reuse cached distant work when valid; spend additional computation only when the observer, scene, illumination, or source state makes it valuable.
+
+### 15.3 Environmental effects must be interaction-responsive
+
+The environment should not look like a collection of detached particle emitters. Effects should respond to source events, local material, surrounding fields, light, and observer relevance.
+
+| Interaction | Desired near-field manifestation | Far-field economy |
+| --- | --- | --- |
+| Boot or object contacts loose dirt | Contact displacement, a localized dust burst, individual particles and a settling cloud | Contact cue and compact dust plume; no need to draw every grain |
+| Sweeping across a dusty floor | A continuous disturbed region, dense lifted particles, turbulent-looking motion, settling and accumulation; particles become conspicuous when illuminated | Broad moving dust cue and lighting/visibility change |
+| Smoke release | A coherent expanding volume with evolving density, soft edges, advection inputs, light attenuation/scattering, occlusion and dissipation | Coarse volume, plume silhouette and atmospheric attenuation |
+| Face-to-face inspection | Fine surface relief, pores, subtle roughness/normal variation, detailed eyes and material response where assets support them | Stable facial silhouette, expression and broad material response |
+| Rain or spray near a light | Individual droplets/splashes, wet-surface response and visible illuminated media | Rain bands, surface sheen and regional visibility cues |
+
+The light condition matters. Dust in a dark corner may be present but visually subtle; the same suspended particles crossing a sunbeam or flashlight cone should become legible through scattering and contrast. A bright particle sprite alone is not equivalent to illuminated participating media. The renderer should support both individual particles and a coherent volume, combining them when that produces a better image within budget.
+
+### 15.4 Events, fields, and visuals remain distinct
+
+A contact event may identify position, surface/material, impulse or energy descriptor, and stable source identity. The owning domain determines whether a footprint or surface disturbance actually occurred. A simulation may supply particle trajectories, density, velocity, or other fields. Renderer selects the observer-relevant representation. Visualize turns the selected data into dust, volume, lighting, and compositing. A visual quality reduction must not change the footprint, the amount of dirt displaced in authoritative state, or any gameplay consequence.
+
+For smoke, the source event and evolving density/velocity fields have independent lifetimes. The source can stop while the volume continues to advect and dissipate. A bounded near-field representation may combine a coarse volume with local high-detail particles and emitters. Many sources should share pipelines, noise resources, volume atlases, and GPU pools where valid, without losing source identity or domain ownership.
+
+### 15.5 Computation budget and quality control
+
+The implementation should expose measurable budgets for at least:
+
+- geometry/detail density and representation update cadence;
+- particle count, spawn rate, lifetime, and simulation/presentation cost;
+- volume resolution, occupied bricks/tiles, integration steps, and update cadence;
+- shadow, lighting, and participating-media work;
+- GPU memory residency, upload traffic, dispatch/draw count, synchronization, and frame time;
+- temporal reuse, cache validity, and invalidation caused by observer or scene changes.
+
+Use GPU execution for workloads that benefit from parallel data processing and residency. Keep authoritative decisions and irregular low-population orchestration with their owners. Avoid CPU readback in the normal presentation path. Quality tiers and fallbacks should be explicit and inspectable; never label a CPU approximation, browser mock, or software-rasterized proof as hardware-GPU hyper-detail.
+
+### 15.6 Proof ladder: earn the description
+
+The following are required future proofs, not claims of current completion:
+
+1. **Observer allocation proof:** one scene at multiple observer distances and visibility conditions; record which representations and budgets Renderer selects and which cached work Visualize reuses.
+2. **Contact-to-dust proof:** a deterministic footstep/contact event over a declared loose-soil surface produces a localized burst, a settling particle population, and stable source identity. Verify that changing visual quality does not alter authoritative contact results.
+3. **Light-revealed dust proof:** sweep a dusty surface through a flashlight/sunbeam setup; show particles and volume becoming visible as illumination and view direction change.
+4. **Smoke-volume proof:** a source event creates an expanding, evolving volume with bounded resolution, coherent motion inputs, light attenuation/scattering, occlusion, dissipation, and resource reclamation.
+5. **Near/far continuity proof:** the same dust/smoke phenomenon transitions between compact distant representation and detailed local manifestation without popping or changing semantic identity.
+6. **Face-detail proof:** a close-range character asset demonstrates the supported fine surface representation, with asset provenance and actual geometric/shading contribution documented. Pore-scale fidelity must be visibly demonstrated, not merely claimed in a feature list.
+7. **Scale and performance proof:** many concurrent sources, multiple observers where relevant, controlled quality budgets, and repeatable measurements on named hardware. Report visual error and frame-time/memory/transfer costs together.
+
+Until these proofs exist, mark the relevant capability as specified, prototype, CPU-verified, software-GPU-verified, hardware-verified, or production-ready—with evidence. The name describes the ambition; the evidence determines what we can claim today.
