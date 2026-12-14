@@ -101,17 +101,17 @@ public sealed class StoryBuilderAuthoredSceneBeatManifestTests
     [Fact]
     public void Parse_RejectsOutOfOrderBeatsInsteadOfSilentlySortingThem()
     {
-        var second = Manifest.Replace(
-            "\"sequence\":1",
-            "\"sequence\":2",
-            StringComparison.Ordinal);
-        second = second.Replace(
-            "\"sequence\":2,",
-            "\"sequence\":1,",
-            StringComparison.Ordinal);
+        var document = System.Text.Json.Nodes.JsonNode.Parse(Manifest)!;
+        var beats = document["beats"]!.AsArray();
+        beats[0]!["sequence"] = 2;
+        var secondBeat = beats[0]!.DeepClone();
+        secondBeat["id"] = "00000000-0000-4000-8000-000000000008";
+        secondBeat["sequence"] = 1;
+        beats.Add(secondBeat);
+        var outOfOrder = document.ToJsonString();
 
         var error = Assert.Throws<FormatException>(
-            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(second)));
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(outOfOrder)));
 
         Assert.Contains("ascending authored order", error.Message, StringComparison.Ordinal);
     }
