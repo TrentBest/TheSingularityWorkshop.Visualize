@@ -1,0 +1,75 @@
+# UML — `VisualizerBucketCache.cs`
+
+**Source:** [`VisualizerBucketCache.cs`](../../VisualizerBucketCache.cs)
+
+## Responsibility
+
+Consumes Renderer-owned Event Horizon and named-bucket identities plus their refresh state and revision vector. It provides a thread-safe CPU-side publication gate so a previously published bucket payload remains available while a replacement is prepared, and only the newest candidate for the same identity and revisions can replace it.
+
+Visualize consumes upstream classification. This type does not calculate Event Horizons, assign buckets, or decide refresh policy.
+
+## Class diagram
+
+```mermaid
+classDiagram
+    class VisualizerBucketRefreshState {
+      <<enumeration>>
+      Valid
+      Due
+      Invalidated
+    }
+    class VisualizerBucketWorkRequest {
+      +ulong EventHorizonId
+      +ulong BucketId
+      +string BucketName
+      +ulong SourceRevision
+      +ulong MembershipRevision
+      +ulong ResourceRevision
+      +ulong ObserverRevision
+      +ulong DependencyRevision
+      +VisualizerBucketRefreshState RefreshState
+    }
+    class VisualizerBucketRefreshTicket {
+      +ulong EventHorizonId
+      +ulong BucketId
+      +long Generation
+      +VisualizerBucketWorkRequest Work
+    }
+    class VisualizerBucketCacheSnapshot~TPayload~ {
+      +TPayload Payload
+      +VisualizerBucketWorkRequest ProducedFor
+      +bool IsCurrent
+    }
+    class VisualizerBucketCache~TPayload~ {
+      +TryGet(request, snapshot) bool
+      +BeginRefresh(request) VisualizerBucketRefreshTicket
+      +TryPublish(ticket, currentRequest, candidate) bool
+    }
+    VisualizerBucketCache ..> VisualizerBucketWorkRequest : consumes
+    VisualizerBucketCache ..> VisualizerBucketRefreshTicket : issues
+    VisualizerBucketCache ..> VisualizerBucketCacheSnapshot : returns
+    VisualizerBucketWorkRequest --> VisualizerBucketRefreshState
+```
+
+## Contract and lifecycle
+
+1. A consumer supplies the upstream horizon/bucket identity, name, revision vector, and refresh state.
+2. `TryGet` returns the last published payload when one exists. `IsCurrent` is true only when upstream state is `Valid` and the identity/revision vector still matches. A stale payload can remain a fallback; it is not relabeled current.
+3. `BeginRefresh` accepts only `Due` or `Invalidated` requests and issues a monotonically increasing per-horizon/per-bucket generation ticket.
+4. `TryPublish` atomically replaces the previous payload only when the ticket is the latest generation and the current request still matches the ticket's identity and revision vector.
+5. Horizon and bucket IDs form the cache key, so equal bucket IDs in different horizons remain isolated.
+
+The refresh-state value is intentionally excluded from revision-vector equality: the same work request can transition from `Due` while being produced to `Valid` after the upstream owner confirms it, without changing the work identity.
+
+## Ownership and dependencies
+
+- **Renderer:** owns Event Horizon/bucket classification and due/valid/invalidated policy.
+- **Visualize:** owns the payload representation and the work that produces it; this cache only gates publication.
+- **Composition host:** remains responsible for coordinating dependencies and execution order.
+- **GPU/backend:** not referenced. Payloads are opaque `TPayload` values.
+
+## Evidence
+
+Focused tests in `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerBucketCacheTests.cs` cover retaining the previous output during refresh, rejecting superseded and revision-stale candidates, and isolating buckets across horizons.
+
+This is a CPU-side publication primitive. It does **not** demonstrate GPU residency, a persistent GPU cache, image composition, depth/coverage reprojection, scheduling, throughput, or physical-GPU performance. The current Renderer-to-Visualize adapter still needs to carry the authoritative horizon and named-bucket contract before this cache can be wired to live upstream work.
