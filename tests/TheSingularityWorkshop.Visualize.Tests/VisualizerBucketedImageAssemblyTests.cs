@@ -59,4 +59,38 @@ public sealed class VisualizerBucketedImageAssemblyTests
             Enumerable.Range(0, 100).Select(index => index),
             plan.Compositions.Skip(imageCount).Select(item => item.ImageResourceIndex));
     }
+
+    [Fact]
+    public void ImageFramePlanner_RejectsCompositionsFromDifferentObserverRevisions()
+    {
+        var store = new VisualizerRetainedImagePayloadStore();
+        store.Set(new VisualizerRetainedImagePayload(
+            new VisualizerRetainedImageDescriptor(
+                new VisualizerImageId(1), 10, 1, 100, 7, 1, 1),
+            VisualizerImagePixelFormat.Rgba8Srgb,
+            rowPitchBytes: 4,
+            new byte[] { 1, 2, 3, 255 }));
+        store.Set(new VisualizerRetainedImagePayload(
+            new VisualizerRetainedImageDescriptor(
+                new VisualizerImageId(2), 11, 1, 200, 8, 1, 1),
+            VisualizerImagePixelFormat.Rgba8Srgb,
+            rowPitchBytes: 4,
+            new byte[] { 4, 5, 6, 255 }));
+
+        var frame = new VisualizerFrame(
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [
+                new VisualizerImageComposition(new VisualizerImageId(1), 0),
+                new VisualizerImageComposition(new VisualizerImageId(2), 1)
+            ]);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => VisualizerImageFrameResourcePlanner.Plan(frame, store));
+
+        Assert.Contains("observer revision 8", error.Message);
+        Assert.Contains("observer revision 7", error.Message);
+        Assert.Contains("coherent image frame", error.Message);
+    }
+
 }
