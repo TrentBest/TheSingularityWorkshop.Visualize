@@ -337,7 +337,7 @@ Use GPU execution for workloads that benefit from parallel data processing and r
 
 The following are required future proofs, not claims of current completion:
 
-1. **Observer allocation proof:** one scene at multiple observer distances and visibility conditions; record which representations and budgets Renderer selects and which cached work Visualize reuses.
+1. **Observer allocation proof:** one scene at multiple observer distances and visibility conditions; record Renderer’s Event Horizon/bucket assignments and due/valid/invalidated signals, then record which cached bucket outputs Visualize reuses and which visual work it materializes.
 2. **Contact-to-dust proof:** a deterministic footstep/contact event over a declared loose-soil surface produces a localized burst, a settling particle population, and stable source identity. Verify that changing visual quality does not alter authoritative contact results.
 3. **Light-revealed dust proof:** sweep a dusty surface through a flashlight/sunbeam setup; show particles and volume becoming visible as illumination and view direction change.
 4. **Smoke-volume proof:** a source event creates an expanding, evolving volume with bounded resolution, coherent motion inputs, light attenuation/scattering, occlusion, dissipation, and resource reclamation.
