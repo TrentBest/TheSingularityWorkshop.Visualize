@@ -65,7 +65,33 @@ public sealed class VisualizerBucketCacheTests
         Assert.Equal("2:10", observerOutput!.Payload);
     }
 
+
+    [Fact]
+    public void Cache_RejectsCandidatesWhenAnyIndependentRevisionOrBucketNameChanges()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var staleRequests = new[]
+        {
+            Request(7, 1, 1, VisualizerBucketRefreshState.Due, sourceRevision: 2),
+            Request(7, 2, 1, VisualizerBucketRefreshState.Due, membershipRevision: 2),
+            Request(7, 3, 1, VisualizerBucketRefreshState.Due, resourceRevision: 2),
+            Request(7, 4, 1, VisualizerBucketRefreshState.Due, observerRevision: 2),
+            Request(7, 5, 1, VisualizerBucketRefreshState.Due, dependencyRevision: 2),
+            Request(7, 6, 1, VisualizerBucketRefreshState.Due, bucketName: "renamed-bucket")
+        };
+
+        foreach (var staleRequest in staleRequests)
+        {
+            var original = Request(7, staleRequest.BucketId, 1, VisualizerBucketRefreshState.Due);
+            var ticket = cache.BeginRefresh(original);
+            Assert.False(cache.TryPublish(ticket, staleRequest, "stale-candidate"));
+        }
+    }
+
     private static VisualizerBucketWorkRequest Request(
-        ulong horizon, ulong bucket, ulong sourceRevision, VisualizerBucketRefreshState state) =>
-        new(horizon, bucket, $"bucket-{bucket}", sourceRevision, 1, 1, 1, 1, state);
+        ulong horizon, ulong bucket, ulong sourceRevision, VisualizerBucketRefreshState state,
+        ulong membershipRevision = 1, ulong resourceRevision = 1, ulong observerRevision = 1,
+        ulong dependencyRevision = 1, string? bucketName = null) =>
+        new(horizon, bucket, bucketName ?? $"bucket-{bucket}", sourceRevision,
+            membershipRevision, resourceRevision, observerRevision, dependencyRevision, state);
 }
