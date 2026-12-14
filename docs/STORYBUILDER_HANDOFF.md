@@ -329,3 +329,20 @@ The build/test, observer, Capsule Clinic, Sith Policy, and Pages runs are all co
 The Visualize-specific five-beat authored-scene proposal remains pending from [StoryBuilder #32](https://github.com/TrentBest/StoryBuilder/issues/32). The latest StoryBuilder thread still contains the request and the separate Laboratories proposal; the latter is not a substitute. Renderer #29 now has a detailed consumer-gap investigation in [comment 7686937249](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29#issuecomment-7686937249), but no authoritative Event Horizon + named-bucket frame/batch contract has yet been supplied. The CPU bucket publication gate therefore remains a standalone primitive, not a live Renderer integration or GPU-resident compositor.
 
 The branch inventory remains four branches: `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. No branches were deleted. No merge, release, package publication, or Pages deployment was initiated.
+
+
+## Exact-head verification and Renderer design handoff — 2026-12-14 (f808a96)
+
+Visualize `development` at [`f808a96`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/f808a96ef5b15c161bf6e6fc7567a32c168ee97f) has completed all five triggered workflows successfully:
+
+- [Build and test #49210212402](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49210212402) — success.
+- [Observer-driven presentation #49210212324](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49210212324) — success.
+- [Capsule Clinic #49210212326](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49210212326) — success.
+- [Sith Policy #49210212296](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49210212296) — success.
+- [Pages artifact build #49210212626](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49210212626) — success; uploaded `github-pages` artifact ID `16715814275`, 380,483 bytes, SHA-256 `f916ead205b93dc912484d443f30504d66092b75ce94a7ae7b9f4c2b291a13d8`. Deploy was skipped. This is a verified artifact, not a public deployment or live-route acceptance.
+
+A new Renderer design proposal now exists: [Observer-to-frame bucket provenance contract](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/OBSERVER_FRAME_BUCKET_CONTRACT.md), Renderer commit [`6f8e34c`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/6f8e34c57b90141ab97dfbfc90c61a789f436ac7). It proposes an immutable batch around one shared `RenderFrame`, carrying stable observer/horizon/bucket identities, independent source/observer/membership revisions, immutable refresh/reuse/invalidated/pending disposition, and frame-local command association. Renderer explicitly labels this a design proposal, not a public API or implementation. Its remaining gates include command ownership/overlap semantics, disposition lifecycle, stale observer/source rejection, and acceptance tests. Visualize will not fabricate upstream IDs or wire its CPU publication cache until the authoritative contract is implemented and tested.
+
+StoryBuilder #32 still has not supplied the requested Visualize-specific five-beat authored manifest. The separate Laboratories seven-beat proposal remains a different scene and will not be reused. Visualize's read-only manifest adapter and local five-beat portrayal remain separate until StoryBuilder authors the exact proposal.
+
+The latest exact-head evidence remains CPU/SVG integration and Mesa lavapipe software-Vulkan correctness. It does not establish physical-GPU performance, GPU-resident bucket composition, depth-aware parallax/disocclusion, Physics-backed dust/smoke, or near-field microdetail. Branch inventory remains four (`development`, `master`, `architecture/visualize-microbundle-delivery`, `experience/visualize-cinematic-arrival`); no branches were deleted. No Pages deployment, merge, release, package publication, or branch deletion was performed.
