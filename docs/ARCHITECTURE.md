@@ -152,7 +152,7 @@ The GPU may evaluate a shared Gesture over many entities when its mathematics an
 
 ## 8. Event Horizons apply before and during presentation
 
-Renderer assigns observer-relative work to Event Horizons and named buckets, with independent due/valid/invalidated policy for each bucket. The Renderer handoff should not prescribe the visual form. Visualize decides how each bucket's content becomes a visual resource and may use instancing, compact buffers, GPU culling, compute-generated detail, retained image regions, depth/coverage-aware reprojection, or indirect drawing when supported and measured. See [Bucketed Image Assembly](BUCKETED_IMAGE_ASSEMBLY.md).
+Renderer assigns observer-relative work to Event Horizons and named buckets, with independent due/valid/invalidated policy for each bucket. The Renderer handoff should not prescribe the visual form. Visualize decides how each bucket's content becomes a visual resource and may use instancing, compact buffers, GPU culling, compute-generated detail, retained image regions, depth/coverage-aware reprojection, or indirect drawing when supported and measured. See [Bucketed Image Assembly](BUCKETED_IMAGE_ASSEMBLY.md) and the CPU-side [Bucket Cache Publication](BUCKET_CACHE_PUBLICATION.md) contract.
 
 ## 9. Lighting and other independently scheduled visual domains
 
