@@ -17,7 +17,7 @@
 
 ## Bucketed image assembly
 
-Visualize is being developed as an incremental image-assembly pipeline, not a conventional full-scene renderer that recomputes every object each display frame. Renderer assigns work to Event Horizons and named buckets; Visualize materializes those buckets and composes newly produced output with still-valid cached results. The display image stays current while distant ingredients can remain cached until a real invalidation or freshness condition requires work. See the [Bucketed Image Assembly architecture](docs/BUCKETED_IMAGE_ASSEMBLY.md) for ownership, parallax/coverage rules, cache safety, implementation gaps, and the proof ladder.
+Visualize is being developed as an incremental image-assembly pipeline, not a conventional full-scene renderer that recomputes every object each display frame. Renderer assigns work to Event Horizons and named buckets; Visualize materializes those buckets and composes newly produced output with still-valid cached results. The display image stays current while distant ingredients can remain cached until a real invalidation or freshness condition requires work. See the [Bucketed Image Assembly architecture](docs/BUCKETED_IMAGE_ASSEMBLY.md) for ownership, parallax/coverage rules, cache safety, implementation gaps, and the proof ladder. The first executable publication seam is documented in [Bucket Cache Publication](docs/BUCKET_CACHE_PUBLICATION.md), with its source-backed [UML contract](docs/UML/VisualizerBucketCache.cs.md).
 
 **Our ambition is not merely high-definition rendering. It is hyper-detailed visualization: spend computation where the observer can perceive the detail, and let the nearby world resolve into extraordinary visual richness.**
 
