@@ -194,3 +194,18 @@ Renderer has now clarified the four consumer questions raised in Visualize issue
 - Moving a member invalidates both old and new membership generations. An intentionally empty bucket is valid only after successful preparation of that empty result.
 
 This closes the design questions, not the implementation gate. Renderer still labels the contract a proposal, not a public API. Visualize must wait for upstream acceptance tests and implemented immutable batch types before wiring the CPU publication cache to live Renderer output. The existing cache's local refresh publication gate is not a substitute for Renderer batch atomicity, command ownership validation, or host preparation lifecycle.
+
+
+
+## Upstream policy-to-bucket composition gate — 2026-12-14
+
+Renderer's latest implementation checkpoint is [`c081444`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/c081444a079806a409e8faa7295f3d6e1d245f7c). Its exact-head build/test/package, CiAi evidence, and Sith Policy workflows passed. The source change corrects a bucket-membership regression assertion to compare the accepted-refresh metric delta rather than a hard-coded lifetime total; it does not publish the Visualize handoff API.
+
+Renderer issue [#29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29) now records two distinct upstream gates:
+
+1. **Observer/frame bucket batch:** implement and acceptance-test the immutable batch described above, including exact-one-bucket command ownership, explicit empty buckets, mutually exclusive dispositions, atomic source/observer revisions, and old/new membership invalidation.
+2. **Representation-policy composition:** define how the multidimensional candidate returned by `DeterministicRepresentationPolicy` maps into the `RepresentationTarget` floor and the horizon/bucket selected by `ObserverRepresentationCoordinator`. The mapping must preserve the component-wise fidelity floor when budgets reject every candidate, define a no-selection result that issues no replacement work and does not silently lower fidelity, and carry observer/source revision validity through the refresh handoff. Host-supplied cost estimates remain estimates, not measured GPU costs.
+
+These are Renderer-owned semantics. Visualize must not reconstruct the mapping from representation enums, distance, command order, or local categories. The first gate enables a trustworthy consumer adapter and bucket-cache publication; the second ensures that the upstream selection policy feeding that adapter preserves its stated fidelity and no-selection guarantees. They may share acceptance fixtures, but neither is implemented by the Visualize cache.
+
+The next Visualize implementation slice remains: consume the published immutable batch read-only; validate command partition, identity, disposition, and revision atomicity; stage all bucket candidates for one batch; publish a coherent composition only after the complete batch validates; and prove near-bucket refresh with unaffected far-bucket reuse. Keep the current per-bucket cache primitive distinct from that future frame-atomic coordinator until those tests pass.
