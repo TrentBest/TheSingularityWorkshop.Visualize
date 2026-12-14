@@ -128,8 +128,8 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
     }
 
     /// <summary>
-    /// Publishes a completed candidate only if its ticket is still the newest and the current
-    /// upstream request still has the exact same identity and revision vector.
+    /// Publishes a completed candidate only after the upstream owner reports the exact same
+    /// identity/revision vector as Valid, and only if its ticket is still the newest.
     /// </summary>
     public bool TryPublish(
         VisualizerBucketRefreshTicket ticket, VisualizerBucketWorkRequest currentRequest, TPayload candidate)
@@ -137,8 +137,14 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
         ArgumentNullException.ThrowIfNull(ticket);
         ArgumentNullException.ThrowIfNull(currentRequest);
         ArgumentNullException.ThrowIfNull(candidate);
-        if (ticket.EventHorizonId != currentRequest.EventHorizonId ||
-            ticket.BucketId != currentRequest.BucketId || !SameWork(ticket.Work, currentRequest))
+
+        // Due/Invalidated describes work that is still outstanding or unusable. A candidate
+        // must not become visible merely because its revisions match; upstream completion
+        // must first transition the request to Valid.
+        if (currentRequest.RefreshState != VisualizerBucketRefreshState.Valid ||
+            ticket.EventHorizonId != currentRequest.EventHorizonId ||
+            ticket.BucketId != currentRequest.BucketId ||
+            !SameWork(ticket.Work, currentRequest))
             return false;
 
         lock (_gate)
