@@ -355,3 +355,20 @@ Renderer responded to Visualize's four acceptance questions in [issue #29 commen
 Visualize reviewed and recorded the clarification; the next legitimate integration gate is Renderer-owned acceptance tests followed by implemented immutable batch types. Visualize will not infer bucket owners, fabricate identities, or treat local cache publication as proof of an upstream batch commit. The Visualize-specific StoryBuilder five-beat authored manifest remains pending; the Laboratories seven-beat proposal remains a separate scene and is not reused.
 
 For Visualize commit [72ac0a6](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/72ac0a6baed0c1a14b3e5238b665bc2c27b82679), Capsule Clinic, Pages artifact build, and observer-driven presentation have completed successfully. Build/test and Sith Policy were still queued/in progress at the latest poll; do not record the exact head as fully green until those runs complete. Pages deploy remains skipped. The branch inventory remains four branches (`development`, `master`, `architecture/visualize-microbundle-delivery`, `experience/visualize-cinematic-arrival`). No deployment, merge, release, package publication, or branch deletion occurred.
+
+
+## Latest integration and workflow checkpoint — 2026-12-14 04:57Z
+
+The exact-head workflows for Visualize commit [72ac0a6](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/72ac0a6baed0c1a14b3e5238b665bc2c27b82679) have now all completed successfully:
+
+- [Build and test #49214265425](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49214265425) — success.
+- [Observer-driven presentation #49214265409](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49214265409) — success.
+- [Capsule Clinic #49214265390](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49214265390) — success.
+- [Sith Policy #49214265395](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49214265395) — success.
+- [Pages artifact build #49214265717](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49214265717) — success; artifact ID `16718212054`, `github-pages`, 382,015 bytes, SHA-256 `9246bb4d12f1fba0e87fa59ea65cd51af37f5fa0954d11aa19247ac7070b16e8`. Deploy was skipped. This is a verified Pages artifact, not a public deployment.
+
+For the later documentation commit [dc009d9](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/dc009d924d00a497f9af7119057de11bc6fe38d9), the observer-driven presentation workflow is successful, while Build/test, Capsule Clinic, Sith Policy, and Pages artifact build remain queued/pending at the latest poll. Do not mark this newer documentation head fully green until all four finish.
+
+Renderer's latest consumer reply also records that the underlying bucket primitive now exposes completion/reuse gates through `TryCompleteRefresh` and `TryRecordReuse`. This is meaningful upstream progress, but the immutable observer/horizon/bucket frame-batch contract remains a proposal; the reply explicitly calls for acceptance tests before public types. Visualize's cache remains a local CPU publication gate and is not wired to those Renderer methods or authoritative batch provenance. The integration gate is unchanged: wait for the Renderer-owned immutable batch types and acceptance tests, then implement a narrow read-only adapter.
+
+StoryBuilder #32 still has no Visualize-specific five-beat manifest. Keep the separate Laboratories seven-beat proposal out of this scene. No Pages deployment, merge, release, package publication, or branch deletion occurred.
