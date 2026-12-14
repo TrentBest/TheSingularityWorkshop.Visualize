@@ -21,15 +21,15 @@ Visualize is being developed as an incremental image-assembly pipeline, not a co
 
 **Our ambition is not merely high-definition rendering. It is hyper-detailed visualization: spend computation where the observer can perceive the detail, and let the nearby world resolve into extraordinary visual richness.**
 
-Renderer owns the observer-relative decision about what representation and fidelity are warranted. Visualize owns the manifestation and execution of that selected work. The pipeline should preserve inexpensive, coherent representations at distance, then progressively concentrate geometry, material response, lighting interactions, particles, and volumetric work in the space immediately around the observer. Detail is allocated by more than distance alone: projected size, visibility, lighting, motion, interaction, temporal change, and available compute all matter.
+Renderer assigns work to observer-relative Event Horizons and named processing buckets, and exposes the bucket's due/valid/invalidated state. It does not prescribe the visual treatment. Visualize decides how bucket contents become geometry, materials, lighting, particles, volumes, retained resources, and the final image. The pipeline preserves economical distant bucket outputs while concentrating extraordinary visual computation near the observer.
 
 This is not simply mesh LOD or a higher texture setting. It is a **perceptually allocated, interaction-responsive visual pipeline**. A footprint can disturb loose soil and produce a localized dust puff; a broom can lift a dense cloud of particles that becomes visible as light crosses it; smoke can expand through a volume, catch illumination, obscure what lies behind it, and disperse; and a face viewed at arm's length should have room to resolve into extremely fine surface detail—including pores—when the source assets, representation, and hardware budget support it. At distance, those same phenomena retain their important shape, motion, lighting, and scene meaning without paying for every microscopic element.
 
-The goal is not to simulate every microscopic physical process everywhere. Domain systems provide authoritative events and physical fields where required; Renderer selects observer-relative representations and work; Visualize realizes the visual result using GPU-friendly, bounded, reusable workloads. A cheaper distant approximation must never change gameplay or physical truth. Fine detail is a presentation capability, not permission for Visualize to take ownership of Physics.
+The goal is not to simulate every microscopic physical process everywhere. Domain systems provide authoritative events and physical fields where required; Renderer classifies work into Event Horizons and named buckets; Visualize manifests those contents and assembles the image using bounded, reusable workloads. A cheaper distant approximation must never change gameplay or physical truth. Fine detail is a presentation capability, not permission for Visualize to take ownership of Physics.
 
 **Status:** this is the target description and engineering direction, not a claim that the complete pipeline is implemented. Current proofs establish bounded CPU/SVG and software-Vulkan capabilities; localized volumetric effects, contact-driven environmental particles, face-scale microdetail, and their integrated near/far transitions still require implementation and evidence. See [Visual effects and GPU domain](docs/VISUAL_EFFECTS_AND_GPU_DOMAIN.md), [Architecture](docs/ARCHITECTURE.md), and [GPU backend strategy](docs/GPU_BACKEND_STRATEGY.md).
 
-**[Gallery](docs/GALLERY.md)** — short visual index · [Vulkan proof](samples/VulkanTransferProof/README.md) — Laboratories-backed semantic scene-to-pixel evidence · [MicroBundle delivery](docs/MICROBUNDLE.md) — capability identity and FSM_COS composition boundary · [SVG authoring model](docs/SVG_AUTHORING_MODEL.md) — typed authored vector scenes · [FSM_API boundary](docs/FSM_API_BOUNDARY.md) — direct vs. integration dependency · [Visualize-owned SVG backend](docs/STATIC_SVG_BACKEND.md) · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [GUI panel handoff](docs/GUI_PANEL_HANDOFF.md) — panel routing boundary and staged multi-panel plan
+**[Bucketed Image Assembly](docs/BUCKETED_IMAGE_ASSEMBLY.md)** — the incremental image-assembly architecture · **[Gallery](docs/GALLERY.md)** — short visual index · [Vulkan proof](samples/VulkanTransferProof/README.md) — Laboratories-backed semantic scene-to-pixel evidence · [MicroBundle delivery](docs/MICROBUNDLE.md) — capability identity and FSM_COS composition boundary · [SVG authoring model](docs/SVG_AUTHORING_MODEL.md) — typed authored vector scenes · [FSM_API boundary](docs/FSM_API_BOUNDARY.md) — direct vs. integration dependency · [Visualize-owned SVG backend](docs/STATIC_SVG_BACKEND.md) · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [GUI panel handoff](docs/GUI_PANEL_HANDOFF.md) — panel routing boundary and staged multi-panel plan
 
 ## Laboratories-backed scientific scene-to-pixel proof
 
@@ -112,7 +112,7 @@ The first desktop host is **AnyApp on WPF**. **No production graphics API has be
 
 ![](docs/assets/dividers/blue.svg)
 
-Visualize owns the execution of presentation work: GPU resource descriptions, backend execution, frame submission, and diagnostics. It is designed to consume the representation selected by Renderer, not to decide what the world means or how much detail an observer needs.
+Visualize owns the execution of presentation work: GPU resource descriptions, backend execution, frame submission, cache reuse, bucket composition, and diagnostics. It consumes Renderer’s Event Horizon and bucket classification; it does not create a competing observer policy or let Renderer dictate its visual implementation.
 
 The GPU holds disposable projections of the world. GPU buffers, pose samples, visibility lists, and render targets must be reconstructable from authoritative state and presentation inputs.
 
@@ -133,8 +133,8 @@ The responsibility flow is deliberate:
 - **Experience / raWWar** owns world meaning and authoritative state.
 - **FSM_API** supplies stateful behavior and scheduling.
 - **[Gestures](https://github.com/TrentBest/TheSingularityWorkshop.Gestures)** defines reusable procedural motion and CPU reference evaluation.
-- **Renderer** selects observer-relative representation and computational detail through Event Horizons.
-- **Visualize** executes presentation work and produces pixels through a selected graphics backend and host surface.
+- **Renderer** assigns work to observer-relative Event Horizons and named buckets; it supplies classification and refresh/validity signals, not visual implementation.
+- **Visualize** manifests bucket contents, reuses valid outputs, assembles the current image, and produces pixels through a selected backend and host surface.
 - **AnyApp, WebPage, and other hosts** own host lifecycle and choose which Experience to compose.
 - **FSM_COS** composes capabilities; it is not a graphics API, renderer, visualizer, or game loop.
 
