@@ -41,6 +41,8 @@ public static class VisualizerImageFrameResourcePlanner
 {
     /// <summary>
     /// Resolves each distinct image identity once and preserves the frame's back-to-front composition order.
+    /// Providers implementing <see cref="IVisualizerImageFrameSnapshotProvider"/> are read atomically across
+    /// all frame image identities. Other providers retain per-image lookup semantics.
     /// The returned plan is a CPU snapshot only; it does not upload pixels or execute a presentation backend.
     /// </summary>
     public static VisualizerImageFrameResourcePlan Plan(
@@ -49,6 +51,15 @@ public static class VisualizerImageFrameResourcePlanner
     {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(resources);
+
+        var requestedImages = frame.ImageCompositions
+            .Select(composition => composition.Image)
+            .Distinct()
+            .ToArray();
+        var frameSnapshot = resources is IVisualizerImageFrameSnapshotProvider snapshotProvider
+            ? snapshotProvider.GetImageSnapshot(requestedImages)
+                ?? throw new InvalidOperationException("The image frame snapshot provider returned a null snapshot.")
+            : null;
 
         var images = new List<VisualizerPlannedImage>();
         var imageIndices = new Dictionary<VisualizerImageId, int>();
@@ -62,7 +73,11 @@ public static class VisualizerImageFrameResourcePlanner
             var composition = frame.ImageCompositions[compositionIndex];
             if (!imageIndices.TryGetValue(composition.Image, out var imageIndex))
             {
-                if (!resources.TryGetImage(composition.Image, out var payload) || payload is null)
+                VisualizerRetainedImagePayload? payload;
+                var found = frameSnapshot is not null
+                    ? frameSnapshot.TryGetValue(composition.Image, out payload)
+                    : resources.TryGetImage(composition.Image, out payload);
+                if (!found || payload is null)
                     throw new InvalidOperationException(
                         $"Image composition {compositionIndex} references missing retained-image payload {composition.Image.Value}.");
                 if (payload.Descriptor.Image != composition.Image)
