@@ -70,6 +70,6 @@ The refresh-state value is intentionally excluded from revision-vector equality:
 
 ## Evidence
 
-Focused tests in `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerBucketCacheTests.cs` cover retaining the previous output during refresh, rejecting superseded and revision-stale candidates, and isolating buckets across horizons.
+Focused tests in `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerBucketCacheTests.cs` cover retaining the previous output during refresh, rejecting superseded and revision-stale candidates across every revision dimension, validating the due-to-valid publication transition, and isolating buckets across horizons. A deterministic 1,000-bucket fixture verifies that a single source revision change leaves 999 cached outputs current and refreshes only the affected bucket.
 
-This is a CPU-side publication primitive. It does **not** demonstrate GPU residency, a persistent GPU cache, image composition, depth/coverage reprojection, scheduling, throughput, or physical-GPU performance. The current Renderer-to-Visualize adapter still needs to carry the authoritative horizon and named-bucket contract before this cache can be wired to live upstream work.
+This is a CPU-side publication primitive. The 1,000-bucket test is a correctness/scale fixture, not a throughput benchmark. It does **not** demonstrate GPU residency, a persistent GPU cache, image composition, depth/coverage reprojection, scheduling, throughput, or physical-GPU performance. The current Renderer-to-Visualize adapter still needs to carry the authoritative horizon and named-bucket contract before this cache can be wired to live upstream work.
