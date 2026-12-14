@@ -21,3 +21,8 @@ The cache isolates identical bucket IDs belonging to different Event Horizons. I
 ## Evidence boundary
 
 Tests cover independent horizon/bucket identity, each source/membership/resource/observer/dependency revision dimension, bucket-name mismatch, superseded candidate rejection, due-to-valid publication, fallback retention, and atomic replacement at the CPU publication-gate level. A deterministic 1,000-bucket test confirms that one source-revision change leaves 999 outputs current and refreshes only the affected bucket. This is a CPU correctness/scale fixture, not a throughput benchmark. It does not prove GPU residency, image composition, depth/coverage reprojection, device synchronization, or physical-GPU performance. A concrete Renderer handoff adapter is still required before this contract can consume live authoritative bucket assignments.
+
+
+## Upstream Renderer lifecycle progress — 2026-12-14
+
+Renderer's latest consumer response states that its bucket primitive exposes completion/reuse gates through `TryCompleteRefresh` and `TryRecordReuse`. Those methods are upstream lifecycle evidence, not a substitute for the still-proposed immutable observer/horizon/bucket frame batch. This cache does not call those methods, infer their outcomes, or establish authoritative batch completeness. The adapter remains blocked on Renderer-owned acceptance tests and implemented batch types.
