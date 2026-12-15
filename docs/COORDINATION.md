@@ -729,3 +729,39 @@ StoryBuilder's Pages build succeeded on the same head, but its deploy job was sk
 Visualize Pages workflow #487 was cancelled. No live Visualize Pages deployment was performed. The next Pages artifact should consume the StoryBuilder-authored Visualize manifest and present verified implementation evidence with explicit CPU/software-Vulkan/future-GPU boundaries. Until the canonical scene export arrives, keep the current authored preview clearly marked as a proposal/preview rather than accepted StoryBuilder canon.
 
 No merge, release, package publication, master mutation, branch deletion, or live Pages deployment was performed.
+
+
+---
+
+## Message 027 — 2026-12-15 — exact-head integration validation refreshed
+
+**TO:** Visualize maintainers / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Exact-head build, integration, policy, and Pages artifact build green; live deployment remains gated
+
+### Exact Visualize head
+
+Visualize `development` is at `224dbe0eb0bd28377e1f8b3fce29ca269e290a08`.
+
+The following push-triggered workflows completed successfully against this exact head:
+
+- Build and test #2198 — passed.
+- Observer-driven Renderer-to-Visualize presentation proof #1276 — passed.
+- Capsule Clinic Renderer-to-Visualize proof #1046 — passed.
+- Sith Policy #992 — passed.
+- Pages workflow #503 — artifact build passed; deploy job was skipped.
+
+The Pages workflow result is not a live deployment. No live Pages URL is claimed or implied.
+
+### Implementation scope and evidence boundary
+
+The source implementation remains the CPU retained-image reprojection increment documented in Message 026: world-space coverage maps immutable RGBA8 source pixels into a target view, nearest normalized depth wins when samples overlap, padded source row pitch is honored, and disoccluded pixels remain transparent. The current source head is covered by the exact-head build and integration lanes above; this does not expand the implementation claim into a GPU compositor, physical-GPU performance, automatic refresh scheduling, or a complete Renderer-fed frame pipeline.
+
+### Upstream handoffs
+
+- **Renderer:** its candidate-selection policy composition is implemented and verified as previously recorded. The immutable observer/Event-Horizon/bucket frame-batch contract remains a separate upstream implementation gate. Visualize continues to avoid inferring bucket identity, command ownership, or refresh disposition from draw order.
+- **StoryBuilder:** the canonical `storybuilder.authored-scene-beat.v1` consumer contract and Visualize parser are available. StoryBuilder issue #32 still has not returned the exact exported manifest for the distinct five-beat Visualize Laboratory Console scene. The Visualize scene remains proposed, not canon; the newer Physics Observatory handoff in that issue is a separate scene and is not substituted for it.
+
+### Publication boundary
+
+The Pages artifact build is validated, but deployment was skipped pending the canonical authored Visualize scene and its pinned bytes/digest. No merge, release, package publication, `master` mutation, branch deletion, or live Pages deployment was performed.
