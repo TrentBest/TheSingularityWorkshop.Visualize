@@ -71,6 +71,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 |---|---|
 | `integrations/GuiSvg/GuiSvgVisualizerBackend.cs` | [GuiSvgVisualizerBackend](integrations/GuiSvg/GuiSvgVisualizerBackend.cs.md) |
 | `integrations/RendererAdapter/IRendererResourceIdMapper.cs` | [IRendererResourceIdMapper](integrations/RendererAdapter/IRendererResourceIdMapper.cs.md) |
+| `integrations/RendererAdapter/IRendererImageIdMapper.cs` | [IRendererImageIdMapper](integrations/RendererAdapter/IRendererImageIdMapper.cs.md) |
 | `integrations/RendererAdapter/RendererFrameAdapter.cs` | [RendererFrameAdapter](integrations/RendererAdapter/RendererFrameAdapter.cs.md) |
 | `integrations/RendererAdapter/RendererVisualizerFrame.cs` | [RendererVisualizerFrame](integrations/RendererAdapter/RendererVisualizerFrame.cs.md) |
 
