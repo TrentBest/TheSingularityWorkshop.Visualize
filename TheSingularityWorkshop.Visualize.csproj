@@ -37,6 +37,8 @@
     <Compile Remove="FSM_API/**/*.cs" />
     <Compile Remove="TheSingularityWorkshop.ProtocolAi/**/*.cs" />
     <Compile Remove="TheSingularityWorkshop.MicroBundleDomain/**/*.cs" />
+    <!-- Cross-repository consumer checkouts are inputs to dedicated sample projects, never Visualize domain source. -->
+    <Compile Remove="SingularityLaboratories/**/*.cs" />
     <Compile Remove="samples/**/*.cs" />
     <Compile Remove="integrations/**/*.cs" />
     <Compile Remove="ExperiencesSource/**/*.cs" />
