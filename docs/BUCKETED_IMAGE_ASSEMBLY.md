@@ -146,6 +146,8 @@ Visualize already has useful building blocks:
 - ordered draw and image-composition references in `VisualizerFrame`;
 - immutable retained-image pixel payloads and dirty-rectangle copy-on-write updates;
 - image-resource planning that de-duplicates payloads while preserving composition order;
+- Renderer frame adaptation that preserves entity-part identity and retained-image source bucket, content/source/observer revisions, pixel extent, and layer through independent image-ID mapping;
+- composition planning that validates supplied image provenance against the resolved payload on every reference, including duplicate references, while requiring one observer revision across the assembled image;
 - retained-image provenance including an opaque source-bucket value, source/content revisions, and observer revision;
 - CPU reference coverage reprojection that explicitly reports uncovered target pixels;
 - array-first GPU workload encoding and a software-Vulkan indexed-instancing/depth/compute proof.
@@ -173,6 +175,8 @@ The Renderer-side handoff requirement is tracked in [Renderer issue #29](https:/
 
 No ten-minute refresh interval, thousand-item throughput, GPU performance improvement, or production-ready cache is claimed until a reproducible proof measures it.
 
+
+A Renderer image-composition reference carries source-bucket identity, content/source/observer revisions, pixel extent, and layer independently from the frame's source revision. The Visualize adapter maps image IDs through a separate namespace mapper and preserves that metadata. The retained-image planner checks every metadata-bearing composition against the resolved payload descriptor, even when a repeated image identity reuses an existing resource index; legacy identity/layer-only compositions remain supported without asserting provenance. This is a CPU consistency guard, not pixel composition or GPU evidence.
 
 The current CPU resource-planning path now has a deterministic scale regression: `VisualizerBucketedImageAssemblyTests.ImageFramePlanner_PlansOneThousandBucketContributionsAndDeduplicatesRepeatedComposition` plans 1,000 retained-image contributions across 10 opaque source buckets and verifies repeated compositions reuse the same planned image resources. This proves CPU-side resource-plan cardinality and order/deduplication only; it does **not** rasterize/composite 1,000 images, prove GPU residency, or measure performance.
 
