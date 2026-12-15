@@ -4,7 +4,7 @@
 
 ## Responsibility
 
-Defines the backend-neutral snapshot passed to Visualizer: view transforms, ordered indexed draw commands, representation labels, and semantic entity identity.
+Defines the backend-neutral presentation snapshot passed to Visualizer: observer/view transforms, ordered indexed draw commands, upstream representation labels, semantic entity/part identity, and ordered retained-image composition references.
 
 ## Class diagram
 
@@ -13,6 +13,7 @@ classDiagram
     class VisualizerFrame {
       +VisualizerView View
       +IReadOnlyList~VisualizerDrawCommand~ Commands
+      +IReadOnlyList~VisualizerImageComposition~ ImageCompositions
     }
     class VisualizerView {
       <<record struct>>
@@ -33,6 +34,7 @@ classDiagram
       +int InstanceCount
       +int FirstInstance
       +VisualizerEntityId Entity
+      +VisualizerEntityPartId PartId
     }
     class VisualizerRepresentation {
       <<enumeration>>
@@ -48,19 +50,29 @@ classDiagram
       +bool IsValid
       +Invalid
     }
+    class VisualizerEntityPartId {
+      <<record struct>>
+      +ulong Value
+      +bool IsValid
+      +Invalid
+    }
+    class VisualizerImageComposition
     VisualizerFrame *-- VisualizerView
     VisualizerFrame o-- VisualizerDrawCommand
+    VisualizerFrame o-- VisualizerImageComposition
     VisualizerDrawCommand --> VisualizerRepresentation
     VisualizerDrawCommand --> VisualizerEntityId
+    VisualizerDrawCommand --> VisualizerEntityPartId
 ```
 
 ## Observed behavior
 
-- The constructor snapshots the incoming command sequence into an array-backed read-only list, preserving command order even if the producer later mutates or reuses its sequence.
+- The constructor snapshots command and image-composition sequences into array-backed read-only lists, preserving source order.
+- Draw commands preserve optional stable part identity within a semantic entity; zero remains the unassigned sentinel.
 - `VisualizerDrawCommand` rejects invalid geometry/material IDs, non-positive index/instance counts, negative range starts, and non-default instance ranges without a valid instance resource.
-- `VisualizerEntityId.Value == 0` is the invalid/unassigned sentinel.
-- The representation enum records the upstream Renderer choice; it does not itself perform LOD selection.
+- Image compositions are required to carry a valid image identity and remain in back-to-front layer order.
+- Representation values are copied from Renderer; this frame contract does not perform LOD or bucket selection.
 
 ## Boundaries and non-claims
 
-This file defines data contracts only. It does not resolve resources, choose representations, submit GPU work, or prove a presentation backend exists.
+This file defines data contracts only. It does not resolve resources, choose representations, schedule buckets, submit GPU work, or prove a presentation backend exists.
