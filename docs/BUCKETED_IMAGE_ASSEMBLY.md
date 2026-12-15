@@ -239,3 +239,10 @@ This is a CPU-side frame-assembly contract and metrics surface only. It does not
 `VisualizerRetainedImageReprojector` now applies the existing world-space coverage mapping to immutable retained RGBA8 pixels. It copies the nearest-depth source sample into each covered target pixel, respects padded source row pitch, and leaves disoccluded/uncovered target pixels transparent. The returned `VisualizerReprojectedImage` retains the original source descriptor and exposes the coverage map and completeness count.
 
 The focused tests cover identity-view preservation, translated-view disocclusion, nearest-depth overlap, padded rows, source immutability, and extent mismatch. This is a deterministic CPU reference implementation, not a GPU compositor, temporal reprojection benchmark, or physical-GPU proof. It is not yet wired to the missing authoritative Renderer frame-batch contract.
+
+
+## CPU reference retained-image composition — 2026-12-15
+
+`VisualizerRetainedImageCompositor` now composes already-projected retained-image layers into a deterministic RGBA8 CPU reference image. It sorts layers by ascending back-to-front layer value (preserving caller order for ties), performs source-over alpha blending in linear light after sRGB decoding, and returns the result encoded as sRGB. Its coverage result is the union of source coverage maps, so transparent-but-covered samples remain distinguishable from disocclusion holes. Every layer must share the same target extent and observer revision; source descriptors remain available in composition order.
+
+This closes the pixel-composition step between per-image reprojection and a future backend compositor. It is not GPU composition, cross-layer depth testing, a persistent GPU bucket cache, physical-GPU performance evidence, automatic refresh scheduling, or a live Renderer-fed frame pipeline.

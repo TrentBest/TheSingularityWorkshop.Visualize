@@ -30,7 +30,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `VisualizerRetainedImage.cs` | [VisualizerRetainedImage](VisualizerRetainedImage.cs.md) | Documented |
 | `VisualizerRetainedImageCoverage.cs` | [VisualizerRetainedImageCoverage](VisualizerRetainedImageCoverage.cs.md) | Documented |
 | `VisualizerRetainedImagePayload.cs` | [VisualizerRetainedImagePayload](VisualizerRetainedImagePayload.cs.md) | Documented |
-| `VisualizerRetainedImageReprojector.cs` | [VisualizerRetainedImageReprojector](VisualizerRetainedImageReprojector.cs.md) | Documented |
+| `VisualizerRetainedImageReprojector.cs` | [VisualizerRetainedImageReprojector](VisualizerRetainedImageReprojector.cs.md) | Documented |\n| `VisualizerRetainedImageCompositor.cs` | [VisualizerRetainedImageCompositor](VisualizerRetainedImageCompositor.cs.md) | Documented |
 | `VisualizerSceneSnapshot.cs` | [VisualizerSceneSnapshot](VisualizerSceneSnapshot.cs.md) | Documented |
 | `VisualizerSvgDocument.cs` | [VisualizerSvgDocument](VisualizerSvgDocument.cs.md) | Documented |
 | `StoryBuilderAuthoredSceneBeatManifest.cs` | [StoryBuilderAuthoredSceneBeatManifest](StoryBuilderAuthoredSceneBeatManifest.cs.md) | Documented |

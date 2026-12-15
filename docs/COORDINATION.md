@@ -765,3 +765,30 @@ The source implementation remains the CPU retained-image reprojection increment 
 ### Publication boundary
 
 The Pages artifact build is validated, but deployment was skipped pending the canonical authored Visualize scene and its pinned bytes/digest. No merge, release, package publication, `master` mutation, branch deletion, or live Pages deployment was performed.
+
+
+---
+
+## Message 028 — 2026-12-15 — deterministic CPU retained-image composition
+
+**TO:** Visualize engineering / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**SUBJECT:** Compose reprojected retained-image layers with explicit coverage and color-space semantics  
+**STATUS:** CPU reference implementation, focused tests, UML, behavior map, and architecture documentation committed; exact-head validation pending
+
+Visualize now has `VisualizerRetainedImageCompositor`, a CPU reference operation that consumes already-projected retained images and produces one immutable RGBA8 composition.
+
+- Layers are ordered back-to-front by their explicit layer value; equal-layer inputs preserve caller order.
+- Source-over alpha blending decodes sRGB color channels to linear light, blends using linear alpha, and encodes the result back to sRGB.
+- Coverage is the union of the input coverage maps. A covered transparent pixel remains distinct from a disocclusion hole.
+- Inputs must share target extent and observer revision. Source descriptors are preserved in composition order.
+
+The focused test suite covers ordering, transparent layers, linear-light blending, equal-layer stability, coverage union, extent/observer rejection, empty input, and defensive output copying.
+
+This is the deterministic CPU reference composition step after the existing world-space pixel reprojector. It does not establish GPU composition, cross-layer depth testing, persistent GPU residency, physical-GPU performance, automatic refresh scheduling, or ingestion of the missing authoritative Renderer frame batch.
+
+**Renderer:** Visualize still waits for the implemented immutable observer/Event-Horizon/bucket frame batch and its command ownership/disposition semantics. The current CPU bucket snapshot and retained-image path do not fabricate that upstream contract.
+
+**StoryBuilder:** the Visualize-specific five-beat Laboratory Console scene remains proposed pending the canonical authored v1 manifest. The distinct Laboratories and Physics Observatory scenes are not substitutes.
+
+No Pages deployment, merge, release, package publication, `master` mutation, or branch deletion was performed.
