@@ -22,6 +22,32 @@ public sealed class VisualizerBucketedImageAssemblyTests
     }
 
     [Fact]
+    public void ImageFramePlanner_AcceptsCompositionWithMatchingPayloadProvenance()
+    {
+        var payload = CreatePayload(1, 10, 7);
+        var store = new VisualizerRetainedImagePayloadStore();
+        store.Set(payload);
+        var composition = new VisualizerImageComposition(
+            payload.Descriptor.Image,
+            payload.Descriptor.SourceBucket,
+            payload.Descriptor.ContentRevision,
+            payload.Descriptor.SourceRevision,
+            payload.Descriptor.ObserverRevision,
+            payload.Descriptor.Width,
+            payload.Descriptor.Height,
+            layer: 0);
+        var frame = new VisualizerFrame(
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [composition]);
+
+        var plan = VisualizerImageFrameResourcePlanner.Plan(frame, store);
+
+        Assert.True(plan.Compositions[0].Composition.HasProvenance);
+        Assert.Same(payload, plan.Images[0].Snapshot);
+    }
+
+    [Fact]
     public void ImageFramePlanner_RejectsPartiallyPopulatedCompositionProvenance()
     {
         var payload = CreatePayload(1, 10, 7);
