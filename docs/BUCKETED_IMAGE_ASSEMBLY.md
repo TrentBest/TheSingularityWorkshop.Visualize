@@ -232,3 +232,10 @@ Custom providers may implement the same optional snapshot interface to supply eq
 The summary distinguishes `HasAllOutputs` from `IsFullyCurrent`: a complete set may still contain stale fallback outputs while replacements are prepared. This preserves visibility/continuity information without claiming those stale outputs have adequate coverage for the new observer pose. The next compositor must validate depth/coverage and disocclusion before treating a fallback as safe to reuse.
 
 This is a CPU-side frame-assembly contract and metrics surface only. It does not ingest Renderer batches, schedule refreshes, compose pixels, prove GPU residency, or decide whether a stale fallback can be reprojected.
+
+
+## CPU reference pixel reprojection — 2026-12-15
+
+`VisualizerRetainedImageReprojector` now applies the existing world-space coverage mapping to immutable retained RGBA8 pixels. It copies the nearest-depth source sample into each covered target pixel, respects padded source row pitch, and leaves disoccluded/uncovered target pixels transparent. The returned `VisualizerReprojectedImage` retains the original source descriptor and exposes the coverage map and completeness count.
+
+The focused tests cover identity-view preservation, translated-view disocclusion, nearest-depth overlap, padded rows, source immutability, and extent mismatch. This is a deterministic CPU reference implementation, not a GPU compositor, temporal reprojection benchmark, or physical-GPU proof. It is not yet wired to the missing authoritative Renderer frame-batch contract.
