@@ -22,6 +22,33 @@ public sealed class VisualizerBucketedImageAssemblyTests
     }
 
     [Fact]
+    public void ImageFramePlanner_RejectsCompositionWithStaleSourceProvenance()
+    {
+        var payload = CreatePayload(1, 10, 7);
+        var store = new VisualizerRetainedImagePayloadStore();
+        store.Set(payload);
+        var composition = new VisualizerImageComposition(
+            payload.Descriptor.Image,
+            payload.Descriptor.SourceBucket,
+            payload.Descriptor.ContentRevision,
+            payload.Descriptor.SourceRevision + 1,
+            payload.Descriptor.ObserverRevision,
+            payload.Descriptor.Width,
+            payload.Descriptor.Height,
+            layer: 0);
+        var frame = new VisualizerFrame(
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [composition]);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => VisualizerImageFrameResourcePlanner.Plan(frame, store));
+
+        Assert.Contains("provenance does not match", error.Message);
+        Assert.Contains("source bucket, content/source/observer revisions", error.Message);
+    }
+
+    [Fact]
     public void ImageFramePlanner_PlansOneThousandBucketContributionsAndDeduplicatesRepeatedComposition()
     {
         const int imageCount = 1_000;
