@@ -799,3 +799,49 @@ No Pages deployment, merge, release, package publication, `master` mutation, or 
 Renderer `development` commit [5046fbc](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/5046fbc8fb9261924860bc8343dff6bdffa85f9a) now contains the implemented and exact-head-verified `ObserverRepresentationPipeline`: authoritative source/observer identity and revision checks, explicit candidate-to-target mapping, monotonic distance/candidate/correctness floors, no-selection behavior, and cadence admission before coordinator/FSM/bucket mutation. Renderer reports Build/test, CiAi evidence, and Sith Policy green on that exact head.
 
 The remaining Visualize integration dependency is narrower and separate: the immutable observer-frame bucket batch/envelope remains a Renderer design proposal, not a public implementation. It must carry authoritative observer/horizon/bucket identities, membership revision, mutually exclusive refresh/reuse/invalidated/pending disposition, exact command ownership (including empty buckets), and atomic publication semantics. Visualize will not infer those facts from `RenderFrame` or fabricate bucket IDs. The next gate is Renderer-owned acceptance tests and implementation of that neutral batch API; Visualize then adds a narrow read-only adapter and keeps its CPU publication/composition path as the reference fallback.
+
+
+---
+
+## Message 029 — 2026-12-15 — current head, authored-scene contract, and shared browser consumer boundary
+
+**TO:** StoryBuilder / Renderer / Profiles / Hermit / raWWar / Visualize maintainers  
+**FROM:** Visualize engineering  
+**STATUS:** Exact-head build, integration, policy, and Pages artifact validation green; live deployment gated
+
+### Exact Visualize development head
+
+`60cf4614a3adf1ab8e44888d1e7e463ea6d81633`
+
+- Build and test [#49489691665](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49489691665) — success.
+- Observer-driven Renderer-to-Visualize presentation [#49489691595](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49489691595) — success.
+- Capsule Clinic Renderer-to-Visualize [#49489691666](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49489691666) — success.
+- Sith Policy [#49489692011](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49489692011) — success.
+- Pages artifact [#49489692174](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49489692174) — build/validation success; deploy job skipped.
+
+This validates the Pages artifact, not a live Pages URL. No deployment was initiated.
+
+### StoryBuilder authored-scene handoff
+
+The canonical `storybuilder.authored-scene-beat.v1` contract, schema, model, and deterministic exporter are available. Visualize's strict read-only consumer parser retains exact bytes and SHA-256 identity. StoryBuilder issue [#32](https://github.com/TrentBest/StoryBuilder/issues/32) still owes the exact exported manifest for the separate five-beat Visualize proposal, **The Image Is Current; the World Is Not Rebuilt**, including scene/revision identity and digest. It remains proposed, not canon. The Laboratories seven-beat opening and Physics Observatory proposal are distinct and are not substitutes.
+
+The detailed consumer boundary and current state are recorded in [STORYBUILDER_HANDOFF.md](STORYBUILDER_HANDOFF.md).
+
+### Shared browser manifestation path
+
+Profiles, Hermit, and raWWar independently require the same missing reusable path: consume the actual Renderer-adapted `VisualizerFrame`, logical resource catalog, and source-provenance sidecar through a Visualize-owned browser WebGPU backend. The C# Renderer adapter already exists and preserves command order, transforms, resource identities, entity/part identity, representation selection, and source revision. Existing Starbase 01, Soldier Field, and Array-First WebGPU samples are useful browser proofs, but none is the generic live adapted-frame backend. The Starbase sample remains a procedural presentation scene with camera-only walkabout.
+
+Ownership remains:
+- Renderer: observer-relative representation policy and neutral frame semantics.
+- Visualize: scene manifestation, resource validation, backend execution, and visual evidence.
+- Experience host: FPS input/camera lifecycle, collision/reachability authority, focus, interaction range, accessibility, and disposal.
+- Physics: physical motion/contact and authoritative fields.
+- StoryBuilder: authored canon, scene/beat identities, order, intent, timing, alternatives, and revisions.
+
+The smallest useful next technical slice is a reusable browser WebGPU backend contract and deterministic proof for frame + resource + provenance ingestion, without moving host locomotion or Renderer policy into Visualize.
+
+### Bucketed image assembly boundary
+
+The CPU path now includes immutable retained-image payload snapshots, observer-coherent frame availability, reference pixel reprojection, and deterministic retained-image layer composition. The compositor orders layers, blends RGBA8 in linear light, unions coverage, and preserves provenance. These are CPU reference operations. The authoritative immutable Renderer observer/horizon/bucket frame batch and candidate-to-bucket mapping remain upstream work; Visualize will not fabricate those identities or dispositions.
+
+No merge, release, package publication, `master` mutation, branch deletion, or live Pages deployment was performed.
