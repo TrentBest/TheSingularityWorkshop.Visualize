@@ -137,23 +137,6 @@ public sealed class RendererFrameAdapterTests
     }
 
     [Fact]
-    public void Adapt_RejectsInvalidMappedImageId()
-    {
-        var source = new RenderFrame(
-            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
-            [],
-            [new RenderImageComposition(new RenderImageId(5), 2, 3, 4, 6, 16, 16, 0)]);
-        var adapter = new RendererFrameAdapter(
-            new IdentityRendererResourceIdMapper(),
-            new InvalidImageIdMapper());
-
-        var error = Assert.Throws<InvalidOperationException>(() => adapter.Adapt(source));
-
-        Assert.Contains("invalid Visualize ID", error.Message);
-        Assert.Contains("source ID 5", error.Message);
-    }
-
-    [Fact]
     public void RenderDrawCommand_RejectsUndefinedRendererRepresentation()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
@@ -267,11 +250,6 @@ public sealed class RendererFrameAdapterTests
 
         Assert.Contains("invalid Visualize ID", error.Message);
         Assert.Contains("501", error.Message);
-    }
-
-    private sealed class InvalidImageIdMapper : IRendererImageIdMapper
-    {
-        public VisualizerImageId Map(RenderImageId sourceId) => default;
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
