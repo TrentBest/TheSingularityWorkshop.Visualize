@@ -136,4 +136,59 @@ public sealed class StoryBuilderAuthoredSceneBeatManifestTests
         Assert.Throws<ArgumentException>(
             () => StoryBuilderAuthoredSceneBeatManifest.Parse(ReadOnlySpan<byte>.Empty));
     }
+
+    [Fact]
+    public void Parse_RejectsUnsupportedMediaRightsStatus()
+    {
+        var document = CreateManifestWithMediaReference();
+        document["beats"]![0]!["mediaReferences"]![0]!["rightsStatus"] = "probably-fine";
+
+        var error = Assert.Throws<FormatException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(document.ToJsonString())));
+
+        Assert.Contains("rightsStatus", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_RejectsMalformedMediaDigestAndNonHttpsLicenseUri()
+    {
+        var malformedDigest = CreateManifestWithMediaReference();
+        malformedDigest["beats"]![0]!["mediaReferences"]![0]!["contentSha256"] = "not-a-digest";
+        var digestError = Assert.Throws<FormatException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(malformedDigest.ToJsonString())));
+        Assert.Contains("contentSha256", digestError.Message, StringComparison.Ordinal);
+
+        var insecureLicense = CreateManifestWithMediaReference();
+        insecureLicense["beats"]![0]!["mediaReferences"]![0]!["licenseUri"] = "http://example.test/license";
+        var licenseError = Assert.Throws<FormatException>(
+            () => StoryBuilderAuthoredSceneBeatManifest.Parse(Encoding.UTF8.GetBytes(insecureLicense.ToJsonString())));
+        Assert.Contains("licenseUri", licenseError.Message, StringComparison.Ordinal);
+    }
+
+    private static System.Text.Json.Nodes.JsonObject CreateManifestWithMediaReference()
+    {
+        var document = System.Text.Json.Nodes.JsonNode.Parse(Manifest)!.AsObject();
+        var media = System.Text.Json.Nodes.JsonNode.Parse("""
+        {
+          "id":"00000000-0000-4000-8000-000000000008",
+          "visualAssetId":"00000000-0000-4000-8000-000000000009",
+          "visualAssetRevisionId":"00000000-0000-4000-8000-000000000010",
+          "role":"environment reference",
+          "usageNote":"Illustrative only.",
+          "assetLocation":"assets/lab.webp",
+          "mediaType":"image/webp",
+          "contentSha256":null,
+          "assetSourceIds":[],
+          "rightsStatus":"requiresReview",
+          "rightsHolder":null,
+          "attributionText":null,
+          "rightsStatement":null,
+          "licenseIdentifier":null,
+          "licenseUri":null,
+          "rightsEvidenceSourceId":null
+        }
+        """)!;
+        document["beats"]![0]!["mediaReferences"]!.AsArray().Add(media);
+        return document;
+    }
 }
