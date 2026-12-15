@@ -14,19 +14,26 @@ namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
 public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
 {
     private readonly IRendererResourceIdMapper _resourceIdMapper;
+    private readonly IRendererImageIdMapper _imageIdMapper;
 
     /// <summary>Creates an adapter using the explicit numeric-identity mapping convention.</summary>
     public RendererFrameAdapter()
-        : this(new IdentityRendererResourceIdMapper())
+        : this(new IdentityRendererResourceIdMapper(), new IdentityRendererImageIdMapper())
     {
     }
 
     /// <summary>Creates an adapter using a host-provided resource namespace mapping.</summary>
     /// <param name="resourceIdMapper">Maps Renderer resource IDs to Visualize resource IDs.</param>
     public RendererFrameAdapter(IRendererResourceIdMapper resourceIdMapper)
+        : this(resourceIdMapper, new IdentityRendererImageIdMapper())
     {
-        _resourceIdMapper = resourceIdMapper
-            ?? throw new ArgumentNullException(nameof(resourceIdMapper));
+    }
+
+    /// <summary>Creates an adapter with independent geometry/material and retained-image namespace mappings.</summary>
+    public RendererFrameAdapter(IRendererResourceIdMapper resourceIdMapper, IRendererImageIdMapper imageIdMapper)
+    {
+        _resourceIdMapper = resourceIdMapper ?? throw new ArgumentNullException(nameof(resourceIdMapper));
+        _imageIdMapper = imageIdMapper ?? throw new ArgumentNullException(nameof(imageIdMapper));
     }
 
     /// <inheritdoc />
@@ -53,12 +60,34 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
                     : default,
                 source.InstanceCount,
                 source.FirstInstance,
-                new VisualizerEntityId(source.Entity.Value));
+                new VisualizerEntityId(source.Entity.Value),
+                new VisualizerEntityPartId(source.PartId.Value));
+        }
+
+        var imageCompositions = new VisualizerImageComposition[sourceFrame.ImageCompositions.Count];
+        for (var i = 0; i < sourceFrame.ImageCompositions.Count; i++)
+        {
+            var source = sourceFrame.ImageCompositions[i];
+            var mappedImage = _imageIdMapper.Map(source.Image);
+            if (!mappedImage.IsValid)
+                throw new InvalidOperationException(
+                    $"The Renderer image ID mapper returned an invalid Visualize ID (source ID {source.Image.Value}).");
+
+            imageCompositions[i] = new VisualizerImageComposition(
+                mappedImage,
+                source.SourceBucket,
+                source.ContentRevision,
+                source.SourceRevision,
+                source.ObserverRevision,
+                source.PixelWidth,
+                source.PixelHeight,
+                source.Layer);
         }
 
         return new VisualizerFrame(
             new VisualizerView(view.ObserverPosition, view.View, view.Projection),
-            commands);
+            commands,
+            imageCompositions);
     }
 
     /// <summary>
