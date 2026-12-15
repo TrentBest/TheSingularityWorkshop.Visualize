@@ -61,8 +61,16 @@ public readonly record struct VisualizerImageComposition
 {
     /// <summary>Creates a composition reference when only image identity and layer are available.</summary>
     public VisualizerImageComposition(VisualizerImageId image, int layer)
-        : this(image, 0, 0, 0, 0, 0, 0, layer)
     {
+        if (!image.IsValid) throw new ArgumentException("A valid image identity is required.", nameof(image));
+        Image = image;
+        SourceBucket = 0;
+        ContentRevision = 0;
+        SourceRevision = 0;
+        ObserverRevision = 0;
+        PixelWidth = 0;
+        PixelHeight = 0;
+        Layer = layer;
     }
 
     /// <summary>Creates a composition reference while preserving the complete Renderer image descriptor.</summary>
