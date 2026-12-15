@@ -83,6 +83,16 @@ public static class VisualizerImageFrameResourcePlanner
                 if (payload.Descriptor.Image != composition.Image)
                     throw new InvalidOperationException(
                         $"Image composition {compositionIndex} resolved payload identity {payload.Descriptor.Image.Value}, expected {composition.Image.Value}.");
+                if (composition.HasProvenance &&
+                    (composition.SourceBucket != payload.Descriptor.SourceBucket ||
+                     composition.ContentRevision != payload.Descriptor.ContentRevision ||
+                     composition.SourceRevision != payload.Descriptor.SourceRevision ||
+                     composition.ObserverRevision != payload.Descriptor.ObserverRevision ||
+                     composition.PixelWidth != payload.Descriptor.Width ||
+                     composition.PixelHeight != payload.Descriptor.Height))
+                    throw new InvalidOperationException(
+                        $"Image composition {compositionIndex} provenance does not match retained-image payload {composition.Image.Value}; " +
+                        "source bucket, content/source/observer revisions, and pixel extent must match.");
 
                 // A composed image may contain independently refreshed source buckets, but every
                 // retained contribution must describe the same observer snapshot. Mixing observer
