@@ -50,6 +50,20 @@ public sealed class VisualizerRetainedImageTests
     }
 
     [Fact]
+    public void Composition_HasProvenanceWhenAnyOptionalFieldIsPresent()
+    {
+        Assert.False(new VisualizerImageComposition(new VisualizerImageId(1), 0).HasProvenance);
+        Assert.True(new VisualizerImageComposition(new VisualizerImageId(1), 0)
+        {
+            SourceBucket = 99
+        }.HasProvenance);
+        Assert.True(new VisualizerImageComposition(new VisualizerImageId(1), 0)
+        {
+            PixelWidth = 1024
+        }.HasProvenance);
+    }
+
+    [Fact]
     public void Frame_PreservesOrderedImageCompositionOperations()
     {
         var compositions = new[]
