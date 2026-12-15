@@ -387,3 +387,12 @@ On receipt, Visualize will pin the exact bytes and digest in its consumer fixtur
 The retained-image CPU compositor added in commit [3c0aaaec](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/3c0aaaec262e6c3ac691d44b4c971d552ba10ca9) has passed exact-head Build/test, Observer presentation, Capsule Clinic, Sith Policy, and Pages artifact workflows. The Pages artifact was assembled successfully; deployment remains skipped. The compositor is a CPU reference and does not claim GPU composition, depth-tested multi-layer reprojection, or live host presentation.
 
 No canonical Visualize manifest has yet been received or pinned. No StoryBuilder dependency, release, package publication, public Pages deployment, merge, master edit, or branch deletion is implied by this handoff.
+
+
+## Renderer candidate-pipeline verification refresh — 2026-12-15
+
+Renderer's latest consumer update on [Renderer #29](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/29) reports that the public `ObserverRepresentationPipeline` composition is now implemented and exact-head verified on Renderer `development` commit [5046fbc](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/5046fbc8fb9261924860bc8343dff6bdffa85f9a). The verified pipeline covers authoritative source/observer identity and revision validation, explicit candidate-to-target mapping, monotonic distance/candidate/correctness floors, explicit no-selection behavior, and cadence admission before coordinator/FSM/bucket mutation.
+
+This closes the earlier policy-composition gap recorded in the historical Visualize handoff. It does **not** close the separate observer-frame bucket-batch boundary. Renderer still identifies the immutable batch/envelope as a design proposal, not an implemented public API. Visualize still requires authoritative observer/horizon/bucket identities, membership revision, disposition lifecycle, exactly-one-bucket command ownership, and atomic publication semantics before wiring its cache to Renderer-owned batch provenance. Visualize must not infer these from a `RenderFrame` or synthesize upstream identities.
+
+The next integration step remains Renderer-owned acceptance tests for the immutable batch and disposition rules, followed by the smallest neutral API. Until then, Visualize's CPU cache/publication and retained-image compositor remain local reference implementations. No direct Renderer dependency is added to Visualize core.
