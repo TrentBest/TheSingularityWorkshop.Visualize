@@ -221,6 +221,28 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal("specimen-revision:12", actual.SourceRevisionId);
     }
 
+    [Fact]
+    public void Adapt_RejectsInvalidMappedRetainedImageId()
+    {
+        var source = new RenderFrame(
+            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [new RenderImageComposition(new RenderImageId(501), 9, 10, 12, 4, 1920, 1080, 2)]);
+        var adapter = new RendererFrameAdapter(
+            new IdentityRendererResourceIdMapper(),
+            new InvalidImageIdMapper());
+
+        var error = Assert.Throws<InvalidOperationException>(() => adapter.Adapt(source));
+
+        Assert.Contains("invalid Visualize ID", error.Message);
+        Assert.Contains("501", error.Message);
+    }
+
+    private sealed class InvalidImageIdMapper : IRendererImageIdMapper
+    {
+        public VisualizerImageId Map(RenderImageId sourceId) => default;
+    }
+
     private sealed class OffsetImageIdMapper(ulong offset) : IRendererImageIdMapper
     {
         public VisualizerImageId Map(RenderImageId sourceId) =>
