@@ -49,6 +49,41 @@ public sealed class VisualizerBucketedImageAssemblyTests
     }
 
     [Fact]
+    public void ImageFramePlanner_ValidatesProvenanceOnRepeatedCompositionReferences()
+    {
+        var payload = CreatePayload(1, 10, 7);
+        var store = new VisualizerRetainedImagePayloadStore();
+        store.Set(payload);
+        var current = new VisualizerImageComposition(
+            payload.Descriptor.Image,
+            payload.Descriptor.SourceBucket,
+            payload.Descriptor.ContentRevision,
+            payload.Descriptor.SourceRevision,
+            payload.Descriptor.ObserverRevision,
+            payload.Descriptor.Width,
+            payload.Descriptor.Height,
+            layer: 0);
+        var stale = new VisualizerImageComposition(
+            payload.Descriptor.Image,
+            payload.Descriptor.SourceBucket,
+            payload.Descriptor.ContentRevision,
+            payload.Descriptor.SourceRevision + 1,
+            payload.Descriptor.ObserverRevision,
+            payload.Descriptor.Width,
+            payload.Descriptor.Height,
+            layer: 1);
+        var frame = new VisualizerFrame(
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [current, stale]);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => VisualizerImageFrameResourcePlanner.Plan(frame, store));
+
+        Assert.Contains("Image composition 1 provenance does not match", error.Message);
+    }
+
+    [Fact]
     public void ImageFramePlanner_PlansOneThousandBucketContributionsAndDeduplicatesRepeatedComposition()
     {
         const int imageCount = 1_000;
