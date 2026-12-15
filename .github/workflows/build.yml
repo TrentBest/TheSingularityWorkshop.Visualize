@@ -43,24 +43,12 @@ jobs:
           sparse-checkout: |
             samples/ScientificSceneSpecimen
           sparse-checkout-cone-mode: true
-      - name: Checkout FSM_API development source for Renderer
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: TrentBest/FSM_API
-          ref: development
-          path: FSM_API
       - name: Checkout ProtocolAi development source for Renderer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrentBest/TheSingularityWorkshop.ProtocolAi
           ref: development
           path: TheSingularityWorkshop.ProtocolAi
-      - name: Checkout MicroBundleDomain development source for Renderer
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
-          ref: development
-          path: TheSingularityWorkshop.MicroBundleDomain
       - name: Checkout Renderer development source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,9 +85,6 @@ jobs:
           VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
           LABORATORY_SPECIMEN_PATH: ./SingularityLaboratories/samples/ScientificSceneSpecimen/specimen.json
           LABORATORY_SCENE_ARTIFACT_DIRECTORY: ./artifacts/laboratory-scene
-        env:
-          WorkshopSourceRoot: ${{ github.workspace }}
-          WorkshopUseRepositorySources: "true"
         run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}"
       - name: Validate Laboratories scene evidence manifest and pixel artifacts
         shell: bash
@@ -119,6 +104,8 @@ jobs:
           assert source["repository"] == "TrentBest/TheSingularityWorkshop.SingularityLaboratories"
           assert source["branch"] == "development"
           assert len(source["specimenSha256"]) == 64
+          assert source["sourceRevision"] == 1
+          assert source["sourceRevisionId"] == "sha256:" + source["specimenSha256"]
           mappings = manifest["scene"]["semanticMappings"]
           expected_ids = [
               "lab.electrical.resistive-load",
@@ -126,8 +113,19 @@ jobs:
               "lab.instrument.electrical-meter",
           ]
           assert [item["semanticId"] for item in mappings] == expected_ids
+          assert manifest["scene"]["revision"] == source["sourceRevision"]
+          handoff = manifest["scene"]["rendererHandoff"]
+          assert handoff["sourceId"] == source["fixtureId"]
+          assert handoff["sourceRevision"] == source["sourceRevision"]
+          assert handoff["sourceRevisionId"] == source["sourceRevisionId"]
+          assert handoff["observerMovementChangedSelection"] is True
+          assert handoff["firstObserverRepresentations"] == ["Interactive", "Near", "Distant"]
+          assert handoff["movedObserverRepresentations"] == ["Distant", "Distant", "Near"]
+          assert handoff["firstObserverIndexWork"] == 9
+          assert handoff["movedObserverIndexWork"] == 9
           for index, item in enumerate(mappings):
-              assert item["visualizerEntityId"] == item["sceneObjectEntityId"]
+              assert item["rendererEntityId"] == item["visualizerEntityId"]
+              assert item["rendererPartId"] == item["visualizerPartId"] == 1
               assert item["resolvedDrawIndex"] == index
               assert item["resources"] == {
                   "geometryResourceId": 1,
@@ -137,7 +135,7 @@ jobs:
               draw = item["drawCommand"]
               assert draw["indexCount"] == 3
               assert draw["firstIndex"] == 0 and draw["vertexOffset"] == 0
-              assert draw["representation"] == "Near"
+              assert draw["representation"] == ["Interactive", "Near", "Distant"][index]
               assert draw["instanceCount"] == 1
               assert draw["sourceFirstInstance"] == index + 1
               assert draw["compactedWorkloadInstanceIndex"] == index
@@ -159,7 +157,7 @@ jobs:
               data = (root / filename).read_bytes()
               assert len(data) == 64 * 64 * 4, filename
               assert hashlib.sha256(data).hexdigest() == pixels[digest_key], filename
-          print("Validated Laboratories semantic-to-scene-to-draw mapping, workload ranges, PNG hashes, raw pixel hashes, and software-only evidence label.")
+          print("Validated Laboratories source revision, real Renderer observer selection, Renderer entity/part to Visualize mapping, resolved resource ranges, PNG hashes, raw pixel hashes, and software-only evidence label.")
           PY
       - name: Upload Laboratories scene provenance and pixel evidence
         uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
