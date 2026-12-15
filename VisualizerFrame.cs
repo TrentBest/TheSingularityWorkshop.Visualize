@@ -78,6 +78,15 @@ public readonly record struct VisualizerEntityId(ulong Value)
     public static VisualizerEntityId Invalid => default;
 }
 
+/// <summary>Stable identity for one draw part within a semantic entity; zero means unassigned.</summary>
+public readonly record struct VisualizerEntityPartId(ulong Value)
+{
+    /// <summary>Gets whether this part identity is assigned.</summary>
+    public bool IsValid => Value != 0;
+    /// <summary>Gets the unassigned identity.</summary>
+    public static VisualizerEntityPartId Invalid => default;
+}
+
 /// <summary>Describes one backend-neutral indexed draw operation, optionally using an instance-data range.</summary>
 public readonly record struct VisualizerDrawCommand
 {
@@ -93,7 +102,8 @@ public readonly record struct VisualizerDrawCommand
         VisualizerResourceId instances = default,
         int instanceCount = 1,
         int firstInstance = 0,
-        VisualizerEntityId entity = default)
+        VisualizerEntityId entity = default,
+        VisualizerEntityPartId partId = default)
     {
         if (!geometry.IsValid)
             throw new ArgumentException("A valid geometry resource is required.", nameof(geometry));
@@ -122,6 +132,7 @@ public readonly record struct VisualizerDrawCommand
         BaseVertex = baseVertex;
         Representation = representation;
         Entity = entity;
+        PartId = partId;
         Instances = instances;
         InstanceCount = instanceCount;
         FirstInstance = firstInstance;
@@ -143,6 +154,8 @@ public readonly record struct VisualizerDrawCommand
     public VisualizerRepresentation Representation { get; }
     /// <summary>Gets the stable semantic entity identity; invalid means identity was not assigned.</summary>
     public VisualizerEntityId Entity { get; }
+    /// <summary>Gets the optional stable draw-part identity within the semantic entity.</summary>
+    public VisualizerEntityPartId PartId { get; }
     /// <summary>Gets the optional instance-data resource identifier; invalid means one non-instanced draw.</summary>
     public VisualizerResourceId Instances { get; }
     /// <summary>Gets the number of instances to draw.</summary>
