@@ -665,11 +665,20 @@ static (VisualizerWorkloadBytes Workload, RendererHandoffEvidence Evidence) Enco
     if (semanticIds.Any(id => !declaredSemanticIds.Contains(id)))
         throw new InvalidOperationException("A requested Renderer subject is not declared by the exact Laboratories source snapshot.");
 
-    const ulong geometryId = 1;
+    const ulong interactiveGeometryId = 11;
+    const ulong nearGeometryId = 12;
+    const ulong distantGeometryId = 13;
     const ulong materialId = 2;
     const ulong instanceResourceId = 3;
+    var geometryByRepresentation = new Dictionary<RendererRepresentation, (ulong ResourceId, VisualizerGeometry Snapshot)>
+    {
+        [RendererRepresentation.Interactive] = (interactiveGeometryId, RepeatGeometry(geometry, 3, 11)),
+        [RendererRepresentation.Near] = (nearGeometryId, RepeatGeometry(geometry, 2, 12)),
+        [RendererRepresentation.Distant] = (distantGeometryId, RepeatGeometry(geometry, 1, 13))
+    };
     var resources = new VisualizerResourceCatalog();
-    resources.SetGeometry(new VisualizerResourceId(geometryId), geometry);
+    foreach (var variant in geometryByRepresentation.Values)
+        resources.SetGeometry(new VisualizerResourceId(variant.ResourceId), variant.Snapshot);
     resources.SetMaterial(new VisualizerResourceId(materialId), material);
     resources.SetInstances(new VisualizerResourceId(instanceResourceId), instances);
 
@@ -697,11 +706,12 @@ static (VisualizerWorkloadBytes Workload, RendererHandoffEvidence Evidence) Enco
                 _ => throw new InvalidOperationException($"Unknown Renderer event horizon '{horizon.Name}'.")
             };
 
+            var geometryVariant = geometryByRepresentation[representation];
             commands.Add(new RenderDrawCommand(
-                new RenderResourceId(geometryId),
+                new RenderResourceId(geometryVariant.ResourceId),
                 new RenderResourceId(materialId),
                 Matrix4x4.Identity,
-                3,
+                geometryVariant.Snapshot.Indices.Count,
                 0,
                 0,
                 representation,
@@ -795,6 +805,25 @@ static (VisualizerWorkloadBytes Workload, RendererHandoffEvidence Evidence) Enco
     return (CombineWorkloads(resolved.Select(VisualizerWorkloadEncoder.Encode).ToArray()), evidence);
 }
 
+
+static VisualizerGeometry RepeatGeometry(VisualizerGeometry source, int repetitions, ulong revision)
+{
+    ArgumentNullException.ThrowIfNull(source);
+    if (repetitions <= 0)
+        throw new ArgumentOutOfRangeException(nameof(repetitions));
+
+    var vertices = new List<VisualizerVertex>(checked(source.Vertices.Count * repetitions));
+    var indices = new List<uint>(checked(source.Indices.Count * repetitions));
+    for (var repeat = 0; repeat < repetitions; repeat++)
+    {
+        var vertexOffset = checked((uint)vertices.Count);
+        vertices.AddRange(source.Vertices);
+        foreach (var index in source.Indices)
+            indices.Add(checked(index + vertexOffset));
+    }
+
+    return new VisualizerGeometry(revision, vertices, indices);
+}
 
 static ulong StableEntityId(string semanticId)
 {
