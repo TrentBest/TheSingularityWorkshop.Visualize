@@ -100,14 +100,26 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
         IReadOnlyList<VisualizerBucketWorkRequest> requests)
     {
         ArgumentNullException.ThrowIfNull(requests);
-        var snapshots = new VisualizerBucketCacheSnapshot<TPayload>?[requests.Count];
+        var requestSnapshot = requests.ToArray();
+        ulong? observerRevision = null;
+        foreach (var request in requestSnapshot)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            if (observerRevision is null)
+                observerRevision = request.ObserverRevision;
+            else if (observerRevision.Value != request.ObserverRevision)
+                throw new ArgumentException(
+                    "A bucket snapshot must use one observer revision across all requested buckets.",
+                    nameof(requests));
+        }
+
+        var snapshots = new VisualizerBucketCacheSnapshot<TPayload>?[requestSnapshot.Length];
 
         lock (_gate)
         {
-            for (var index = 0; index < requests.Count; index++)
+            for (var index = 0; index < requestSnapshot.Length; index++)
             {
-                var request = requests[index]
-                    ?? throw new ArgumentException("Bucket requests cannot contain null entries.", nameof(requests));
+                var request = requestSnapshot[index];
                 var identity = (request.EventHorizonId, request.BucketId);
                 if (!_entries.TryGetValue(identity, out var entry))
                     continue;
