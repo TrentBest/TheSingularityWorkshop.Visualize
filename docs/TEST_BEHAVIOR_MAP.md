@@ -1,7 +1,7 @@
 # Visualize test behavior map
 
 **Audited branch:** `development`  
-**Audited source revision:** `1040e31fb921e4529d9acc0272fa29575febb69f`  
+**Audited source revision:** `807f9615bfbb6e290476497352a7da9eb71a9f7b`  
 **Purpose:** map checked-in automated tests to observable contracts. This is a behavior inventory, not a claim that every backend, host, workload scale, or runtime environment is covered.
 
 ## Test projects and execution surfaces
@@ -35,7 +35,7 @@
 | `RendererFrameAdapterTests.cs` | Renderer adaptation preserves draw-part identity, retained-image IDs and source/content/observer/extent/layer provenance through independent resource/image mappers, plus frame source provenance; invalid mapped identities are rejected. |
 | `VisualizerBucketedImageAssemblyTests.cs` | CPU retained-image planning covers 1,000 contributions across opaque source buckets, duplicate-resource reuse, observer-revision coherence, and atomic multi-image snapshot-provider selection, legacy composition metadata defaults, and acceptance of matching composition provenance and rejection of stale, repeated, or partially populated composition-to-payload provenance; no GPU compositor or performance claim. |
 | `VisualizerBucketFrameSnapshotTests.cs` | Frame-level CPU snapshot classifies current, stale-fallback and missing outputs; preserves duplicate positions; rejects mixed observer revisions, mismatched bucket identity, invalid current claims, and incomplete request/output vectors. |
-| `VisualizerBucketCacheTests.cs` | CPU bucket publication retains stale fallback, rejects incomplete/superseded/revision-stale candidates, isolates horizon/bucket identities, refreshes only changed entries in a 1,000-bucket fixture, and captures request-ordered multi-bucket snapshots with explicit missing and stale entries under one cache lock, and rejects mixed observer revisions. |
+| `VisualizerBucketCacheTests.cs` | CPU bucket publication retains stale fallback, rejects incomplete/superseded/revision-stale candidates, isolates horizon/bucket identities, refreshes only the changed entry in a 1,000-bucket fixture and preserves the exact published payload references of neighboring buckets, and captures request-ordered multi-bucket snapshots with explicit missing and stale entries under one cache lock, and rejects mixed observer revisions. |
 | `VisualizerSceneSnapshotTests.cs` | Complete scene snapshots produce deterministic multi-object SVG; identity survives increasing revisions; objects sort by layer and stable entity identity; hidden/unselected layers filter; view changes do not mutate world transforms; invalid, duplicate or cross-entity identities fail. |
 | `VisualizerSvgDocumentTests.cs` | SVG serialization is deterministic, parseable and culture-invariant; duplicate IDs, invalid viewport/geometry/opacity/font/presentation values are rejected; IDs/colors are validated; primitive metadata is snapshotted; background IDs and semantic circle/text elements are handled deterministically. |
 | `SvgVisualizerBackendTests.cs` | Triangle and semantic metadata output, alpha endpoints, invalid colors/alpha/index counts, cancellation, sink failure, frame-number behavior, disposed-backend rejection, serialized concurrent sink calls and disposal waiting for active sink calls. |
