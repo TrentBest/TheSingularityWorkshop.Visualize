@@ -100,7 +100,11 @@ public sealed class StoryBuilderAuthoredSceneBeatManifest
             var title = ReadString(root, "title", "$");
             var purpose = ReadNullableString(root, "purpose", "$");
             var status = ReadString(root, "status", "$");
-            _ = ReadString(root, "captureMode", "$");
+            if (status is not ("sketch" or "inProgress" or "readyForReview" or "accepted" or "archived"))
+                throw Invalid("$.status", "is not a supported StoryBuilder scene status");
+            var captureMode = ReadString(root, "captureMode", "$");
+            if (captureMode is not ("freeform" or "played" or "beatByBeat" or "poseSequence" or "claymation"))
+                throw Invalid("$.captureMode", "is not a supported StoryBuilder capture mode");
             _ = ReadNullableString(root, "location", "$");
             _ = ReadNullableGuid(root, "placeId", "$");
 
@@ -131,6 +135,8 @@ public sealed class StoryBuilderAuthoredSceneBeatManifest
                     throw Invalid(path + ".id", "beat identities must be unique");
 
                 var kind = ReadString(beat, "kind", path);
+                if (kind is not ("action" or "reaction" or "dialogue" or "pose" or "transition" or "narration"))
+                    throw Invalid(path + ".kind", "is not a supported StoryBuilder beat kind");
                 var intent = ReadNullableString(beat, "intent", path);
                 var duration = ReadNullableInt32(beat, "intendedDurationMilliseconds", path);
                 if (duration is <= 0)
@@ -191,29 +197,42 @@ public sealed class StoryBuilderAuthoredSceneBeatManifest
     {
         var element = beat.GetProperty("mediaReferences");
         RequireKind(element, JsonValueKind.Array, path + ".mediaReferences");
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var index = 0;
         foreach (var item in element.EnumerateArray())
         {
-            var itemPath = $"{path}.mediaReferences";
+            var itemPath = $"{path}.mediaReferences[{index++}]";
             RequireKind(item, JsonValueKind.Object, itemPath);
             RequireProperties(item, itemPath,
                 "id", "visualAssetId", "visualAssetRevisionId", "role", "usageNote", "assetLocation",
                 "mediaType", "contentSha256", "assetSourceIds", "rightsStatus", "rightsHolder",
                 "attributionText", "rightsStatement", "licenseIdentifier", "licenseUri", "rightsEvidenceSourceId");
-            _ = ReadGuid(item, "id", itemPath);
+            var id = ReadGuid(item, "id", itemPath);
+            if (!ids.Add(id))
+                throw Invalid(itemPath + ".id", "media reference identities must be unique within the beat");
             _ = ReadGuid(item, "visualAssetId", itemPath);
             _ = ReadGuid(item, "visualAssetRevisionId", itemPath);
             _ = ReadString(item, "role", itemPath);
             _ = ReadNullableString(item, "usageNote", itemPath);
             _ = ReadString(item, "assetLocation", itemPath);
             _ = ReadString(item, "mediaType", itemPath);
-            _ = ReadNullableString(item, "contentSha256", itemPath);
+            var contentSha256 = ReadNullableString(item, "contentSha256", itemPath);
+            if (contentSha256 is not null &&
+                (contentSha256.Length != 64 || !contentSha256.All(Uri.IsHexDigit)))
+                throw Invalid(itemPath + ".contentSha256", "must be a 64-character hexadecimal SHA-256 digest or null");
             ReadGuidArray(item, "assetSourceIds", itemPath);
-            _ = ReadString(item, "rightsStatus", itemPath);
+            var rightsStatus = ReadString(item, "rightsStatus", itemPath);
+            if (rightsStatus is not ("unspecified" or "requiresReview" or "documentedPermission" or "licensed" or "publicDomainClaim" or "restricted"))
+                throw Invalid(itemPath + ".rightsStatus", "is not a supported StoryBuilder rights status");
             _ = ReadNullableString(item, "rightsHolder", itemPath);
             _ = ReadNullableString(item, "attributionText", itemPath);
             _ = ReadNullableString(item, "rightsStatement", itemPath);
             _ = ReadNullableString(item, "licenseIdentifier", itemPath);
-            _ = ReadNullableString(item, "licenseUri", itemPath);
+            var licenseUri = ReadNullableString(item, "licenseUri", itemPath);
+            if (licenseUri is not null &&
+                (!Uri.TryCreate(licenseUri, UriKind.Absolute, out var parsedUri) ||
+                 parsedUri.Scheme != Uri.UriSchemeHttps))
+                throw Invalid(itemPath + ".licenseUri", "must be an absolute HTTPS URI or null");
             _ = ReadNullableGuid(item, "rightsEvidenceSourceId", itemPath);
         }
     }
