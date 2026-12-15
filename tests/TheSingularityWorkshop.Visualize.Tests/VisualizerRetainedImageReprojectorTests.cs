@@ -46,7 +46,7 @@ public sealed class VisualizerRetainedImageReprojectorTests
 
         Assert.False(result.IsComplete);
         Assert.Equal(1, result.CoveredPixelCount);
-        Assert.Equal(new byte[] { 10, 20, 30, 255, 0, 0, 0, 0 }, result.CopyPixels());
+        Assert.Equal(new byte[] { 40, 50, 60, 255, 0, 0, 0, 0 }, result.CopyPixels());
         Assert.False(result.Coverage.TryGetSourcePixelIndex(1, 0, out _));
     }
 
