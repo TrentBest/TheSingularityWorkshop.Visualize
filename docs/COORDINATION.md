@@ -488,3 +488,26 @@ The first AnyApp trial should capture: adapter/device/driver/API, OS and build c
 ### Follow-through
 
 The cross-repository coordination requests are recorded in Visualize #54, #4, #18, and #35; AnyApp #64; Renderer #1; FSM_UserIO #4; GUI #58; and Physics #72. The first milestone is a named physical GPU rendering the simple deterministic scene in AnyApp. Lighting and environmental particulate effects then layer onto that proven host path. No merge, release, package publication, Pages deployment, master edit, or branch deletion is implied by this note.
+
+
+## Message 020 — 2026-12-14 — Atomic retained-image snapshot regression
+
+**TO:** Visualize maintainers / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Exact-head Visualize workflows green; StoryBuilder-specific scene still pending
+
+### Visualize implementation and verification
+
+The retained-image planner now has a direct store-level regression in addition to its snapshot-provider selection test. The test captures two image payloads in one store snapshot, then advances one through a bounded dirty-rectangle patch and replaces the other with a newer full payload. It verifies that the captured snapshot continues to reference the original immutable content generation while ordinary store reads return the newer payloads. Duplicate requested identities are collapsed and missing identities are omitted.
+
+The test is committed on `development` at `1040e31fb921e4529d9acc0272fa29575febb69f`; the behavior map records the added guarantee. This is a deterministic CPU store/snapshot correctness test, not a concurrent stress test, GPU residency proof, or compositor claim.
+
+The subsequent exact-head `1c6e9fbf11dcf32c88b20c4f336374cfa1ade5bd` workflow set completed successfully: build/test (including Vulkan software transfer, Drone Construction frame, and GUI.SVG package proofs), observer-driven presentation proof, Capsule Clinic proof, Pages artifact build, and Sith Policy. Pages deploy job was skipped. The new regression commit is newer than that verified head and therefore still awaits its own exact-head CI.
+
+### Cross-repository dependencies
+
+Renderer's current verified checkpoint remains `bafcd42dca9f23db9fb913850b2109e4bd9688c4` (302/302 tests, zero warnings/errors, evidence and Sith Policy green). The authoritative candidate-to-horizon/bucket/cadence mapping and immutable frame-batch contract remain outstanding; Visualize will not invent those assignments.
+
+StoryBuilder #32 still has not supplied the Visualize-specific five-beat `storybuilder.authored-scene-beat.v1` proposal. The separate Laboratories seven-beat scene remains distinct and will not be reused. Visualize's existing consumer is ready to pin the exact authored bytes/digest when the correct scene arrives.
+
+No deployment, merge, release, package publication, master mutation, or branch deletion was performed.
