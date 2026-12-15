@@ -7,8 +7,14 @@ using System.IO.Compression;
 using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 using TheSingularityWorkshop.Visualize.GPU.Vulkan;
+using TheSingularityWorkshop.Renderer;
+using TheSingularityWorkshop.Renderer.VisualizeAdapter;
+using TheSingularityWorkshop.SingularityLaboratories.SampleProjection;
 
 var laboratoryFixture = LoadLaboratoryFixture();
+var specimenPath = Environment.GetEnvironmentVariable("LABORATORY_SPECIMEN_PATH")
+    ?? throw new InvalidOperationException("LABORATORY_SPECIMEN_PATH must point to the checked-out Laboratories specimen manifest.");
+var sourceSnapshot = LaboratorySceneSourceProjection.Create(File.ReadAllBytes(specimenPath));
 Console.WriteLine($"LABORATORY_SPECIMEN={laboratoryFixture.FixtureId}:EDUCATIONAL_MODEL_FIXTURE");
 Console.WriteLine($"LABORATORY_SEMANTIC_ENTITIES={string.Join(',', laboratoryFixture.SemanticIds)}");
 var proofArtifactsDirectory = Environment.GetEnvironmentVariable("LABORATORY_SCENE_ARTIFACT_DIRECTORY") ?? "artifacts/laboratory-scene";
@@ -101,7 +107,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             // The farther blue triangle is submitted after the near red triangle.
             leftFar
         ]);
-    var workload = EncodeSceneWorkload(geometry, material, instanceBuffer, laboratoryFixture.FixtureId, laboratoryFixture.SemanticIds, [1, 2, 3]);
+    var (workload, rendererHandoff) = EncodeSceneWorkload(geometry, material, instanceBuffer, sourceSnapshot, laboratoryFixture.SemanticIds, [1, 2, 3]);
     if (workload.InstanceCount != 3 ||
         workload.Instances.Length != 3 * VisualizerWorkloadEncoder.InstanceStrideBytes)
         throw new InvalidOperationException("The non-zero FirstInstance range was not compacted into exactly three 80-byte instance records.");
@@ -172,7 +178,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             rightNear,
             leftNear
         ]);
-    var reversedWorkload = EncodeSceneWorkload(geometry, material, reversedInstances, laboratoryFixture.FixtureId, laboratoryFixture.SemanticIds.Reverse().ToArray(), [1, 2, 3]);
+    var reversedWorkload = EncodeSceneWorkload(geometry, material, reversedInstances, sourceSnapshot, laboratoryFixture.SemanticIds.Reverse().ToArray(), [1, 2, 3]).Workload;
     await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
     var reversedPixels = await device.RenderIndexedAsync(
         offscreenImage, reversedWorkload, vertexShader, fragmentShader);
@@ -199,6 +205,8 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
             repository = "TrentBest/TheSingularityWorkshop.SingularityLaboratories",
             branch = "development",
             specimenSha256 = laboratoryFixture.SpecimenSha256,
+            sourceRevision = sourceSnapshot.SourceRevision,
+            sourceRevisionId = sourceSnapshot.SourceRevisionId,
             fixtureId = laboratoryFixture.FixtureId,
             fixtureVersion = laboratoryFixture.FixtureVersion,
             facilityId = laboratoryFixture.FacilityId,
@@ -222,35 +230,21 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
         scene = new
         {
             id = $"laboratory-specimen:{laboratoryFixture.FixtureId}",
-            revision = instanceBuffer.Revision,
-            semanticMappings = laboratoryFixture.SemanticIds.Select((semanticId, index) =>
+            revision = sourceSnapshot.SourceRevision,
+            rendererHandoff = new
             {
-                var entityId = StableEntityId(semanticId);
-                var sourceFirstInstance = new[] { 1, 2, 3 }[index];
-                return new
-                {
-                    semanticId,
-                    visualizerEntityId = entityId,
-                    sceneObjectEntityId = entityId,
-                    resolvedDrawIndex = index,
-                    resources = new
-                    {
-                        geometryResourceId = 1,
-                        materialResourceId = 2,
-                        instanceResourceId = 3
-                    },
-                    drawCommand = new
-                    {
-                        indexCount = 3,
-                        firstIndex = 0,
-                        vertexOffset = 0,
-                        representation = VisualizerRepresentation.Near.ToString(),
-                        instanceCount = 1,
-                        sourceFirstInstance,
-                        compactedWorkloadInstanceIndex = index
-                    }
-                };
-            }).ToArray()
+                sourceId = rendererHandoff.SourceId,
+                sourceRevision = rendererHandoff.SourceRevision,
+                sourceRevisionId = rendererHandoff.SourceRevisionId,
+                firstObserverPosition = rendererHandoff.FirstObserverPosition,
+                firstObserverRepresentations = rendererHandoff.FirstObserverRepresentations,
+                firstObserverIndexWork = rendererHandoff.FirstObserverIndexWork,
+                movedObserverPosition = rendererHandoff.MovedObserverPosition,
+                movedObserverRepresentations = rendererHandoff.MovedObserverRepresentations,
+                movedObserverIndexWork = rendererHandoff.MovedObserverIndexWork,
+                observerMovementChangedSelection = rendererHandoff.ObserverMovementChangedSelection
+            },
+            semanticMappings = rendererHandoff.SemanticMappings
         },
         workload = new
         {
@@ -342,7 +336,7 @@ await AssertThrowsAsync<ObjectDisposedException>(
 
 Console.WriteLine("PASS: software Vulkan device creation, native allocation, fenced transfers, compute-to-render, indexed instancing, depth occlusion, bounds, cancellation, and disposal.");
 Console.WriteLine("EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY");
-Console.WriteLine("NOT_PROVEN=physical GPU performance, Renderer-driven live scene, AnyApp host presentation");
+Console.WriteLine("NOT_PROVEN=physical GPU performance, physical measurements, AnyApp host presentation");
 
 static void AssertEqual(byte[] expected, byte[] actual, string operation)
 {
@@ -656,16 +650,20 @@ static void RequireString(JsonElement element, string property, string expected)
 static string Sha256Hex(byte[] bytes) =>
     Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
-static VisualizerWorkloadBytes EncodeSceneWorkload(
+static (VisualizerWorkloadBytes Workload, RendererHandoffEvidence Evidence) EncodeSceneWorkload(
     VisualizerGeometry geometry,
     VisualizerMaterial material,
     VisualizerInstanceBuffer instances,
-    string fixtureId,
+    LaboratorySceneSourceSnapshot sourceSnapshot,
     IReadOnlyList<string> semanticIds,
     IReadOnlyList<int> firstInstances)
 {
     if (semanticIds.Count != 3 || firstInstances.Count != semanticIds.Count)
         throw new ArgumentException("The Vulkan specimen proof requires three semantic scene entities and three instance ranges.");
+
+    var declaredSemanticIds = sourceSnapshot.SemanticEntities.Select(entity => entity.SemanticId).ToHashSet(StringComparer.Ordinal);
+    if (semanticIds.Any(id => !declaredSemanticIds.Contains(id)))
+        throw new InvalidOperationException("A requested Renderer subject is not declared by the exact Laboratories source snapshot.");
 
     const ulong geometryId = 1;
     const ulong materialId = 2;
@@ -675,43 +673,140 @@ static VisualizerWorkloadBytes EncodeSceneWorkload(
     resources.SetMaterial(new VisualizerResourceId(materialId), material);
     resources.SetInstances(new VisualizerResourceId(instanceResourceId), instances);
 
-    var objects = new List<VisualizerSceneObject>(semanticIds.Count);
-    for (var i = 0; i < semanticIds.Count; i++)
+    var horizons = new[]
     {
-        var entity = new VisualizerEntityId(StableEntityId(semanticIds[i]));
-        var command = new VisualizerDrawCommand(
-            new VisualizerResourceId(geometryId),
-            new VisualizerResourceId(materialId),
-            Matrix4x4.Identity,
-            3,
-            0,
-            0,
-            VisualizerRepresentation.Near,
-            new VisualizerResourceId(instanceResourceId),
-            instanceCount: 1,
-            firstInstance: firstInstances[i],
-            entity: entity);
-        objects.Add(new VisualizerSceneObject(entity, firstInstances[i], true, [command]));
+        new EventHorizon("Interactive", 5, 60),
+        new EventHorizon("Near", 20, 30),
+        new EventHorizon("Distant", 100, 1)
+    };
+    var subjectPositions = new[] { new Vector3(2, 0, 0), new Vector3(10, 0, 0), new Vector3(30, 0, 0) };
+
+    RenderFrame BuildRendererFrame(Vector3 observerPosition)
+    {
+        var view = new RenderView(observerPosition, Matrix4x4.Identity, Matrix4x4.Identity);
+        var commands = new List<RenderDrawCommand>(semanticIds.Count);
+        for (var index = 0; index < semanticIds.Count; index++)
+        {
+            var semanticId = semanticIds[index];
+            var horizon = ObserverDistance.Select(Vector3.Distance(observerPosition, subjectPositions[index]), horizons);
+            var representation = horizon.Name switch
+            {
+                "Interactive" => RendererRepresentation.Interactive,
+                "Near" => RendererRepresentation.Near,
+                "Distant" => RendererRepresentation.Distant,
+                _ => throw new InvalidOperationException($"Unknown Renderer event horizon '{horizon.Name}'.")
+            };
+
+            commands.Add(new RenderDrawCommand(
+                new RenderResourceId(geometryId),
+                new RenderResourceId(materialId),
+                Matrix4x4.CreateTranslation(subjectPositions[index]),
+                3,
+                0,
+                0,
+                representation,
+                new RenderResourceId(instanceResourceId),
+                instanceCount: 1,
+                firstInstance: firstInstances[index],
+                entity: new RenderEntityId(StableEntityId(semanticId)),
+                partId: new RenderEntityPartId(1)));
+        }
+
+        return new RenderFrame(
+            view,
+            commands,
+            sourceSnapshot.SourceId,
+            sourceSnapshot.SourceRevision,
+            sourceSnapshot.SourceRevisionId);
     }
 
-    var scene = new VisualizerSceneSnapshot(
-        $"laboratory-specimen:{fixtureId}",
-        instances.Revision,
-        objects);
-    var frame = scene.CreateFrame(new VisualizerView(
-        Vector3.Zero,
-        Matrix4x4.Identity,
-        Matrix4x4.Identity));
-    var resolved = VisualizerFrameResolver.Resolve(frame, resources);
+    var firstRendererFrame = BuildRendererFrame(Vector3.Zero);
+    var movedRendererFrame = BuildRendererFrame(new Vector3(50, 0, 0));
+    var adapter = new RendererFrameAdapter(
+        new IdentityRendererResourceIdMapper(),
+        new IdentityRendererImageIdMapper());
+    var adapted = adapter.AdaptWithProvenance(firstRendererFrame);
+    var movedAdapted = adapter.AdaptWithProvenance(movedRendererFrame);
+
+    foreach (var candidate in new[] { adapted, movedAdapted })
+    {
+        if (candidate.SourceId != sourceSnapshot.SourceId ||
+            candidate.SourceRevision != sourceSnapshot.SourceRevision ||
+            candidate.SourceRevisionId != sourceSnapshot.SourceRevisionId)
+            throw new InvalidOperationException("Renderer-to-Visualize adaptation did not preserve the exact Laboratories source revision.");
+        if (candidate.Frame.Commands.Count != semanticIds.Count ||
+            candidate.Frame.Commands.Any(command => !command.Entity.IsValid || !command.PartId.IsValid))
+            throw new InvalidOperationException("Renderer-to-Visualize adaptation lost semantic entity or part identity.");
+    }
+
+    var firstRepresentations = firstRendererFrame.Commands.Select(command => command.Representation.ToString()).ToArray();
+    var movedRepresentations = movedRendererFrame.Commands.Select(command => command.Representation.ToString()).ToArray();
+    var selectionChanged = !firstRepresentations.SequenceEqual(movedRepresentations);
+    if (!selectionChanged)
+        throw new InvalidOperationException("Moving the observer did not change the real Renderer event-horizon selection.");
+
+    var resolved = VisualizerFrameResolver.Resolve(adapted.Frame, resources);
     if (resolved.Count != semanticIds.Count ||
         resolved.Select(item => item.Command.Entity.Value).Distinct().Count() != semanticIds.Count)
-        throw new InvalidOperationException("The public scene/frame/resource path did not preserve all scientific semantic entity identities.");
+        throw new InvalidOperationException("The Renderer-selected frame did not preserve all scientific semantic entity identities through Visualize resource resolution.");
+
+    var semanticMappings = resolved.Select((item, index) => (object)new
+    {
+        semanticId = semanticIds[index],
+        rendererEntityId = firstRendererFrame.Commands[index].Entity.Value,
+        rendererPartId = firstRendererFrame.Commands[index].PartId.Value,
+        visualizerEntityId = item.Command.Entity.Value,
+        visualizerPartId = item.Command.PartId.Value,
+        resolvedDrawIndex = index,
+        resources = new
+        {
+            geometryResourceId = item.Command.Geometry.Value,
+            materialResourceId = item.Command.Material.Value,
+            instanceResourceId = item.Command.Instances.Value
+        },
+        drawCommand = new
+        {
+            indexCount = item.Command.IndexCount,
+            firstIndex = item.Command.FirstIndex,
+            vertexOffset = item.Command.BaseVertex,
+            representation = item.Command.Representation.ToString(),
+            instanceCount = item.Command.InstanceCount,
+            sourceFirstInstance = item.Command.FirstInstance,
+            compactedWorkloadInstanceIndex = index
+        }
+    }).ToArray();
 
     foreach (var item in resolved)
-        Console.WriteLine($"VISUALIZER_SCIENTIFIC_ENTITY={item.Command.Entity.Value}:INSTANCE_{item.Command.FirstInstance}:RESOLVED");
+        Console.WriteLine($"RENDERER_SELECTED_SCIENTIFIC_ENTITY={item.Command.Entity.Value}:PART_{item.Command.PartId.Value}:REPRESENTATION_{item.Command.Representation}:RESOURCE_{item.Command.Geometry.Value}:RESOLVED");
 
-    return CombineWorkloads(resolved.Select(VisualizerWorkloadEncoder.Encode).ToArray());
+    var evidence = new RendererHandoffEvidence(
+        sourceSnapshot.SourceId,
+        sourceSnapshot.SourceRevision,
+        sourceSnapshot.SourceRevisionId,
+        firstRendererFrame.View.ObserverPosition,
+        firstRepresentations,
+        firstRendererFrame.Commands.Sum(command => command.IndexCount),
+        movedRendererFrame.View.ObserverPosition,
+        movedRepresentations,
+        movedRendererFrame.Commands.Sum(command => command.IndexCount),
+        selectionChanged,
+        semanticMappings);
+
+    return (CombineWorkloads(resolved.Select(VisualizerWorkloadEncoder.Encode).ToArray()), evidence);
 }
+
+sealed record RendererHandoffEvidence(
+    string SourceId,
+    long SourceRevision,
+    string SourceRevisionId,
+    Vector3 FirstObserverPosition,
+    IReadOnlyList<string> FirstObserverRepresentations,
+    int FirstObserverIndexWork,
+    Vector3 MovedObserverPosition,
+    IReadOnlyList<string> MovedObserverRepresentations,
+    int MovedObserverIndexWork,
+    bool ObserverMovementChangedSelection,
+    IReadOnlyList<object> SemanticMappings);
 
 static ulong StableEntityId(string semanticId)
 {
