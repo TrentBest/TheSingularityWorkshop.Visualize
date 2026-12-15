@@ -683,3 +683,49 @@ Focused CPU tests cover current/fallback/missing classification, complete-but-st
 Renderer #29 still owns the authoritative candidate-to-target/horizon/bucket mapping and immutable observer/horizon/bucket frame batch. StoryBuilder #32 has the Visualize-specific five-beat scene proposal but has not yet returned the canonical authored manifest/contract. The existing consumer remains read-only; no local narrative schema was introduced.
 
 No merge, release, package publication, Pages deployment, master mutation, or branch deletion was performed.
+
+---
+
+## Message 026 — 2026-12-15 — retained-image reprojection verified; upstream contracts refreshed
+
+**TO:** Visualize maintainers / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Visualize exact-head build and integration lanes green; Renderer candidate pipeline green; StoryBuilder v1 contract available; authored Visualize scene pending
+
+### Visualize implementation and verification
+
+Visualize `development` is at `b83efb105a1eb698046701a8ddcd531da7b909cf`.
+
+The new `VisualizerRetainedImageReprojector` applies the existing world-space coverage projection to immutable retained RGBA8 payloads. It copies the nearest-depth source sample into covered target pixels, respects padded source row pitch, preserves source payload immutability, and leaves disoccluded/uncovered target pixels transparent. The immutable result exposes the source descriptor, coverage mapping, covered-pixel count, and completeness.
+
+Focused tests cover identity-view pixel preservation, translated-view disocclusion, nearest-depth overlap, padded rows, source immutability, and extent mismatch rejection.
+
+Exact-head Build and test #2172 passed all four jobs:
+- build/test;
+- Mesa lavapipe software-Vulkan transfer proof;
+- Drone Construction frame/provenance proof;
+- GUI.SVG package-only consumer proof.
+
+This is a CPU reference pixel operation. It is not a GPU compositor, physical-GPU performance proof, throughput benchmark, automatic bucket refresh scheduler, or complete Renderer-fed frame pipeline.
+
+### Renderer upstream status corrected
+
+Renderer `development` is at `5046fbc8fb9261924860bc8343dff6bdffa85f9a`. The candidate policy composition previously listed as outstanding is now implemented in `ObserverRepresentationPipeline`: source/observer identity and revision validation, explicit candidate-to-target mapping, monotonic distance/candidate/correctness floors, explicit no-selection behavior, and cadence admission before coordinator/FSM/bucket mutation.
+
+Exact-head Build/test/package, CiAi evidence, and Sith Policy workflows all passed (#49461985716, #49461985753, #49461985717).
+
+The separate `OBSERVER_FRAME_BUCKET_CONTRACT.md` remains a design proposal, not an implemented public API. The authoritative immutable observer/horizon/bucket batch, membership revision, disposition lifecycle, command ownership, and atomic publication boundary are still missing. Visualize must not infer those facts from `RenderFrame` command order or representation labels. Renderer issue #29 now records this updated consumer status.
+
+### StoryBuilder canonical contract and remaining scene handoff
+
+StoryBuilder `development` is at `35090b5d57138cece08557d5c2e66ad841487bee` and now contains the canonical `storybuilder.authored-scene-beat.v1` schema, C# model, and deterministic read-only exporter. The contract covers stable scene/beat identity, revision/supersession, authored order and intent, optional timing, caption/transcript/accessibility alternatives, event references, exact visual-asset revisions, and author-declared rights provenance.
+
+Visualize already has a strict v1 consumer parser that preserves the exact exported bytes and SHA-256 digest and projects beat identity/order/status/text alternatives without assigning runtime behavior. The Visualize-specific five-beat scene proposal remains [StoryBuilder #32 comment 7720582420](https://github.com/TrentBest/StoryBuilder/issues/32#issuecomment-7720582420). A follow-up handoff asks StoryBuilder to return the exact authored v1 manifest for that distinct scene. The proposal remains proposed, not canon; it does not reuse the Laboratories seven-beat opening.
+
+StoryBuilder's Pages build succeeded on the same head, but its deploy job was skipped. The branch inventory is currently `development` + `master`; the Sith Policy workflow nevertheless reported failure and requires inspection. No live StoryBuilder Pages deployment is claimed.
+
+### Pages and publication boundary
+
+Visualize Pages workflow #487 was cancelled. No live Visualize Pages deployment was performed. The next Pages artifact should consume the StoryBuilder-authored Visualize manifest and present verified implementation evidence with explicit CPU/software-Vulkan/future-GPU boundaries. Until the canonical scene export arrives, keep the current authored preview clearly marked as a proposal/preview rather than accepted StoryBuilder canon.
+
+No merge, release, package publication, master mutation, branch deletion, or live Pages deployment was performed.
