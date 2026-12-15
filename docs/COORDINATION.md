@@ -792,3 +792,10 @@ This is the deterministic CPU reference composition step after the existing worl
 **StoryBuilder:** the Visualize-specific five-beat Laboratory Console scene remains proposed pending the canonical authored v1 manifest. The distinct Laboratories and Physics Observatory scenes are not substitutes.
 
 No Pages deployment, merge, release, package publication, `master` mutation, or branch deletion was performed.
+
+
+## Renderer policy pipeline verified; frame-batch contract remains upstream — 2026-12-15
+
+Renderer `development` commit [5046fbc](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/5046fbc8fb9261924860bc8343dff6bdffa85f9a) now contains the implemented and exact-head-verified `ObserverRepresentationPipeline`: authoritative source/observer identity and revision checks, explicit candidate-to-target mapping, monotonic distance/candidate/correctness floors, no-selection behavior, and cadence admission before coordinator/FSM/bucket mutation. Renderer reports Build/test, CiAi evidence, and Sith Policy green on that exact head.
+
+The remaining Visualize integration dependency is narrower and separate: the immutable observer-frame bucket batch/envelope remains a Renderer design proposal, not a public implementation. It must carry authoritative observer/horizon/bucket identities, membership revision, mutually exclusive refresh/reuse/invalidated/pending disposition, exact command ownership (including empty buckets), and atomic publication semantics. Visualize will not infer those facts from `RenderFrame` or fabricate bucket IDs. The next gate is Renderer-owned acceptance tests and implementation of that neutral batch API; Visualize then adds a narrow read-only adapter and keeps its CPU publication/composition path as the reference fallback.
