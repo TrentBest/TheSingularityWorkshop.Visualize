@@ -121,19 +121,19 @@ jobs:
           assert handoff["observerMovementChangedSelection"] is True
           assert handoff["firstObserverRepresentations"] == ["Interactive", "Near", "Distant"]
           assert handoff["movedObserverRepresentations"] == ["Distant", "Distant", "Near"]
-          assert handoff["firstObserverIndexWork"] == 9
-          assert handoff["movedObserverIndexWork"] == 9
+          assert handoff["firstObserverIndexWork"] == 18
+          assert handoff["movedObserverIndexWork"] == 12
           for index, item in enumerate(mappings):
               assert item["rendererEntityId"] == item["visualizerEntityId"]
               assert item["rendererPartId"] == item["visualizerPartId"] == 1
               assert item["resolvedDrawIndex"] == index
               assert item["resources"] == {
-                  "geometryResourceId": 1,
+                  "geometryResourceId": [11, 12, 13][index],
                   "materialResourceId": 2,
                   "instanceResourceId": 3,
               }
               draw = item["drawCommand"]
-              assert draw["indexCount"] == 3
+              assert draw["indexCount"] == [9, 6, 3][index]
               assert draw["firstIndex"] == 0 and draw["vertexOffset"] == 0
               assert draw["representation"] == ["Interactive", "Near", "Distant"][index]
               assert draw["instanceCount"] == 1
