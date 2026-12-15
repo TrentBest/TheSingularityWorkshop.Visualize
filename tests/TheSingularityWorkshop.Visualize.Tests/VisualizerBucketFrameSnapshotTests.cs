@@ -80,7 +80,7 @@ public sealed class VisualizerBucketFrameSnapshotTests
             requests, cache.GetSnapshot(requests));
 
         Assert.Equal(2, snapshot.Entries.Count);
-        Assert.Same(snapshot.Entries[0].Output, snapshot.Entries[1].Output);
+        Assert.Same(snapshot.Entries[0].Output!.Payload, snapshot.Entries[1].Output!.Payload);
         Assert.Equal(2, snapshot.CurrentCount);
         Assert.True(snapshot.IsFullyCurrent);
     }
