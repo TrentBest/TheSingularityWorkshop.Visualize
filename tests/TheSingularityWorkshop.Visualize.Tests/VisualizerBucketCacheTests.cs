@@ -151,6 +151,40 @@ public sealed class VisualizerBucketCacheTests
         Assert.Equal("payload-500-v2", refreshed.Payload);
     }
 
+    [Fact]
+    public void Cache_CapturesOrderedMultiBucketSnapshotWithMissingAndStaleEntries()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var near = Request(8, 1, 1, VisualizerBucketRefreshState.Due);
+        var far = Request(8, 2, 4, VisualizerBucketRefreshState.Due);
+
+        var nearTicket = cache.BeginRefresh(near);
+        var farTicket = cache.BeginRefresh(far);
+        Assert.True(cache.TryPublish(nearTicket, WithState(near, VisualizerBucketRefreshState.Valid), "near-v1"));
+        Assert.True(cache.TryPublish(farTicket, WithState(far, VisualizerBucketRefreshState.Valid), "far-v4"));
+
+        var requests = new[]
+        {
+            Request(8, 2, 4, VisualizerBucketRefreshState.Valid),
+            Request(8, 99, 1, VisualizerBucketRefreshState.Valid),
+            Request(8, 1, 2, VisualizerBucketRefreshState.Due),
+            Request(8, 2, 4, VisualizerBucketRefreshState.Valid)
+        };
+
+        var snapshot = cache.GetSnapshot(requests);
+
+        Assert.Equal(4, snapshot.Count);
+        Assert.Equal("far-v4", snapshot[0]!.Payload);
+        Assert.True(snapshot[0]!.IsCurrent);
+        Assert.Null(snapshot[1]);
+        Assert.Equal("near-v1", snapshot[2]!.Payload);
+        Assert.False(snapshot[2]!.IsCurrent);
+        Assert.Equal("far-v4", snapshot[3]!.Payload);
+        Assert.Same(snapshot[0]!.Payload, snapshot[3]!.Payload);
+        Assert.Equal(new ulong[] { 2, 1, 2 },
+            snapshot.Where(item => item is not null).Select(item => item!.ProducedFor.BucketId));
+    }
+
     private static VisualizerBucketWorkRequest WithState(
         VisualizerBucketWorkRequest request, VisualizerBucketRefreshState state) =>
         new(request.EventHorizonId, request.BucketId, request.BucketName,
