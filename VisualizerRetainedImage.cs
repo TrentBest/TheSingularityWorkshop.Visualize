@@ -57,57 +57,38 @@ public sealed record VisualizerRetainedImageDescriptor
 /// <summary>References a retained image for ordered frame composition.</summary>
 /// <param name="Image">Stable identity of the retained image.</param>
 /// <param name="Layer">Back-to-front composition layer; lower values are composed first.</param>
-public readonly record struct VisualizerImageComposition
+public readonly record struct VisualizerImageComposition(VisualizerImageId Image, int Layer)
 {
-    /// <summary>Creates a composition reference when only image identity and layer are available.</summary>
-    public VisualizerImageComposition(VisualizerImageId image, int layer)
-    {
-        if (!image.IsValid) throw new ArgumentException("A valid image identity is required.", nameof(image));
-        Image = image;
-        SourceBucket = 0;
-        ContentRevision = 0;
-        SourceRevision = 0;
-        ObserverRevision = 0;
-        PixelWidth = 0;
-        PixelHeight = 0;
-        Layer = layer;
-    }
-
     /// <summary>Creates a composition reference while preserving the complete Renderer image descriptor.</summary>
     public VisualizerImageComposition(
         VisualizerImageId image, ulong sourceBucket, ulong contentRevision,
         ulong sourceRevision, ulong observerRevision, int pixelWidth, int pixelHeight, int layer)
+        : this(image, layer)
     {
         if (!image.IsValid) throw new ArgumentException("A valid image identity is required.", nameof(image));
         if (sourceBucket == 0) throw new ArgumentOutOfRangeException(nameof(sourceBucket));
         if (pixelWidth <= 0) throw new ArgumentOutOfRangeException(nameof(pixelWidth));
         if (pixelHeight <= 0) throw new ArgumentOutOfRangeException(nameof(pixelHeight));
-        Image = image;
         SourceBucket = sourceBucket;
         ContentRevision = contentRevision;
         SourceRevision = sourceRevision;
         ObserverRevision = observerRevision;
         PixelWidth = pixelWidth;
         PixelHeight = pixelHeight;
-        Layer = layer;
     }
 
-    /// <summary>Gets the retained image identity.</summary>
-    public VisualizerImageId Image { get; }
     /// <summary>Gets the opaque upstream source bucket; zero means descriptor metadata was not supplied.</summary>
-    public ulong SourceBucket { get; }
+    public ulong SourceBucket { get; init; }
     /// <summary>Gets the rendered pixel-content revision.</summary>
-    public ulong ContentRevision { get; }
+    public ulong ContentRevision { get; init; }
     /// <summary>Gets the source-data revision.</summary>
-    public ulong SourceRevision { get; }
+    public ulong SourceRevision { get; init; }
     /// <summary>Gets the observer/view revision.</summary>
-    public ulong ObserverRevision { get; }
+    public ulong ObserverRevision { get; init; }
     /// <summary>Gets the pixel width, or zero when unavailable.</summary>
-    public int PixelWidth { get; }
+    public int PixelWidth { get; init; }
     /// <summary>Gets the pixel height, or zero when unavailable.</summary>
-    public int PixelHeight { get; }
-    /// <summary>Gets the back-to-front composition layer.</summary>
-    public int Layer { get; }
+    public int PixelHeight { get; init; }
 }
 
 /// <summary>
