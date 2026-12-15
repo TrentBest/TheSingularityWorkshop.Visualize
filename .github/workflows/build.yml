@@ -43,6 +43,30 @@ jobs:
           sparse-checkout: |
             samples/ScientificSceneSpecimen
           sparse-checkout-cone-mode: true
+      - name: Checkout FSM_API development source for Renderer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/FSM_API
+          ref: development
+          path: FSM_API
+      - name: Checkout ProtocolAi development source for Renderer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.ProtocolAi
+          ref: development
+          path: TheSingularityWorkshop.ProtocolAi
+      - name: Checkout MicroBundleDomain development source for Renderer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: TheSingularityWorkshop.MicroBundleDomain
+      - name: Checkout Renderer development source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Renderer
+          ref: development
+          path: integrations/RendererAdapter/RendererSource
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
           sudo apt-get update
@@ -57,6 +81,11 @@ jobs:
         uses: actions/setup-dotnet@6df8cefd1440cf9313e76b8fdb8aaf90cfa745a3 # v6.0.0
         with:
           dotnet-version: 10.0.x
+      - name: Restore Renderer development dependency graph
+        env:
+          WorkshopSourceRoot: ${{ github.workspace }}
+          WorkshopUseRepositorySources: "true"
+        run: dotnet restore integrations/RendererAdapter/RendererSource/TheSingularityWorkshop.Renderer.csproj -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}"
       - name: Compile deterministic Vulkan graphics and compute shaders
         run: |
           mkdir -p ./artifacts/vulkan-shaders
@@ -68,7 +97,10 @@ jobs:
           VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
           LABORATORY_SPECIMEN_PATH: ./SingularityLaboratories/samples/ScientificSceneSpecimen/specimen.json
           LABORATORY_SCENE_ARTIFACT_DIRECTORY: ./artifacts/laboratory-scene
-        run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release
+        env:
+          WorkshopSourceRoot: ${{ github.workspace }}
+          WorkshopUseRepositorySources: "true"
+        run: dotnet run --project samples/VulkanTransferProof/VulkanTransferProof.csproj --configuration Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}"
       - name: Validate Laboratories scene evidence manifest and pixel artifacts
         shell: bash
         run: |
