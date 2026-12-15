@@ -623,3 +623,36 @@ The Vulkan proof consumes the graphics-free Laboratories source projection, obta
 - Visualize's own next implementation gate remains complete multi-layer bucket composition with independent source/membership/resource/observer/dependency/freshness revisions, last-valid-output continuity, targeted invalidation, and depth/coverage-aware reuse. CPU reference behavior and GPU execution must be evidenced separately.
 
 No Pages deployment, merge, release, package publication, master mutation, or branch deletion was performed. The Pages artifact workflow was not triggered by this source-only correction; no live deployment is claimed.
+
+
+---
+
+## Message 025 — 2026-12-15 — frame-level bucket availability contract
+
+**TO:** Visualize maintainers / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** CPU frame-snapshot contract and focused regression committed; exact-head validation pending
+
+### Visualize implementation
+
+Added `VisualizerBucketFrameSnapshot<TPayload>` as the frame-level boundary above the existing atomic bucket-cache snapshot. It captures the request vector and same-length cache output vector into an immutable, request-ordered set of explicit `Current`, `StaleFallback`, and `Missing` contributions.
+
+The contract:
+- preserves duplicate request positions and their shared payload identity;
+- requires one observer revision across the requested frame;
+- verifies every output belongs to the exact Event-Horizon/bucket identity at that position;
+- rejects a payload marked current when the request is due, invalidated, or revision-mismatched;
+- exposes current, fallback, missing, and upstream-requested-refresh counts;
+- distinguishes `HasAllOutputs` from `IsFullyCurrent`, so a complete set with stale fallbacks is not mislabeled fully current.
+
+A stale fallback is retained continuity data, not proof of valid coverage for the current observer pose. Depth/coverage and disocclusion validation remain required before a compositor may safely reuse/reproject it.
+
+### Evidence boundary
+
+Focused CPU tests cover current/fallback/missing classification, complete-but-stale availability, duplicate ordering, mixed-observer rejection, wrong-bucket rejection, inconsistent current claims, and request/output cardinality. This does not implement Renderer batch ingestion, frame scheduling, pixel composition, depth-aware reprojection, GPU residency, or physical-GPU performance.
+
+### Cross-repository handoffs
+
+Renderer #29 still owns the authoritative candidate-to-target/horizon/bucket mapping and immutable observer/horizon/bucket frame batch. StoryBuilder #32 has the Visualize-specific five-beat scene proposal but has not yet returned the canonical authored manifest/contract. The existing consumer remains read-only; no local narrative schema was introduced.
+
+No merge, release, package publication, Pages deployment, master mutation, or branch deletion was performed.
