@@ -25,6 +25,13 @@ public sealed class RendererFrameAdapterTests
     }
 
     [Fact]
+    public void IdentityImageMapper_RejectsInvalidSourceId()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new IdentityRendererImageIdMapper().Map(default));
+    }
+
+    [Fact]
     public void Adapt_PreservesViewCommandOrderResourcesAndRepresentation()
     {
         var viewMatrix = Matrix4x4.CreateTranslation(1, 2, 3);
@@ -120,6 +127,30 @@ public sealed class RendererFrameAdapterTests
     public void Constructor_RejectsNullMapper()
     {
         Assert.Throws<ArgumentNullException>(() => new RendererFrameAdapter(null!));
+    }
+
+    [Fact]
+    public void Constructor_RejectsNullImageMapper()
+    {
+        Assert.Throws<ArgumentNullException>(
+            () => new RendererFrameAdapter(new IdentityRendererResourceIdMapper(), null!));
+    }
+
+    [Fact]
+    public void Adapt_RejectsInvalidMappedImageId()
+    {
+        var source = new RenderFrame(
+            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [],
+            [new RenderImageComposition(new RenderImageId(5), 2, 3, 4, 6, 16, 16, 0)]);
+        var adapter = new RendererFrameAdapter(
+            new IdentityRendererResourceIdMapper(),
+            new InvalidImageIdMapper());
+
+        var error = Assert.Throws<InvalidOperationException>(() => adapter.Adapt(source));
+
+        Assert.Contains("invalid Visualize ID", error.Message);
+        Assert.Contains("source ID 5", error.Message);
     }
 
     [Fact]
@@ -236,6 +267,11 @@ public sealed class RendererFrameAdapterTests
 
         Assert.Contains("invalid Visualize ID", error.Message);
         Assert.Contains("501", error.Message);
+    }
+
+    private sealed class InvalidImageIdMapper : IRendererImageIdMapper
+    {
+        public VisualizerImageId Map(RenderImageId sourceId) => default;
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
