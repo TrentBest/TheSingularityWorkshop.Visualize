@@ -1,6 +1,6 @@
 # Laboratories-backed Vulkan scene-to-pixel proof
 
-This executable proof consumes the shared, versioned Laboratories specimen and drives its semantic identities through Visualize's public scene/frame/resource/workload contracts into the existing offscreen Vulkan indexed-instancing path.
+This executable proof consumes the Laboratories-owned deterministic source projection, creates two source-provenanced frames with the real Renderer event-horizon observer policy, adapts the selected frame through Visualize's Renderer adapter, resolves its resource catalog, and drives the encoded workload into the existing offscreen Vulkan indexed-instancing path.
 
 ## Shared input
 
@@ -12,25 +12,27 @@ The fixture describes a deterministic educational electrical/thermal model. Its 
 
 1. Read and validate the specimen schema, evidence classification, experiment identity, and declared expected observation.
 2. Resolve the stable semantic IDs for the resistive load, lumped thermal body, and electrical meter.
-3. Derive stable VisualizerEntityId values from those semantic IDs. Keep scientific identity distinct from geometry, material, and instance resource IDs.
-4. Build a VisualizerSceneSnapshot, create a fixed-observer frame, resolve it with VisualizerFrameResolver, and encode each resolved draw through VisualizerWorkloadEncoder.
-5. Combine the encoded arrays and submit that workload to VulkanGpuDevice.RenderIndexedAsync on the selected Mesa lavapipe software Vulkan adapter.
-6. Verify indexed-instanced pixels and background, compute-to-render output, and depth occlusion after reversing near/far submission order.
-7. Preserve three raw 64×64 RGBA readbacks and three normalized RGBA8 PNG images:
+3. Project the exact specimen bytes into a graphics-free Laboratories source snapshot with an explicit monotonic source revision and SHA-256 revision token.
+4. Build two actual Renderer RenderFrames from that source identity using Renderer.ObserverDistance.Select at two observer positions; verify that the selected representations change.
+5. Preserve Renderer entity and part identity plus source revision through the Visualize-owned RendererFrameAdapter; explicitly map resource IDs into the Visualize catalog.
+6. Resolve the adapted frame with VisualizerFrameResolver and encode each resolved draw through VisualizerWorkloadEncoder.
+7. Combine the encoded arrays and submit that workload to VulkanGpuDevice.RenderIndexedAsync on the selected Mesa lavapipe software Vulkan adapter.
+8. Verify indexed-instanced pixels and background, compute-to-render output, and depth occlusion after reversing near/far submission order.
+9. Preserve three raw 64×64 RGBA readbacks and three normalized RGBA8 PNG images:
    - `indexed-instanced.rgba` / `indexed-instanced.png`
    - `compute-to-render.rgba` / `compute-to-render.png`
    - `depth-order-reversed.rgba` / `depth-order-reversed.png`
-8. Validate each PNG before retention: signature, IHDR dimensions/format, chunk CRCs, zlib payload, scanline filters, and byte-for-byte equality with the normalized source pixels.
-9. Write a deterministic manifest containing the source fixture/facility/experiment/model versions, semantic-to-Visualizer/resource mapping, scene revision, adapter/queue identity, source commit and Actions run identity, workload SHA-256, raw pixel-readback SHA-256 values, and PNG SHA-256 values.
+10. Validate each PNG before retention: signature, IHDR dimensions/format, chunk CRCs, zlib payload, scanline filters, and byte-for-byte equality with the normalized source pixels.
+11. Write a deterministic manifest containing the source fixture/facility/experiment/model versions, SHA-256 source revision, observer-dependent Renderer selections, entity/part-to-Visualizer/resource mapping, adapter/queue identity, source commit and Actions run identity, workload SHA-256, raw pixel-readback SHA-256 values, and PNG SHA-256 values.
 
-The proof uses illustrative geometry and fixed presentation colors to make identity-to-draw mapping observable. It is not a scientific visualization of the fixture's 24 W / 120 J result, and it does not recalculate the Physics model.
+The proof uses illustrative geometry, fixed presentation colors, and deterministic observer/subject positions to make identity-to-draw mapping observable. The current resource fixture intentionally maps all three Renderer representations to one triangle geometry so pixel assertions remain stable; representation-specific geometry budgets and live host camera/scene integration remain separate work. It is not a scientific visualization of the fixture's 24 W / 120 J result, and it does not recalculate the Physics model.
 
 ## Reproduce in CI
 
 The Build and test Visualize workflow:
 
 - installs the Vulkan loader, Mesa lavapipe, Vulkan tools, and shader compiler;
-- sparse-checks out the Laboratories specimen folder;
+- checks out the Laboratories specimen projection and the current Renderer source plus its development-source dependencies;
 - sets `LABORATORY_SPECIMEN_PATH` and `VULKAN_SHADER_DIR`;
 - compiles the vertex, fragment, and compute shaders;
 - runs this proof harness;
@@ -41,8 +43,9 @@ The four-job integration result [Build and test #1818](https://github.com/TrentB
 
 ## What this proves
 
-- A versioned cross-repository scientific specimen can be consumed without copying its semantic source values into a Visualize-owned duplicate.
-- Three distinct scientific semantic IDs survive the public Visualize scene/frame/resource/workload path.
+- A versioned cross-repository scientific specimen can be projected without copying its semantic source values into a Visualize-owned duplicate.
+- The real Renderer event-horizon policy changes selected representations when the observer moves.
+- Three distinct scientific semantic IDs and their Renderer entity/part identities survive source-provenanced adaptation and Visualize resource resolution.
 - The resulting encoded workload reaches the existing offscreen Vulkan indexed-instancing renderer.
 - Pixel assertions cover indexed instancing, same-queue compute-to-render, and order-independent depth occlusion on Mesa lavapipe.
 - The harness generates and internally round-trip-validates normalized PNG evidence while preserving the original raw pixel bytes.
@@ -52,12 +55,16 @@ The four-job integration result [Build and test #1818](https://github.com/TrentB
 
 - Physical GPU execution or performance.
 - A scientifically validated model or physical instrumentation.
-- A live Renderer-driven Vulkan scene; the Renderer adapter companion proofs remain CPU/SVG.
+- A live host-driven Renderer/Vulkan scene: this is a deterministic Renderer contract fixture with a software-Vulkan backend, not a host camera feed or live physical environment.
 - AnyApp/WPF or other host-window presentation.
 - Production materials, lighting, camera composition, or a complete general-purpose rendering pipeline.
 
 Those are separate implementation and evidence gates. Keep the software-Vulkan classification visible wherever this proof is presented.
 
+
+## Renderer-driven Laboratories handoff — 2026-12-15
+
+The proof now consumes Laboratories' exact-byte source projection and exercises the current Renderer source contract in the same Vulkan job. It builds two Renderer frames from a deterministic observer sample, checks the event-horizon representation change, preserves source revision and entity/part IDs through the Visualize adapter, resolves the explicit resource catalog, and submits the resulting encoded workload to the existing lavapipe path. The workflow validator checks the machine-readable handoff manifest in addition to the existing pixel and hash evidence. This update has not yet passed exact-head CI; do not treat the queued workflow as a green result.
 
 ## Exact-head rerun — 2026-12-07
 
