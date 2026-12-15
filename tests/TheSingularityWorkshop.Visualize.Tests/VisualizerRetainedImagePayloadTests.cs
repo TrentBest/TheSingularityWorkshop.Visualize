@@ -170,6 +170,62 @@ public sealed class VisualizerRetainedImagePayloadTests
     }
 
     [Fact]
+    public void Store_ImageSnapshotRetainsOneImmutableGenerationAcrossLaterUpdates()
+    {
+        var store = new VisualizerRetainedImagePayloadStore();
+        var first = Payload(1);
+        var second = Payload(2);
+        store.Set(first);
+        store.Set(second);
+
+        var snapshot = store.GetImageSnapshot(
+        [
+            first.Descriptor.Image,
+            second.Descriptor.Image,
+            first.Descriptor.Image,
+            new VisualizerImageId(99)
+        ]);
+
+        Assert.Equal(2, snapshot.Count);
+        Assert.Same(first, snapshot[first.Descriptor.Image]);
+        Assert.Same(second, snapshot[second.Descriptor.Image]);
+        Assert.False(snapshot.ContainsKey(new VisualizerImageId(99)));
+
+        var patchedDescriptor = Descriptor(1, contentRevision: 2, width: 1, height: 1);
+        Assert.True(store.TryApplyPatch(
+            patchedDescriptor,
+            baseContentRevision: 1,
+            new VisualizerImageRectangle(0, 0, 1, 1),
+            patchRowPitchBytes: 4,
+            VisualizerImagePixelFormat.Rgba8Srgb,
+            [9, 8, 7, 255],
+            out var patched));
+        var replacement = new VisualizerRetainedImagePayload(
+            Descriptor(2, contentRevision: 2, width: 1, height: 1),
+            VisualizerImagePixelFormat.Rgba8Srgb,
+            4,
+            [6, 5, 4, 255]);
+        store.Set(replacement);
+
+        Assert.NotNull(patched);
+        Assert.Equal((ulong)1, snapshot[first.Descriptor.Image].Descriptor.ContentRevision);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, snapshot[first.Descriptor.Image].CopyPixels());
+        Assert.Equal((ulong)1, snapshot[second.Descriptor.Image].Descriptor.ContentRevision);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, snapshot[second.Descriptor.Image].CopyPixels());
+        Assert.Same(patched, Assert.IsType<VisualizerRetainedImagePayload>(
+            GetCurrent(store, first.Descriptor.Image)));
+        Assert.Same(replacement, GetCurrent(store, second.Descriptor.Image));
+    }
+
+    private static VisualizerRetainedImagePayload GetCurrent(
+        VisualizerRetainedImagePayloadStore store,
+        VisualizerImageId id)
+    {
+        Assert.True(store.TryGetImage(id, out var current));
+        return Assert.IsType<VisualizerRetainedImagePayload>(current);
+    }
+
+    [Fact]
     public void Payload_RejectsInvalidRowPitchAndPayloadLength()
     {
         var descriptor = Descriptor(1, 1, 2, 2);
