@@ -7,6 +7,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../SingularityLaboratories/samples/ScientificSceneSpecimen/LaboratorySceneSourceProjection.cs" Link="LaboratorySceneSourceProjection.cs" />
+    <ProjectReference Include="../../integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
     <ProjectReference Include="../../src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
     <ProjectReference Include="../../src/GPU/Vulkan/TheSingularityWorkshop.Visualize.GPU.Vulkan.csproj" />
   </ItemGroup>
