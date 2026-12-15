@@ -581,7 +581,7 @@ This is a lossless adapter improvement for the fields Renderer currently publish
 
 The retained-image composition contract preserves the legacy identity/layer constructor while allowing a metadata-bearing form. The CPU frame resource planner now compares every metadata-bearing composition reference against the resolved payload descriptor (source bucket, content/source/observer revisions, and pixel extent), including repeated references that reuse an already planned image index. Stale duplicate references can no longer bypass validation through de-duplication.
 
-Focused regressions cover stale source provenance, conflicting metadata on a repeated image reference, and partially populated metadata that must fail closed rather than masquerade as a legacy reference. A compatibility regression verifies the legacy constructor continues to leave optional provenance unassigned. Adapter tests cover part identity, independent image mapping, source metadata preservation, and invalid image mapper boundaries.
+Focused regressions prove matching provenance is accepted and stale source provenance, conflicting metadata on a repeated image reference, and partially populated metadata fail closed rather than masquerade as a legacy reference. A compatibility regression verifies the legacy constructor continues to leave optional provenance unassigned. Adapter tests cover part identity, independent image mapping, source metadata preservation, and invalid image mapper boundaries.
 
 The UML pages for Visualizer frames, retained images, the image planner, and the new image-ID mapper, the UML index, test behavior map, and bucketed assembly architecture page were aligned with the implementation.
 
