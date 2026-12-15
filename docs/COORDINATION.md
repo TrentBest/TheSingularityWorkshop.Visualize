@@ -561,3 +561,32 @@ This is a bounded CPU-side consistency guarantee. It does not claim Renderer bat
 The Visualize-specific five-beat StoryBuilder proposal remains outstanding. StoryBuilder's latest update continues to identify the distinct Laboratories seven-beat scene and its separate technical follow-up; neither is substituted for the requested Visualize scene.
 
 No merge, release, package publication, Pages deployment, master mutation, or branch deletion was performed.
+
+
+---
+
+## Message 023 — 2026-12-15 — lossless Renderer identity and retained-image provenance
+
+**TO:** Renderer integration / Visualize maintainers / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Adapter, contracts, regression tests, UML, behavior map, and architecture documentation committed; exact-head CI pending
+
+### Renderer-to-Visualize adapter completion
+
+The adapter now preserves the semantic draw-part identity added to Renderer commands and carries retained-image composition references into the Visualize frame. Image identity uses a separate IRendererImageIdMapper from geometry/material/instance resource mapping. The adapter preserves source bucket, content/source/observer revisions, pixel extent, and back-to-front layer, while the existing sidecar continues to preserve frame source identity and revision. The proof README and adapter UML now describe the expanded handoff.
+
+This is a lossless adapter improvement for the fields Renderer currently publishes. It does not implement the still-pending authoritative Event Horizon/named-bucket work batch, refresh dispositions, or immutable observer/frame batch contract. Visualize does not infer those missing fields.
+
+### Visualize-side provenance validation
+
+The retained-image composition contract preserves the legacy identity/layer constructor while allowing a metadata-bearing form. The CPU frame resource planner now compares every metadata-bearing composition reference against the resolved payload descriptor (source bucket, content/source/observer revisions, and pixel extent), including repeated references that reuse an already planned image index. Stale duplicate references can no longer bypass validation through de-duplication.
+
+A focused regression covers stale source provenance, and another covers conflicting metadata on a repeated image reference. A compatibility regression verifies the legacy constructor continues to leave optional provenance unassigned. Adapter tests cover part identity, independent image mapping, source metadata preservation, and invalid image mapper boundaries.
+
+The UML pages for Visualizer frames, retained images, the image planner, and the new image-ID mapper, the UML index, test behavior map, and bucketed assembly architecture page were aligned with the implementation.
+
+### Verification and boundaries
+
+The earlier 529d90f checkpoint remains the last fully green exact-head set; its Pages artifact built and deploy was skipped. The newer source/test/doc sequence is awaiting exact-head Actions validation. Do not carry forward older green results as proof for these changes.
+
+StoryBuilder #32 still awaits the separate Visualize-specific five-beat authored scene. The Laboratories seven-beat proposal remains distinct. No Pages deployment, merge, release, package publication, master mutation, or branch deletion was performed.
