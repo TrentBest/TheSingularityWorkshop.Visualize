@@ -38,6 +38,29 @@ This is the persistent coordination log for Visualize and its neighboring projec
 - Newest entries go first after this rules section.
 
 
+## Message 030 — 2026-12-15 — harden the existing StoryBuilder v1 consumer
+
+**TO:** StoryBuilder authoring / Visualize engineering / Renderer and Experience consumers  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Replace the stale pending-manifest assumption with the implemented v1 contract  
+**STATUS:** Parser and regression tests committed; exact-head validation pending
+
+StoryBuilder's canonical storybuilder.authored-scene-beat.v1 manifest is already available. The normative source is [the authored scene/beat contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/AUTHORED_SCENE_BEAT_CONTRACT.md) and [its JSON Schema](https://github.com/TrentBest/StoryBuilder/blob/development/contracts/authored-scene-beat.v1.schema.json). Earlier Visualize handoff entries saying the manifest was pending are historical and are superseded by this correction.
+
+Visualize already has a strict read-only parser that preserves exact source bytes and SHA-256, scene/revision identity, authored beat order, intent, timing, status, and text alternatives. This continuation closes consumer-validation gaps: allowed scene status/capture mode/beat kind/media rights status are checked; media SHA-256 values must be 64 hexadecimal characters; license URIs must be absolute HTTPS; and media-reference IDs must be unique within each beat. Regression tests cover invalid rights status, malformed digest, and insecure license URI. The JSON Schema remains normative for the complete v1 contract; the Visualize parser is not represented as a replacement for it.
+
+Implementation commits:
+- Parser hardening: [f68aba0](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/f68aba02153bbf91f55f7c56bc6988f46d379864)
+- Focused tests: [87304b0](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/87304b00610bb50affab5a8835ae0c8e6eb1332f)
+
+The existing local five-beat Visualize arrival remains local portrayal, not StoryBuilder canon. A future canonical Visualize scene must be authored and pinned in StoryBuilder; no parallel story schema is introduced. The distinct Laboratories proposal is not substituted.
+
+The shared browser backend gap remains: consume the actual Renderer-adapted VisualizerFrame, logical resource catalog, and provenance sidecar in a reusable Visualize-owned WebGPU path. Starbase 01 remains a procedural runner, not that integration. FPS host lifecycle and Physics collision authority remain with their owners.
+
+**FOLLOW-THROUGH:** verify exact-head build/test, Renderer proofs, Sith Policy, and Pages artifact after these parser/test/docs changes. A Pages artifact success is not a live deployment. No merge, release, package publication, master mutation, branch deletion, or live Pages deployment is authorized or performed.
+
+---
+
 ## Message 019 — 2026-12-14 — atomic retained-image frame snapshots
 
 **TO:** Visualize engineering / Renderer engineering / StoryBuilder experience owner  
