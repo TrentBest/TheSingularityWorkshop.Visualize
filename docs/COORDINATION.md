@@ -722,7 +722,7 @@ StoryBuilder `development` is at `35090b5d57138cece08557d5c2e66ad841487bee` and 
 
 Visualize already has a strict v1 consumer parser that preserves the exact exported bytes and SHA-256 digest and projects beat identity/order/status/text alternatives without assigning runtime behavior. The Visualize-specific five-beat scene proposal remains [StoryBuilder #32 comment 7720582420](https://github.com/TrentBest/StoryBuilder/issues/32#issuecomment-7720582420). A follow-up handoff asks StoryBuilder to return the exact authored v1 manifest for that distinct scene. The proposal remains proposed, not canon; it does not reuse the Laboratories seven-beat opening.
 
-StoryBuilder's Pages build succeeded on the same head, but its deploy job was skipped. The branch inventory is currently `development` + `master`; the Sith Policy workflow nevertheless reported failure and requires inspection. No live StoryBuilder Pages deployment is claimed.
+StoryBuilder's Pages build succeeded on the same head, but its deploy job was skipped. The branch inventory is currently exactly `development` + `master`. The first Sith Policy attempt failed against an earlier branch inventory; after confirming the required two-branch pair, rerun attempt 2 passed. No live StoryBuilder Pages deployment is claimed.
 
 ### Pages and publication boundary
 
