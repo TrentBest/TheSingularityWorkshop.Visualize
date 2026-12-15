@@ -7,6 +7,21 @@ namespace TheSingularityWorkshop.Visualize.Tests;
 public sealed class VisualizerBucketedImageAssemblyTests
 {
     [Fact]
+    public void ImageComposition_LegacyIdentityAndLayerConstructorLeavesOptionalProvenanceUnassigned()
+    {
+        var composition = new VisualizerImageComposition(new VisualizerImageId(42), 7);
+
+        Assert.Equal(42UL, composition.Image.Value);
+        Assert.Equal(7, composition.Layer);
+        Assert.Equal(0UL, composition.SourceBucket);
+        Assert.Equal(0UL, composition.ContentRevision);
+        Assert.Equal(0UL, composition.SourceRevision);
+        Assert.Equal(0UL, composition.ObserverRevision);
+        Assert.Equal(0, composition.PixelWidth);
+        Assert.Equal(0, composition.PixelHeight);
+    }
+
+    [Fact]
     public void ImageFramePlanner_PlansOneThousandBucketContributionsAndDeduplicatesRepeatedComposition()
     {
         const int imageCount = 1_000;
