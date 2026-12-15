@@ -89,7 +89,7 @@ public readonly record struct VisualizerImageComposition(VisualizerImageId Image
     public int PixelWidth { get; init; }
     /// <summary>Gets the pixel height, or zero when unavailable.</summary>
     public int PixelHeight { get; init; }
-    /// <summary>Gets whether complete upstream source and pixel-extent provenance was supplied.</summary>
+    /// <summary>Gets whether any optional upstream provenance field was supplied; partial metadata remains subject to validation.</summary>
     public bool HasProvenance => SourceBucket != 0 || ContentRevision != 0 || SourceRevision != 0 || ObserverRevision != 0 || PixelWidth != 0 || PixelHeight != 0;
 }
 
