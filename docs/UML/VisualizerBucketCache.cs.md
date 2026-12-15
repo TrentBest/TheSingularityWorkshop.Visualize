@@ -42,6 +42,7 @@ classDiagram
     }
     class VisualizerBucketCache~TPayload~ {
       +TryGet(request, snapshot) bool
+      +GetSnapshot(requests) IReadOnlyList~Snapshot~
       +BeginRefresh(request) VisualizerBucketRefreshTicket
       +TryPublish(ticket, currentRequest, candidate) bool
     }
@@ -55,9 +56,10 @@ classDiagram
 
 1. A consumer supplies the upstream horizon/bucket identity, name, revision vector, and refresh state.
 2. `TryGet` returns the last published payload when one exists. `IsCurrent` is true only when upstream state is `Valid` and the identity/revision vector still matches. A stale payload can remain a fallback; it is not relabeled current.
-3. `BeginRefresh` accepts only `Due` or `Invalidated` requests and issues a monotonically increasing per-horizon/per-bucket generation ticket.
-4. `TryPublish` atomically replaces the previous payload only when the ticket is the latest generation, the current request matches the ticket's complete identity/revision vector, **and the current upstream state is `Valid`**. Matching revisions while the request remains `Due` or `Invalidated` are insufficient; those candidates are rejected.
-5. Horizon and bucket IDs form the cache key, so equal bucket IDs in different horizons remain isolated.
+3. `GetSnapshot` captures all requested bucket entries under one cache lock and returns them in request order. Missing entries are null; stale entries remain available with `IsCurrent == false`; repeated identities preserve repeated positions and the same captured payload reference.
+4. `BeginRefresh` accepts only `Due` or `Invalidated` requests and issues a monotonically increasing per-horizon/per-bucket generation ticket.
+5. `TryPublish` atomically replaces the previous payload only when the ticket is the latest generation, the current request matches the ticket's complete identity/revision vector, **and the current upstream state is `Valid`**. Matching revisions while the request remains `Due` or `Invalidated` are insufficient; those candidates are rejected.
+6. Horizon and bucket IDs form the cache key, so equal bucket IDs in different horizons remain isolated.
 
 The refresh-state value is intentionally excluded from revision-vector equality so a request can transition from `Due` during preparation to `Valid` after upstream completion without changing work identity. Publication separately requires that completed `Valid` state.
 
@@ -70,6 +72,6 @@ The refresh-state value is intentionally excluded from revision-vector equality 
 
 ## Evidence
 
-Focused tests in `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerBucketCacheTests.cs` cover retaining the previous output during refresh, rejecting candidates before upstream completion, rejecting superseded and revision-stale candidates across every revision dimension, validating the due-to-valid publication transition, and isolating buckets across horizons. A deterministic 1,000-bucket fixture verifies that a single source revision change leaves 999 cached outputs current and refreshes only the affected bucket.
+Focused tests in `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerBucketCacheTests.cs` cover retaining the previous output during refresh, rejecting candidates before upstream completion, rejecting superseded and revision-stale candidates across every revision dimension, validating the due-to-valid publication transition, isolating buckets across horizons, and capturing ordered multi-bucket snapshots with explicit missing/stale entries. A deterministic 1,000-bucket fixture verifies that a single source revision change leaves 999 cached outputs current and refreshes only the affected bucket.
 
 This is a CPU-side publication primitive. The 1,000-bucket test is a correctness/scale fixture, not a throughput benchmark. It does **not** demonstrate GPU residency, a persistent GPU cache, image composition, depth/coverage reprojection, scheduling, throughput, or physical-GPU performance. The current Renderer-to-Visualize adapter still needs to carry the authoritative horizon and named-bucket contract before this cache can be wired to live upstream work.
