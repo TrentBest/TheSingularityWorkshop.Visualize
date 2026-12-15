@@ -418,3 +418,22 @@ The canonical `storybuilder.authored-scene-beat.v1` consumer contract, schema, C
 **Authorship and evidence rule:** StoryBuilder owns canon, scene/beat identity, authored order, intent, timing, accessible text alternatives, revision, and provenance. Visualize owns portrayal, instruments, backend execution, and evidence panels. Implementation facts remain implementation facts; a Pages preview does not promote a proposed scene to canon or prove a runtime integration.
 
 No StoryBuilder schema, runtime dependency, or duplicate narrative model is introduced by this handoff.
+
+
+## StoryBuilder v1 consumer correction and validation hardening — 2026-12-15
+
+The earlier checkpoint text above that describes the Visualize authored-scene manifest as still pending is superseded by the upstream implementation. StoryBuilder's canonical, read-only storybuilder.authored-scene-beat.v1 contract is available on its development branch:
+
+- Contract: https://github.com/TrentBest/StoryBuilder/blob/development/docs/AUTHORED_SCENE_BEAT_CONTRACT.md
+- Normative JSON Schema: https://github.com/TrentBest/StoryBuilder/blob/development/contracts/authored-scene-beat.v1.schema.json
+- StoryBuilder implementation/exporter: AuthoredSceneBeatManifest / AuthoredSceneBeatManifestExporter.ExportJson.
+
+Visualize's StoryBuilderAuthoredSceneBeatManifest parser already preserves the exact input bytes, SHA-256 digest, scene/revision identity, authored beat sequence, intent, timing, status, and caption/transcript/accessibility alternatives. It is a read-only consumer projection, not a second authoring model. The canonical manifest remains the full-contract authority; this parser enforces the invariants needed by this consumer and does not claim to replace JSON Schema validation.
+
+This continuation hardens that consumer boundary: scene status, capture mode, beat kind, media-rights status, 64-character hexadecimal SHA-256 values, and HTTPS license URIs are now checked; media-reference identities must be unique within a beat. Focused regression tests cover unsupported rights states, malformed digests, and insecure license URIs. Rights metadata remains author-declared provenance, not legal verification or an automatic permission grant.
+
+The Visualize-specific five-beat arrival remains local portrayal copy until StoryBuilder authors and identifies a matching canonical scene revision. Do not silently relabel the existing local five-beat sequence as StoryBuilder canon, and do not substitute the separate Laboratories proposal. The consumer must pin exact manifest bytes/digest and map stable beat IDs into local portrayal without turning authored beats into renderer commands or proof that runtime behavior occurred.
+
+Remaining integration gap: the reusable browser WebGPU path still needs to consume the actual Renderer-adapted VisualizerFrame, logical geometry/material/instance resources, and RendererVisualizerFrame provenance sidecar. The Starbase 01 runner remains a separate procedural scene. Experience host/Physics ownership of collision-aware locomotion, focus, interaction range, accessibility, and lifecycle remains outside Visualize's backend.
+
+The parser and focused tests were committed to development as f68aba0 and 87304b0; exact-head CI is now the required verification gate. No Pages deployment, merge, release, package publication, master mutation, or branch deletion was performed.
