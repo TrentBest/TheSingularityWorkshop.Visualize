@@ -1,7 +1,7 @@
 # Visualize test behavior map
 
 **Audited branch:** `development`  
-**Audited source revision:** `8655ea9ff35fdf312a33eb05a795a1ac2541732c`  
+**Audited source revision:** `1040e31fb921e4529d9acc0272fa29575febb69f`  
 **Purpose:** map checked-in automated tests to observable contracts. This is a behavior inventory, not a claim that every backend, host, workload scale, or runtime environment is covered.
 
 ## Test projects and execution surfaces
@@ -31,7 +31,7 @@
 | `VisualizerProjectionRequestTests.cs` | Source rectangles remain distinct from destination viewports; coordinate, dimension, overflow, coordinate-system, viewport, transform, target-identity and uninitialized-value constraints are validated. |
 | `VisualizerProjectionBatchTests.cs` | Projection batches preserve caller order, snapshot their request collection, expose read-only requests, and reject empty, duplicate (ordinal/case-sensitive) or null entries. |
 | `VisualizerRetainedImageTests.cs` | Retained far images are reused only while content/source/observer revisions remain valid; composition order and back-to-front layers are enforced; reprojection coverage handles disocclusion, nearest-depth overlap and invalid sample/transform data. |
-| `VisualizerRetainedImagePayloadTests.cs` | Pixel payloads defensively copy data and expose active rows; bounded dirty-rectangle patching is copy-on-write with revision advancement; stale/missing/mismatched/out-of-bounds patches fail without mutation; frame planning deduplicates payloads and preserves composition order. |
+| `VisualizerRetainedImagePayloadTests.cs` | Pixel payloads defensively copy data and expose active rows; bounded dirty-rectangle patching is copy-on-write with revision advancement; stale/missing/mismatched/out-of-bounds patches fail without mutation; multi-image snapshots retain the captured immutable generation across later patches and full replacements; frame planning deduplicates payloads and preserves composition order. |
 | `VisualizerBucketedImageAssemblyTests.cs` | CPU retained-image planning covers 1,000 contributions across opaque source buckets, duplicate-resource reuse, observer-revision coherence, and atomic multi-image snapshot-provider selection; no GPU compositor or performance claim. |
 | `VisualizerSceneSnapshotTests.cs` | Complete scene snapshots produce deterministic multi-object SVG; identity survives increasing revisions; objects sort by layer and stable entity identity; hidden/unselected layers filter; view changes do not mutate world transforms; invalid, duplicate or cross-entity identities fail. |
 | `VisualizerSvgDocumentTests.cs` | SVG serialization is deterministic, parseable and culture-invariant; duplicate IDs, invalid viewport/geometry/opacity/font/presentation values are rejected; IDs/colors are validated; primitive metadata is snapshotted; background IDs and semantic circle/text elements are handled deterministically. |
