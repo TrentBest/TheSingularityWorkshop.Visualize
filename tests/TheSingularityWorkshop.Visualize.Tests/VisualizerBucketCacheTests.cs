@@ -142,6 +142,9 @@ public sealed class VisualizerBucketCacheTests
         Assert.Equal(1, staleCount);
         Assert.NotNull(changedRequest);
 
+        Assert.True(cache.TryGet(Request(42, 499, 1, VisualizerBucketRefreshState.Valid), out var farBefore));
+        Assert.True(cache.TryGet(Request(42, 501, 1, VisualizerBucketRefreshState.Valid), out var otherFarBefore));
+
         var refresh = cache.BeginRefresh(changedRequest!);
         var completedRequest = WithState(changedRequest!, VisualizerBucketRefreshState.Valid);
         Assert.True(cache.TryPublish(refresh, completedRequest, "payload-500-v2"));
@@ -149,6 +152,14 @@ public sealed class VisualizerBucketCacheTests
         Assert.True(cache.TryGet(Request(42, 500, 2, VisualizerBucketRefreshState.Valid), out var refreshed));
         Assert.True(refreshed!.IsCurrent);
         Assert.Equal("payload-500-v2", refreshed.Payload);
+
+        // A targeted refresh must not replace unaffected neighboring bucket payloads.
+        Assert.True(cache.TryGet(Request(42, 499, 1, VisualizerBucketRefreshState.Valid), out var farAfter));
+        Assert.True(cache.TryGet(Request(42, 501, 1, VisualizerBucketRefreshState.Valid), out var otherFarAfter));
+        Assert.Same(farBefore!.Payload, farAfter!.Payload);
+        Assert.Same(otherFarBefore!.Payload, otherFarAfter!.Payload);
+        Assert.True(farAfter.IsCurrent);
+        Assert.True(otherFarAfter.IsCurrent);
     }
 
     [Fact]
