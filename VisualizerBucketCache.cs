@@ -89,8 +89,9 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
     private readonly Dictionary<(ulong Horizon, ulong Bucket), long> _generations = [];
 
     /// <summary>
-    /// Captures the requested bucket outputs under one cache lock, preserving request order.
-    /// Missing buckets are represented by null entries; stale outputs remain present with
+    /// Captures the requested bucket outputs under one cache lock, preserving request order and requiring
+    /// one observer revision across the request set. Missing buckets are represented by null entries;
+    /// stale outputs remain present with
     /// <see cref="VisualizerBucketCacheSnapshot{TPayload}.IsCurrent"/> set to false.
     /// Repeated identities produce repeated positions referencing the same captured payload generation.
     /// </summary>
