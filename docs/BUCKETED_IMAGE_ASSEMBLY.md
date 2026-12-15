@@ -223,3 +223,12 @@ The CPU retained-image frame planner now rejects a composition that combines pay
 The built-in `VisualizerRetainedImagePayloadStore` now implements `IVisualizerImageFrameSnapshotProvider`. The frame planner asks it for all distinct image identities in one operation; the store captures those immutable payload references while holding its update lock. A frame therefore cannot accidentally combine an earlier payload for one image with a later payload for another merely because a patch/replacement landed between per-image lookups. The existing observer-revision coherence check still applies after snapshot capture.
 
 Custom providers may implement the same optional snapshot interface to supply equivalent atomicity. Providers that implement only `IVisualizerImageResourceProvider` continue to use per-image lookups; callers remain responsible for serializing updates across planning when they require a multi-image atomic snapshot. This is CPU-side metadata/payload consistency, not GPU synchronization, Renderer batch atomicity, or a compositor.
+
+
+## Frame-level bucket availability snapshot
+
+`VisualizerBucketFrameSnapshot<TPayload>` turns one authoritative request vector and one atomic `VisualizerBucketCache.GetSnapshot` result into an immutable, request-ordered frame view. Every position is explicitly `Current`, `StaleFallback`, or `Missing`; duplicate requests remain duplicate positions. The capture rejects mixed observer revisions, mismatched Event-Horizon/bucket identity, inconsistent current claims, and request/output cardinality mismatches.
+
+The summary distinguishes `HasAllOutputs` from `IsFullyCurrent`: a complete set may still contain stale fallback outputs while replacements are prepared. This preserves visibility/continuity information without claiming those stale outputs have adequate coverage for the new observer pose. The next compositor must validate depth/coverage and disocclusion before treating a fallback as safe to reuse.
+
+This is a CPU-side frame-assembly contract and metrics surface only. It does not ingest Renderer batches, schedule refreshes, compose pixels, prove GPU residency, or decide whether a stale fallback can be reprojected.
