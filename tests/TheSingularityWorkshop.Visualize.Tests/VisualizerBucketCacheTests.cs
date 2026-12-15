@@ -185,6 +185,22 @@ public sealed class VisualizerBucketCacheTests
             snapshot.Where(item => item is not null).Select(item => item!.ProducedFor.BucketId));
     }
 
+    [Fact]
+    public void Cache_RejectsMultiBucketSnapshotWithMixedObserverRevisions()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var requests = new[]
+        {
+            Request(8, 1, 1, VisualizerBucketRefreshState.Valid, observerRevision: 10),
+            Request(8, 2, 1, VisualizerBucketRefreshState.Valid, observerRevision: 11)
+        };
+
+        var error = Assert.Throws<ArgumentException>(() => cache.GetSnapshot(requests));
+
+        Assert.Contains("one observer revision", error.Message);
+        Assert.Equal("requests", error.ParamName);
+    }
+
     private static VisualizerBucketWorkRequest WithState(
         VisualizerBucketWorkRequest request, VisualizerBucketRefreshState state) =>
         new(request.EventHorizonId, request.BucketId, request.BucketName,
