@@ -700,7 +700,7 @@ static (VisualizerWorkloadBytes Workload, RendererHandoffEvidence Evidence) Enco
             commands.Add(new RenderDrawCommand(
                 new RenderResourceId(geometryId),
                 new RenderResourceId(materialId),
-                Matrix4x4.CreateTranslation(subjectPositions[index]),
+                Matrix4x4.Identity,
                 3,
                 0,
                 0,
