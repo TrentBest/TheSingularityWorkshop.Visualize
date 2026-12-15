@@ -178,6 +178,55 @@ public sealed class RendererFrameAdapterTests
         Assert.Single(actual.Frame.Commands);
     }
 
+    [Fact]
+    public void Adapt_PreservesPartIdentityAndRetainedImageProvenanceWithIndependentImageMapping()
+    {
+        var source = new RenderFrame(
+            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [
+                new RenderDrawCommand(
+                    new RenderResourceId(1),
+                    new RenderResourceId(2),
+                    Matrix4x4.Identity,
+                    3,
+                    0,
+                    0,
+                    RendererRepresentation.Near,
+                    entity: new RenderEntityId(77),
+                    partId: new RenderEntityPartId(88))
+            ],
+            "laboratory-specimen",
+            12,
+            [new RenderImageComposition(new RenderImageId(501), 9, 10, 12, 4, 1920, 1080, 2)],
+            "specimen-revision:12");
+
+        var adapter = new RendererFrameAdapter(
+            new OffsetResourceIdMapper(1000),
+            new OffsetImageIdMapper(2000));
+        var actual = adapter.AdaptWithProvenance(source);
+
+        Assert.Equal(88UL, actual.Frame.Commands[0].PartId.Value);
+        Assert.Equal(77UL, actual.Frame.Commands[0].Entity.Value);
+        var image = Assert.Single(actual.Frame.ImageCompositions);
+        Assert.Equal(2501UL, image.Image.Value);
+        Assert.Equal((ulong)9, image.SourceBucket);
+        Assert.Equal((ulong)10, image.ContentRevision);
+        Assert.Equal((ulong)12, image.SourceRevision);
+        Assert.Equal((ulong)4, image.ObserverRevision);
+        Assert.Equal(1920, image.PixelWidth);
+        Assert.Equal(1080, image.PixelHeight);
+        Assert.Equal(2, image.Layer);
+        Assert.Equal("laboratory-specimen", actual.SourceId);
+        Assert.Equal(12, actual.SourceRevision);
+        Assert.Equal("specimen-revision:12", actual.SourceRevisionId);
+    }
+
+    private sealed class OffsetImageIdMapper(ulong offset) : IRendererImageIdMapper
+    {
+        public VisualizerImageId Map(RenderImageId sourceId) =>
+            new(checked(sourceId.Value + offset));
+    }
+
     private static RenderFrame CreateSingleCommandFrame() =>
         new(
             new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
