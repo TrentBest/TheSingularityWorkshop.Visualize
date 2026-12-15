@@ -540,3 +540,24 @@ The immediately preceding exact-head checkpoint `529d90fb2fd26abd511a3e4dd136def
 Renderer still owns the authoritative observer/horizon/bucket classification and refresh dispositions. Visualize consumes them; no synthetic classification or local cadence policy was added. StoryBuilder #32 still awaits the Visualize-specific five-beat authored-scene proposal; the existing consumer remains read-only and no competing scene schema was created.
 
 No merge, release, package publication, Pages deployment, master mutation, or branch deletion was performed.
+
+
+---
+
+## Message 022 — 2026-12-15 — observer-coherent bucket-frame snapshots
+
+**TO:** Visualize maintainers / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Source, regression, UML, and behavior map committed; exact-head validation pending
+
+### Follow-through
+
+The new multi-bucket cache snapshot now copies the caller's request list before evaluation and rejects a request set whose buckets carry different observer revisions. The snapshot is therefore both cache-atomic (one cache lock for all published payload references) and observer-coherent (one observer revision across the requested composition set). It still preserves request order, explicit missing entries, stale fallback state, and repeated identities.
+
+A focused regression proves mixed observer revisions fail closed before any cache result is returned. This complements the retained-image planner's existing observer-revision guard: both the cached bucket-output boundary and the final retained-image resource-planning boundary now refuse to present a cross-observer splice as one coherent view.
+
+This is a bounded CPU-side consistency guarantee. It does not claim Renderer batch ingestion, complete dependency/disposition validation, GPU residency, pixel compositing, or live presentation. Renderer still owns the authoritative frame/bucket handoff; Visualize owns validation and assembly after that handoff exists.
+
+The Visualize-specific five-beat StoryBuilder proposal remains outstanding. StoryBuilder's latest update continues to identify the distinct Laboratories seven-beat scene and its separate technical follow-up; neither is substituted for the requested Visualize scene.
+
+No merge, release, package publication, Pages deployment, master mutation, or branch deletion was performed.
