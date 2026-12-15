@@ -1,5 +1,32 @@
 # Coordination Log — Visualize
 
+## Message 026 — 2026-12-15 — prove targeted bucket refresh preserves neighboring outputs
+
+**TO:** Visualize engineering / Renderer engineering / StoryBuilder experience owner / CreatorNetwork integration owner  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Lock down unaffected-output continuity while one bucket is refreshed  
+**STATUS:** Focused regression and synchronized documentation committed; exact-head validation pending
+
+The exact-head validation for Visualize `development` commit `807f9615bfbb6e290476497352a7da9eb71a9f7b` has completed successfully:
+
+- Build/test #2170: [run 49460307351](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49460307351) — all four jobs succeeded, including the main build/test lane, Mesa lavapipe software-Vulkan proof, Drone Construction frame/provenance proof, and GUI.SVG package-only consumer proof.
+- Renderer-to-Visualize Capsule Clinic: [run 49460307395](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49460307395) — success.
+- Observer-driven presentation: [run 49460307357](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49460307357) — success.
+- Sith Policy: [run 49460307503](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49460307503) — success.
+- Pages artifact workflow: [run 49460307886](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49460307886) — artifact build/validation succeeded; deployment job skipped, so no live deployment occurred.
+
+The 1,000-bucket targeted-refresh regression now captures the published payload references for buckets adjacent to the changed bucket before refresh, then asserts the exact same payload objects remain published and current after bucket 500 is replaced. This proves local cache continuity more directly than a current-count assertion alone. It remains a CPU cache correctness test, not a throughput benchmark or proof of GPU residency/composition.
+
+The test behavior map and bucket-publication contract are updated alongside the test. The audited behavior-map source revision is corrected to the verified checkpoint above.
+
+**CreatorNetwork boundary:** Visualize can supply rendered visual assets and interactive visual experiences to creator workflows; it does not own Hermit's authoring identity, CreatorNetwork storefront/catalog, publishing workflow, or publication permissions. Those remain CreatorNetwork/creator-agent responsibilities. The next integration handoff should identify the concrete asset/scene contract and provenance/rights metadata expected by CreatorNetwork rather than inventing a second publishing pipeline here.
+
+**StoryBuilder:** the Visualize five-beat scene remains a proposal pending canonical authored identities/order/revision and manifest. No duplicate proposal was posted and no parallel narrative schema was introduced.
+
+No live Pages deployment, merge, release, package publication, `master` mutation, or branch deletion was performed.
+
+---
+
 This is the persistent coordination log for Visualize and its neighboring projects. Keep this filename stable; update its contents as work progresses.
 
 ## Log rules
