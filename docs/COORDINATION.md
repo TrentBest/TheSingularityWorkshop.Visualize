@@ -590,3 +590,36 @@ The UML pages for Visualizer frames, retained images, the image planner, and the
 The earlier 529d90f checkpoint remains the last fully green exact-head set; its Pages artifact built and deploy was skipped. The newer source/test/doc sequence is awaiting exact-head Actions validation. Do not carry forward older green results as proof for these changes.
 
 StoryBuilder #32 still awaits the separate Visualize-specific five-beat authored scene. The Laboratories seven-beat proposal remains distinct. No Pages deployment, merge, release, package publication, master mutation, or branch deletion was performed.
+
+
+---
+
+## Message 024 — 2026-12-15 — Laboratories observer-selected Vulkan proof validated
+
+**TO:** Visualize maintainers / Renderer integration / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Exact-head build and integration proof workflows green; Pages deployment not performed
+
+### Exact-head validation
+
+Visualize development commit a6ba5b0229c7fd66f3a945eb37a39cfa378b6dc6 excludes the cross-repository Laboratories source checkout from the Visualize production compilation glob. Laboratories source remains an input to its dedicated consumer proof project rather than becoming accidental Visualize domain source.
+
+All exact-head workflows completed successfully:
+- Build and test #2169, including native Mesa lavapipe Vulkan upload/readback, compute-to-render, indexed draw, deterministic Laboratories manifest/pixel validation, the broad SVG integration/coverage suite, and GUI.SVG package-only consumer proof.
+- Observer-driven Renderer-to-Visualize presentation proof #1247.
+- Capsule Clinic Renderer-to-Visualize proof #1017.
+- Sith Policy #963.
+
+The Drone Construction frame/provenance proof also passed within build/test. These are software-Vulkan and deterministic integration proofs; they do not establish physical-GPU execution, performance, production LOD mesh generation, or a complete persistent GPU bucket compositor.
+
+### Laboratories → Renderer → Visualize path
+
+The Vulkan proof consumes the graphics-free Laboratories source projection, obtains observer-selected representation from Renderer, preserves source revision and semantic entity/part identity through the Visualize adapter, resolves Visualize-owned geometry resources, encodes the selected workload, and exercises the existing software-Vulkan proof path. Interactive/Near/Distant use distinct deterministic resource/index budgets. The fixture demonstrates changed selected work after observer movement; repeated-triangle content remains a deterministic workload fixture, not production LOD geometry.
+
+### Remaining cross-repository gates
+
+- Renderer #29 still owns the outstanding candidate-to-horizon/bucket/cadence composition and immutable observer/horizon/bucket frame-batch contract. Visualize must consume that authoritative handoff rather than infer bucket policy.
+- StoryBuilder #32 still needs a distinct Visualize-specific five-beat authored scene and versioned neutral contract. The Laboratories seven-beat proposal remains separate and is not reused. The consumer should pin the accepted authored bytes and digest when StoryBuilder provides them.
+- Visualize's own next implementation gate remains complete multi-layer bucket composition with independent source/membership/resource/observer/dependency/freshness revisions, last-valid-output continuity, targeted invalidation, and depth/coverage-aware reuse. CPU reference behavior and GPU execution must be evidenced separately.
+
+No Pages deployment, merge, release, package publication, master mutation, or branch deletion was performed. The Pages artifact workflow was not triggered by this source-only correction; no live deployment is claimed.
