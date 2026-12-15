@@ -795,18 +795,6 @@ static (VisualizerWorkloadBytes Workload, RendererHandoffEvidence Evidence) Enco
     return (CombineWorkloads(resolved.Select(VisualizerWorkloadEncoder.Encode).ToArray()), evidence);
 }
 
-sealed record RendererHandoffEvidence(
-    string SourceId,
-    long SourceRevision,
-    string SourceRevisionId,
-    Vector3 FirstObserverPosition,
-    IReadOnlyList<string> FirstObserverRepresentations,
-    int FirstObserverIndexWork,
-    Vector3 MovedObserverPosition,
-    IReadOnlyList<string> MovedObserverRepresentations,
-    int MovedObserverIndexWork,
-    bool ObserverMovementChangedSelection,
-    IReadOnlyList<object> SemanticMappings);
 
 static ulong StableEntityId(string semanticId)
 {
@@ -844,3 +832,16 @@ static VisualizerWorkloadBytes CombineWorkloads(IReadOnlyList<VisualizerWorkload
 
     return new VisualizerWorkloadBytes(vertices.ToArray(), indices.ToArray(), instances.ToArray());
 }
+
+sealed record RendererHandoffEvidence(
+    string SourceId,
+    long SourceRevision,
+    string SourceRevisionId,
+    Vector3 FirstObserverPosition,
+    IReadOnlyList<string> FirstObserverRepresentations,
+    int FirstObserverIndexWork,
+    Vector3 MovedObserverPosition,
+    IReadOnlyList<string> MovedObserverRepresentations,
+    int MovedObserverIndexWork,
+    bool ObserverMovementChangedSelection,
+    IReadOnlyList<object> SemanticMappings);
