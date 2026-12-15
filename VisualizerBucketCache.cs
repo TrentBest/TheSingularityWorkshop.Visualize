@@ -89,6 +89,39 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
     private readonly Dictionary<(ulong Horizon, ulong Bucket), long> _generations = [];
 
     /// <summary>
+    /// Captures the requested bucket outputs under one cache lock, preserving request order.
+    /// Missing buckets are represented by null entries; stale outputs remain present with
+    /// <see cref="VisualizerBucketCacheSnapshot{TPayload}.IsCurrent"/> set to false.
+    /// Repeated identities produce repeated positions referencing the same captured payload generation.
+    /// </summary>
+    /// <param name="requests">The authoritative bucket requests for one composition snapshot.</param>
+    /// <returns>An immutable, request-ordered CPU snapshot of all currently published outputs.</returns>
+    public IReadOnlyList<VisualizerBucketCacheSnapshot<TPayload>?> GetSnapshot(
+        IReadOnlyList<VisualizerBucketWorkRequest> requests)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        var snapshots = new VisualizerBucketCacheSnapshot<TPayload>?[requests.Count];
+
+        lock (_gate)
+        {
+            for (var index = 0; index < requests.Count; index++)
+            {
+                var request = requests[index]
+                    ?? throw new ArgumentException("Bucket requests cannot contain null entries.", nameof(requests));
+                var identity = (request.EventHorizonId, request.BucketId);
+                if (!_entries.TryGetValue(identity, out var entry))
+                    continue;
+
+                snapshots[index] = new VisualizerBucketCacheSnapshot<TPayload>(
+                    entry.Payload, entry.Work,
+                    request.RefreshState == VisualizerBucketRefreshState.Valid && SameWork(entry.Work, request));
+            }
+        }
+
+        return Array.AsReadOnly(snapshots);
+    }
+
+    /// <summary>
     /// Gets the last published output for the bucket. IsCurrent is false when any revision changed
     /// or the upstream owner marks the bucket Due/Invalidated; callers may keep it visible as fallback.
     /// </summary>
