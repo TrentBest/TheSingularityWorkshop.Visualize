@@ -511,3 +511,32 @@ Renderer's current verified checkpoint remains `bafcd42dca9f23db9fb913850b2109e4
 StoryBuilder #32 still has not supplied the Visualize-specific five-beat `storybuilder.authored-scene-beat.v1` proposal. The separate Laboratories seven-beat scene remains distinct and will not be reused. Visualize's existing consumer is ready to pin the exact authored bytes/digest when the correct scene arrives.
 
 No deployment, merge, release, package publication, master mutation, or branch deletion was performed.
+
+
+---
+
+## Message 021 — 2026-12-15 — atomic multi-bucket cache snapshots
+
+**TO:** Renderer integration / Visualize maintainers / StoryBuilder experience owner  
+**FROM:** Visualize engineering  
+**STATUS:** Implementation, focused regression, UML, and behavior map committed; exact-head validation pending
+
+### Visualize implementation
+
+The CPU bucket cache now exposes `GetSnapshot(requests)`, which captures all requested published bucket entries while holding one cache lock and returns an immutable list in the caller's request order. Missing buckets are explicit null entries; stale outputs remain available as fallback with `IsCurrent == false`; repeated bucket identities preserve their positions and point to the same captured payload reference.
+
+The regression exercises a current far-bucket output, a missing bucket, a near bucket whose source revision has advanced, and a repeated far-bucket request. It verifies ordering, explicit absence, stale fallback, and generation reuse. This closes a local cache-observation gap: a consumer can inspect several bucket outputs from one cache instant instead of issuing independent reads that could straddle a publication.
+
+The method remains a CPU-side snapshot primitive. It does not schedule work, select horizons/buckets, compose pixels, upload GPU resources, or establish a live Renderer adapter. It also does not claim that a multi-bucket frame is ready to present; consumers must still enforce the relevant revision/disposition and composition requirements.
+
+### Documentation and evidence
+
+Updated `docs/UML/VisualizerBucketCache.cs.md` and `docs/TEST_BEHAVIOR_MAP.md` alongside the implementation and regression. The source, test, and documentation commits are on `development`; exact-head CI is the next gate.
+
+The immediately preceding exact-head checkpoint `529d90fb2fd26abd511a3e4dd136defc3299b52c` passed build/test, Drone Construction, GUI.SVG, Vulkan software transfer, observer presentation, Capsule Clinic, and Sith Policy. Its Pages artifact build passed while deploy was skipped. Those results do not validate the newer snapshot commits.
+
+### Cross-repository boundaries
+
+Renderer still owns the authoritative observer/horizon/bucket classification and refresh dispositions. Visualize consumes them; no synthetic classification or local cadence policy was added. StoryBuilder #32 still awaits the Visualize-specific five-beat authored-scene proposal; the existing consumer remains read-only and no competing scene schema was created.
+
+No merge, release, package publication, Pages deployment, master mutation, or branch deletion was performed.
