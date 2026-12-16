@@ -1,3 +1,22 @@
+## Current engineering checkpoint — 2026-12-15
+
+**Exact Visualize development head:** `0d03a083993ebf8120f8878e649613243558d45e`. This is the current `development` branch head at this checkpoint.
+
+**Exact-head validation is green:**
+- [Build and test #2211](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069707) — build/test, coverage, GUI.SVG integration, Renderer/Vulkan transfer proof, Laboratories scene evidence, and cross-consumer construction-frame proof passed.
+- [Observer-driven Renderer → Visualize proof #1289](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069695) — passed.
+- [Capsule Clinic Renderer proof #1059](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069593) — passed.
+- [Sith Policy #1005](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069604) — passed.
+- [Pages workflow #513](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499070942) — artifact assembly, cinematic/lab-console checks, Starbase geometry/observer checks, UML coverage, Jazz Hands stamping, and artifact upload passed. The deploy job was **skipped by design**: this run was a push, while `.github/workflows/pages.yml` requires an explicit `workflow_dispatch` on `development` with `deploy: true`. No live deployment is claimed or performed.
+
+**StoryBuilder contract state:** the canonical `storybuilder.authored-scene-beat.v1` contract, schema, C# model, and deterministic exporter are available on StoryBuilder `development`. Visualize's consumer parser hardening and regression tests are included in this green head. The exact StoryBuilder-authored export for **The Image Is Current; the World Is Not Rebuilt** remains outstanding; its five beats remain proposed, not canon. Visualize is waiting for the exact manifest bytes, scene/revision identity, and digest before pinning the authored sequence to its Laboratory Console.
+
+**Remaining implementation seam:** the C# Renderer adapter, backend-neutral frame/resource contracts, CPU/SVG backend, and native software-Vulkan evidence exist. The reusable browser WebGPU backend/host that consumes the adapted `VisualizerFrame`, logical resource catalog, and Renderer provenance sidecar does not yet exist. Starbase 01 remains a separate procedural WebGPU consumer. Renderer retains observer-relative selection; Visualize owns presentation execution; the experience host owns camera/input lifecycle; Physics owns physical collision/contact.
+
+**Safety/branch boundary:** work remains on `development`. No merge, release, package publication, `master` mutation, branch deletion, or Pages deployment was performed. The Pages artifact is ready for review, but publishing requires the explicit manual deployment input described above.
+
+---
+
 ## Current engineering snapshot — 2026-12-12
 
 **Visualize implementation checkpoint:** `9bd7e598c4c62c9dab810d24762514ef2aed8b6b` (the development head immediately before this handoff refresh).
