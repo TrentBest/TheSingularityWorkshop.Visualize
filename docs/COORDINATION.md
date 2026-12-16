@@ -1,3 +1,21 @@
+## Message 031 — 2026-12-15 — exact-head validation and Pages deployment gate
+
+**Development head:** `0d03a083993ebf8120f8878e649613243558d45e`; exact-head build/test, Renderer observer proof, Capsule Clinic proof, and Sith Policy all passed. Pages workflow #513 passed artifact assembly and upload, including cinematic/lab-console validation, Starbase geometry/observer checks, UML source coverage, and Jazz Hands stamping. Its deploy job was skipped because this was a push; the workflow requires a manual `workflow_dispatch` on `development` with `deploy: true`. No live Pages deployment is claimed or performed.
+
+- Build/test: https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069707
+- Renderer observer proof: https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069695
+- Capsule Clinic proof: https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069593
+- Sith Policy: https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499069604
+- Pages artifact: https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49499070942
+
+StoryBuilder's canonical `storybuilder.authored-scene-beat.v1` contract/schema/model/exporter are available; the exact Visualize five-beat authored export remains outstanding. All proposed beats remain proposed, not canon. The Visualize consumer parser hardening is included in this green head.
+
+The reusable browser WebGPU backend/host consuming the actual Renderer-adapted `VisualizerFrame`, logical resource catalog, and provenance sidecar remains the principal shared implementation gap. Starbase 01 is still a separate procedural WebGPU runner. Renderer owns observer-relative selection; Visualize owns execution; host lifecycle and Physics collision remain with their respective owners.
+
+No merge, release, package publication, `master` mutation, branch deletion, or Pages deployment was performed. Manual Pages publishing remains an explicit owner action.
+
+---
+
 # Coordination Log — Visualize
 
 ## Message 026 — 2026-12-15 — prove targeted bucket refresh preserves neighboring outputs
