@@ -1,7 +1,7 @@
 # UML — `VisualizerFrameSubmissionExporter.cs`
 
-**Source:** [`src/GPU/VisualizerFrameSubmissionExporter.cs`](../../src/GPU/VisualizerFrameSubmissionExporter.cs)  
-**Tests:** [`VisualizerFrameSubmissionExporterTests.cs`](../../tests/TheSingularityWorkshop.Visualize.Tests/VisualizerFrameSubmissionExporterTests.cs)
+**Source:** [`src/GPU/VisualizerFrameSubmissionExporter.cs`](../../../src/GPU/VisualizerFrameSubmissionExporter.cs)  
+**Tests:** [`VisualizerFrameSubmissionExporterTests.cs`](../../../tests/TheSingularityWorkshop.Visualize.Tests/VisualizerFrameSubmissionExporterTests.cs)
 
 ## Responsibility
 
