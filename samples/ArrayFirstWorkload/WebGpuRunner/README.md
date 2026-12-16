@@ -51,3 +51,10 @@ The runner loads `dataset-manifest.json`, then fetches `vertices.f32le`, `indice
 - The 80-byte format is the logical reference layout; the WGSL storage struct must stay aligned to that stride.
 
 Use this as the first end-to-end GPU consumer of shared workload bytes and the first policy-driven near/far upload-cadence experiment. Do not select a backend or infer production performance from this proof alone.
+
+
+## Visualize frame submission decoder
+
+`browser-submission.mjs` is the first browser-side consumer boundary for the backend-neutral `visualize.browser-submission.v1` envelope emitted by Visualize core. It accepts JSON text or an already parsed object and fails closed on an unknown schema, malformed source provenance, non-finite matrices/vectors, duplicate logical resource IDs, unsupported layouts/representations, missing resources, and invalid indexed or instanced ranges. Resource IDs are restricted to JavaScript safe integers in this v1 decoder so JSON number parsing cannot silently alias distinct 64-bit identifiers.
+
+This module is deliberately a **CPU contract decoder**, not yet a WebGPU backend. It does not acquire a canvas/device, create GPU buffers, upload revision deltas, submit render passes, composite retained-image pixels, or own resize/device-loss/disposal. The existing Array-First runner remains a separate shared-array workload demonstration; it does not yet render this Visualize frame envelope. Node regression tests exercise valid payloads and malformed/range-boundary cases in the repository build.
