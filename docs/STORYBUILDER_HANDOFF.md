@@ -1,3 +1,19 @@
+## Current engineering checkpoint — 2026-12-16
+
+**Development checkpoint:** `bb6818a0ef5b6c04ebfe3b1d8ef6ac02865646dd` (documentation update; the implementation commits immediately preceding it are `f5e5825`, `31fb735`, `30086e0`, `e33382c`, and `89f789f`).
+
+**New browser transport implementation:** Visualize now has `VisualizerFrameSubmissionExporter` in `src/GPU` and focused tests in `tests/TheSingularityWorkshop.Visualize.Tests`. It emits versioned `visualize.browser-submission.v1` JSON after resolving/validating the frame against the host resource provider. The envelope retains ordered commands, logical resource IDs and revisions, geometry/material/instance snapshots, representation, semantic entity/part IDs, retained-image composition provenance, and generic source provenance. Layout and matrix conventions are documented in [GPU Backend Implementation](GPU_BACKEND_IMPLEMENTATION.md) and [the exporter UML](UML/VisualizerFrameSubmissionExporter.cs.md).
+
+**Evidence status:** build/test run [#49695356678](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49695356678) and Renderer/Capsule Clinic proof runs are queued for implementation checkpoint `89f789f`; no result is claimed yet. The subsequent documentation commits are newer than that queued run and require their own exact-head validation. Earlier exact-head validation on `b7bfdbc` passed all five workflows, including Pages artifact assembly/upload; the deploy job was skipped by design.
+
+**Remaining backend work:** this exporter is a CPU transport seam, not the browser WebGPU backend. There is still no WebGPU consumer that decodes this envelope, uploads changed resource revisions, submits the actual adapted Renderer frame, or proves browser pixels/resize/disposal. The Starbase 01 sample remains a separate procedural scene and does not yet consume the envelope. Renderer retains observer-relative policy; Visualize owns manifestation and backend execution; host/Experiences own camera/input/focus/lifecycle; Physics owns physical collision/contact.
+
+**StoryBuilder:** the canonical `storybuilder.authored-scene-beat.v1` contract/schema/model/exporter remain available. The exact authored export for **The Image Is Current; the World Is Not Rebuilt** is still outstanding. Its five beats remain proposed, not canon; Visualize will not substitute the Laboratories or Physics proposals.
+
+**Boundaries:** work remains on `development`. No merge, release, package publication, `master` mutation, branch deletion, or Pages deployment was performed. The Pages workflow still requires explicit manual dispatch with `deploy: true`.
+
+---
+
 ## Current engineering checkpoint — 2026-12-15
 
 **Exact Visualize development head:** `0d03a083993ebf8120f8878e649613243558d45e`. This is the current `development` branch head at this checkpoint.
