@@ -139,14 +139,14 @@ public static class VisualizerFrameSubmissionExporter
             positions[i * 3 + 2] = position.Z;
         }
 
-        return new GeometryResource(id, geometry.Revision, "position.xyz.float32", positions, geometry.Indices.ToArray());
+        return new GeometryResource(id, geometry.Revision, "position.xyz.float32", positions, "uint32", geometry.Indices.ToArray());
     }
 
     private static MaterialResource ToMaterial(ulong id, VisualizerMaterial material) =>
         new(id, material.Revision, Vector(material.BaseColor), material.IsDoubleSided);
 
     private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances) =>
-        new(id, instances.Revision, instances.Instances.Select(instance =>
+        new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
             new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray());
 
     private static float[] Vector(Vector3 value) => [value.X, value.Y, value.Z];
@@ -185,9 +185,9 @@ public static class VisualizerFrameSubmissionExporter
         int FirstInstance,
         ulong EntityId,
         ulong PartId);
-    private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, uint[] Indices);
+    private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, string IndexFormat, uint[] Indices);
     private sealed record MaterialResource(ulong Id, ulong Revision, float[] BaseColorLinear, bool IsDoubleSided);
-    private sealed record InstanceResource(ulong Id, ulong Revision, Instance[] Values);
+    private sealed record InstanceResource(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
     private sealed record ImageComposition(
         ulong ImageId,
