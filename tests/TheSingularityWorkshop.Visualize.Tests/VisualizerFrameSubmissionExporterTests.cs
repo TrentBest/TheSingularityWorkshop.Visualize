@@ -74,14 +74,14 @@ public sealed class VisualizerFrameSubmissionExporterTests
         Assert.Equal(888UL, commands[0].GetProperty("partId").GetUInt64());
 
         var geometries = root.GetProperty("geometries");
-        Assert.Single(geometries);
+        Assert.Equal(1, geometries.GetArrayLength());
         Assert.Equal("position.xyz.float32", geometries[0].GetProperty("vertexLayout").GetString());
         Assert.Equal(9, geometries[0].GetProperty("positions").GetArrayLength());
         Assert.Equal(3, geometries[0].GetProperty("indices").GetArrayLength());
         Assert.Equal(5UL, geometries[0].GetProperty("revision").GetUInt64());
 
-        Assert.Single(root.GetProperty("materials"));
-        Assert.Single(root.GetProperty("instances"));
+        Assert.Equal(1, root.GetProperty("materials").GetArrayLength());
+        Assert.Equal(1, root.GetProperty("instances").GetArrayLength());
         Assert.Equal(7UL, root.GetProperty("instances")[0].GetProperty("revision").GetUInt64());
         Assert.Equal(2, root.GetProperty("instances")[0].GetProperty("values").GetArrayLength());
     }
