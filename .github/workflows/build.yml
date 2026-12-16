@@ -440,6 +440,8 @@ jobs:
           node --check samples/Starbase01/WebGpuRunner/starbase-geometry.mjs
           node --check samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs
           node --check samples/SoldierField/WebGpuRunner/observer-api.mjs
+          node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs
+          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs
           node --test samples/ArrayFirstWorkload/WebGpuRunner/renderer-trace.test.mjs
           node --test samples/SoldierField/WebGpuRunner/soldier-geometry.test.mjs samples/SoldierField/WebGpuRunner/soldier-cut-sheet.test.mjs samples/SoldierField/WebGpuRunner/soldier-research-simulation.test.mjs
           node --test samples/SoldierField/WebGpuRunner/renderer-policy.test.mjs samples/SoldierField/WebGpuRunner/observer-api.test.mjs
