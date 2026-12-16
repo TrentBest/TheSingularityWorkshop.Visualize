@@ -4,6 +4,33 @@
 **Branch:** `development`  
 **Purpose:** Turn the existing frame/resource contracts into a verifiable, interactive GPU presentation path without confusing CPU/SVG proofs with GPU rendering.
 
+## Browser submission envelope v1 — implemented transport seam, not a WebGPU backend
+
+**Implementation:** `src/GPU/VisualizerFrameSubmissionExporter.cs`  
+**Tests:** `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerFrameSubmissionExporterTests.cs`  
+**Schema identifier:** `visualize.browser-submission.v1`
+
+The new exporter accepts an immutable `VisualizerFrame`, an `IVisualizerResourceProvider`, and a backend-neutral `VisualizerFrameProvenance`. It calls `VisualizerFrameResolver.Resolve` before serialization, so missing geometry/material/instance resources and invalid index, base-vertex, or instance ranges fail before a consumer sees the envelope. Commands remain in frame order. Referenced resource snapshots are emitted once per logical resource ID and retain their caller-managed revisions.
+
+The JSON envelope contains:
+- source ID, source revision, and optional opaque revision token;
+- observer position, view matrix, and projection matrix;
+- ordered draw commands with logical resource IDs, world transform, index/base-vertex ranges, instance range, representation, and semantic entity/part IDs;
+- position-only XYZ float32 geometry plus uint32 indices;
+- linear-space material color and double-sided flag;
+- complete instance transform/tint snapshots;
+- retained-image composition identities and their bucket/content/source/observer revision metadata.
+
+**Wire layouts:** matrices are serialized as System.Numerics row-major `M11..M44` float arrays. A browser consumer using WGSL column-vector multiplication can place those 16 values directly into a column-major `mat4x4`; the resulting transpose preserves System.Numerics row-vector transform semantics. Geometry v1 is `position.xyz.float32`; indices are `uint32`; instances are `matrix4x4.row-major.float32+rgba.float32`. Materials use linear RGBA. The first layout intentionally does not transmit normals, UVs, or per-vertex colors. Retained-image entries carry identity/provenance only; their pixel payload remains a host-resolved resource.
+
+**What this proves:** deterministic, validated CPU-side transport from the existing frame/resource contracts into a versioned browser-facing envelope, with semantic identity and provenance preserved.
+
+**What it does not prove:** a browser WebGPU backend, canvas/context ownership, shader/pipeline creation, GPU upload/revision caching, indexed/instanced GPU submission, pixel correctness/readback, resize/device-loss/disposal, FPS host lifecycle, or physical-GPU performance. It does not manufacture Renderer bucket identities or refresh dispositions. The standalone Starbase 01 sample remains a separate procedural WebGPU scene and does not consume this envelope yet.
+
+The next implementation slice is a browser-owned WebGPU consumer for this exact v1 envelope, beginning with deterministic decoding and one indexed draw, then resource revision reuse, instancing, depth/clipping, pixel evidence, and host lifecycle. Keep the host responsible for camera/input/focus/resize/disposal coordination and keep Renderer responsible for observer-relative policy.
+
+---
+
 ## Current baseline
 
 Visualize already defines geometry, materials, resource IDs, draw commands, views, frames, a public `Visualizer.RenderAsync(frame)` entry point, and a GUI.SVG integration. The repository also generates a perspective-projected 3D mesh proof from C#.
