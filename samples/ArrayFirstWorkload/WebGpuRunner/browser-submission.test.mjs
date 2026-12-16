@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseVisualizerBrowserSubmission } from "./browser-submission.mjs";
+
+const matrix = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const fixture = () => ({
+  schema: "visualize.browser-submission.v1",
+  source: { sourceId: "fixture", sourceRevision: 2, sourceRevisionId: "rev:2" },
+  view: { observerPosition: [0,0,5], viewMatrix: matrix, projectionMatrix: matrix },
+  commands: [{
+    geometryId: 10, materialId: 20, worldTransform: matrix,
+    indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
+    instanceResourceId: 30, instanceCount: 1, firstInstance: 0, entityId: 7, partId: 8
+  }],
+  geometries: [{ id: 10, revision: 1, vertexLayout: "position.xyz.float32", positions: [0,0,0,1,0,0,0,1,0], indexFormat: "uint32", indices: [0,1,2] }],
+  materials: [{ id: 20, revision: 1, baseColorLinear: [1,1,1,1], isDoubleSided: false }],
+  instances: [{ id: 30, revision: 1, instanceLayout: "matrix4x4.row-major.float32+rgba.float32", values: [{ worldTransform: matrix, colorLinear: [1,1,1,1] }] }],
+  imageCompositions: [{ imageId: 1, sourceBucket: 2, contentRevision: 3, sourceRevision: 4, observerRevision: 5, pixelWidth: 16, pixelHeight: 16, layer: 0 }]
+});
+
+test("accepts a complete v1 submission and JSON text", () => {
+  const value = fixture();
+  assert.equal(parseVisualizerBrowserSubmission(value).schema, value.schema);
+  assert.equal(parseVisualizerBrowserSubmission(JSON.stringify(value)).commands.length, 1);
+});
+
+test("rejects unknown schema versions and malformed JSON", () => {
+  const value = fixture(); value.schema = "visualize.browser-submission.v2";
+  assert.throws(() => parseVisualizerBrowserSubmission(value), /schema/);
+  assert.throws(() => parseVisualizerBrowserSubmission("{"), /JSON/);
+});
+
+test("rejects missing resources, duplicate IDs, and unsafe integer IDs", () => {
+  const missing = fixture(); missing.commands[0].geometryId = 999;
+  assert.throws(() => parseVisualizerBrowserSubmission(missing), /geometry resource 999 is missing/);
+  const duplicate = fixture(); duplicate.geometries.push({ ...duplicate.geometries[0] });
+  assert.throws(() => parseVisualizerBrowserSubmission(duplicate), /duplicate resource ID/);
+  const unsafe = fixture(); unsafe.geometries[0].id = Number.MAX_SAFE_INTEGER + 1;
+  assert.throws(() => parseVisualizerBrowserSubmission(unsafe), /safe integer/);
+});
+
+test("rejects out-of-range indices, base vertices, and instance spans", () => {
+  const badIndex = fixture(); badIndex.geometries[0].indices[2] = 99;
+  assert.throws(() => parseVisualizerBrowserSubmission(badIndex), /outside the vertex array/);
+  const badBase = fixture(); badBase.commands[0].baseVertex = 1;
+  assert.throws(() => parseVisualizerBrowserSubmission(badBase), /effective vertex index/);
+  const badInstances = fixture(); badInstances.commands[0].instanceCount = 2;
+  assert.throws(() => parseVisualizerBrowserSubmission(badInstances), /instance range/);
+});
+
+test("rejects non-finite transforms and unsupported representation/layout values", () => {
+  const badTransform = fixture(); badTransform.commands[0].worldTransform[0] = Infinity;
+  assert.throws(() => parseVisualizerBrowserSubmission(badTransform), /finite float/);
+  const badRepresentation = fixture(); badRepresentation.commands[0].representation = "physics";
+  assert.throws(() => parseVisualizerBrowserSubmission(badRepresentation), /representation/);
+  const badLayout = fixture(); badLayout.instances[0].instanceLayout = "unknown";
+  assert.throws(() => parseVisualizerBrowserSubmission(badLayout), /instance layout/);
+});
+
+test("rejects inconsistent source provenance and invalid retained-image metadata", () => {
+  const badSource = fixture(); badSource.source.sourceId = null;
+  assert.throws(() => parseVisualizerBrowserSubmission(badSource), /non-zero revision requires/);
+  const badImage = fixture(); badImage.imageCompositions[0].pixelWidth = 0;
+  assert.throws(() => parseVisualizerBrowserSubmission(badImage), /positive integer/);
+});
