@@ -1,3 +1,17 @@
+## Message 033 — 2026-12-16 — exporter validation corrections
+
+The first exact-head validation exposed three mechanical issues in the new submission slice; all are corrected on `development`:
+
+- The exporter tests now assert JSON array lengths through `JsonElement.GetArrayLength()` rather than passing `JsonElement` to xUnit's enumerable assertion overload.
+- The exporter UML companion now follows the enforced path-preserving convention at `docs/UML/GPU/VisualizerFrameSubmissionExporter.cs.md`, and the UML index links that page.
+- The companion's source/test links are corrected for its nested GPU directory; the misplaced duplicate page was removed.
+
+The failed build/test run was #2222 (three compile errors, all in those test assertions). The failed Pages artifact run was #519 (all cinematic/Starbase checks passed; UML path coverage rejected the misplaced page). Neither failure indicates a Renderer observer or Capsule Clinic regression: those independent proofs passed. A subsequent exact-head workflow run is required to establish that these corrections are green. Do not treat the earlier queued run as validation of the corrected head.
+
+The browser submission exporter remains CPU-side transport only. The next implementation milestone remains a browser consumer that decodes the v1 envelope and performs a real indexed draw on a host-supplied WebGPU surface; no pixel parity or host lifecycle claim is made yet. StoryBuilder's exact authored Visualize manifest is still outstanding, and the five-beat arrival remains proposed rather than canon. Pages deployment remains behind the explicit manual approval gate.
+
+---
+
 ## Message 032 — 2026-12-16 — browser submission envelope v1
 
 **Development checkpoint:** `89f789f70c58445a527d0c3288df72ec591dbe82` for the implementation slice; follow-up documentation commits record the same work.
