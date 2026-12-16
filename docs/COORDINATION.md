@@ -1,3 +1,21 @@
+## Message 032 — 2026-12-16 — browser submission envelope v1
+
+**Development checkpoint:** `89f789f70c58445a527d0c3288df72ec591dbe82` for the implementation slice; follow-up documentation commits record the same work.
+
+Visualize now contains a versioned CPU-side browser submission exporter:
+- `src/GPU/VisualizerFrameSubmissionExporter.cs` emits `visualize.browser-submission.v1`.
+- `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerFrameSubmissionExporterTests.cs` exercises ordered commands, resource deduplication, logical IDs/revisions, matrix layout, semantic entity/part identity, and source provenance.
+- The exporter calls `VisualizerFrameResolver.Resolve` before serialization, so missing resources and invalid index/base-vertex/instance ranges fail before transport.
+- `docs/GPU_BACKEND_IMPLEMENTATION.md` and `docs/UML/VisualizerFrameSubmissionExporter.cs.md` describe the wire layout and evidence boundary.
+
+This is the first real shared transport seam for Profiles, raWWar, and other consumers. It is not yet a WebGPU renderer: no browser decoder, GPU upload/revision cache, actual indexed/instanced submission, pixel/readback proof, or browser host lifecycle is claimed. The Starbase 01 sample remains procedural and does not consume this envelope. Renderer observer policy and host/Physics responsibilities remain unchanged.
+
+Build/test [#2217](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49695356678), Observer proof [run](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49695356723), and Capsule Clinic proof [run](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49695356688) were queued at the implementation checkpoint; results are pending. The docs-only follow-up commits require exact-head validation as well.
+
+StoryBuilder's canonical v1 contract remains the source of authored narrative truth. The exact Visualize five-beat export is still outstanding; no local proposal is promoted to canon. No merge, release, package publication, `master` mutation, branch deletion, or Pages deployment was performed.
+
+---
+
 ## Message 031 — 2026-12-15 — exact-head validation and Pages deployment gate
 
 **Development head:** `0d03a083993ebf8120f8878e649613243558d45e`; exact-head build/test, Renderer observer proof, Capsule Clinic proof, and Sith Policy all passed. Pages workflow #513 passed artifact assembly and upload, including cinematic/lab-console validation, Starbase geometry/observer checks, UML source coverage, and Jazz Hands stamping. Its deploy job was skipped because this was a push; the workflow requires a manual `workflow_dispatch` on `development` with `deploy: true`. No live Pages deployment is claimed or performed.
