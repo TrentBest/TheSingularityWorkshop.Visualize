@@ -29,7 +29,18 @@ public sealed class VisualizerFrameSubmissionExporterTests
             firstInstance: 1,
             new VisualizerEntityId(777),
             new VisualizerEntityPartId(888));
-        var frame = new VisualizerFrame(view, [command, command with { Representation = VisualizerRepresentation.Distant }]);
+        var distantCommand = new VisualizerDrawCommand(
+            new VisualizerResourceId(10),
+            new VisualizerResourceId(20),
+            Matrix4x4.Identity,
+            indexCount: 3,
+            firstIndex: 0,
+            baseVertex: 0,
+            VisualizerRepresentation.Distant,
+            new VisualizerResourceId(30),
+            instanceCount: 1,
+            firstInstance: 0);
+        var frame = new VisualizerFrame(view, [command, distantCommand]);
 
         var json = VisualizerFrameSubmissionExporter.Export(
             frame,
