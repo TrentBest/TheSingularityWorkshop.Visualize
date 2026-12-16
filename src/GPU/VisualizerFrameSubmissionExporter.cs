@@ -147,7 +147,7 @@ public static class VisualizerFrameSubmissionExporter
 
     private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances) =>
         new(id, instances.Revision, instances.Instances.Select(instance =>
-            new Instance(instance.WorldTransform is var matrix ? Matrix(matrix) : [], Vector(instance.Color))).ToArray());
+            new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray());
 
     private static float[] Vector(Vector3 value) => [value.X, value.Y, value.Z];
     private static float[] Vector(Vector4 value) => [value.X, value.Y, value.Z, value.W];
