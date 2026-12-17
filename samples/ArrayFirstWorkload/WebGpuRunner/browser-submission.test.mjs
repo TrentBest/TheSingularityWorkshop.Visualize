@@ -72,6 +72,13 @@ test("rejects out-of-range indices, base vertices, and instance spans", () => {
   assert.throws(() => parseVisualizerBrowserSubmission(badInstances), /instance range/);
 });
 
+test("rejects finite JavaScript numbers that overflow the declared float32 layouts", () => {
+  const badPosition = fixture(); badPosition.geometries[0].positions[0] = 3.5e38;
+  assert.throws(() => parseVisualizerBrowserSubmission(badPosition), /finite float32/);
+  const badMatrix = fixture(); badMatrix.view.viewMatrix[0] = 3.5e38;
+  assert.throws(() => parseVisualizerBrowserSubmission(badMatrix), /finite float32/);
+});
+
 test("rejects non-finite transforms and unsupported representation/layout values", () => {
   const badTransform = fixture(); badTransform.commands[0].worldTransform[0] = Infinity;
   assert.throws(() => parseVisualizerBrowserSubmission(badTransform), /finite float/);
