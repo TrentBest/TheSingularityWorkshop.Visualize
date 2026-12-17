@@ -6,15 +6,15 @@ const matrix = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 const fixture = () => ({
   schema: "visualize.browser-submission.v1",
   source: { sourceId: "fixture", sourceRevision: 2, sourceRevisionId: "rev:2" },
-  view: { observerPosition: [0,0,5], viewMatrix: matrix, projectionMatrix: matrix },
+  view: { observerPosition: [0,0,5], viewMatrix: [...matrix], projectionMatrix: [...matrix] },
   commands: [{
-    geometryId: 10, materialId: 20, worldTransform: matrix,
+    geometryId: 10, materialId: 20, worldTransform: [...matrix],
     indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
     instanceResourceId: 30, instanceCount: 1, firstInstance: 0, entityId: 7, partId: 8
   }],
   geometries: [{ id: 10, revision: 1, vertexLayout: "position.xyz.float32", positions: [0,0,0,1,0,0,0,1,0], indexFormat: "uint32", indices: [0,1,2] }],
   materials: [{ id: 20, revision: 1, baseColorLinear: [1,1,1,1], isDoubleSided: false }],
-  instances: [{ id: 30, revision: 1, instanceLayout: "matrix4x4.row-major.float32+rgba.float32", values: [{ worldTransform: matrix, colorLinear: [1,1,1,1] }] }],
+  instances: [{ id: 30, revision: 1, instanceLayout: "matrix4x4.row-major.float32+rgba.float32", values: [{ worldTransform: [...matrix], colorLinear: [1,1,1,1] }] }],
   imageCompositions: [{ imageId: 1, sourceBucket: 2, contentRevision: 3, sourceRevision: 4, observerRevision: 5, pixelWidth: 16, pixelHeight: 16, layer: 0 }]
 });
 
