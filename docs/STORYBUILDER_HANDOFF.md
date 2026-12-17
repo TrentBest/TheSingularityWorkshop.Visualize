@@ -1,3 +1,26 @@
+## Float32 upload-boundary validation and exact-head CI — 2026-12-17
+
+**Current Visualize development head:** `435c5408efe51883c34d7f9c53b0ad44cba2e909`.
+
+The browser-side `visualize.browser-submission.v1` decoder now rejects values that are finite JavaScript doubles but become infinity when converted to the envelope's declared float32 layouts. Geometry positions, transforms, observer vectors, and material/instance colors are checked for finite float32 representability before the immutable snapshot is returned. The geometry diagnostic now explicitly identifies the float32 requirement. Regression coverage includes overflowing geometry positions and view-matrix values.
+
+**Exact-head workflows all completed successfully:**
+- [Build and test Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978097830) — build/test, browser module and behavior contracts, GUI.SVG package proof, Vulkan software-transfer proof, and Drone construction-frame proof succeeded.
+- [Observer-driven Renderer → Visualize presentation](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978097760) — success.
+- [Capsule Clinic Renderer proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978097806) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978097886) — success.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978098085) — artifact build succeeded; deployment was skipped by the explicit `workflow_dispatch` + `deploy: true` gate. No live Pages deployment is claimed.
+
+The browser decoder remains a CPU-side validation/transport boundary, not a WebGPU backend. The actual WebGPU consumer, host-supplied surface, shader/pipeline, GPU buffer uploads, indexed draw, pixel evidence, and explicit surface/device lifecycle remain outstanding. Do not conflate the separate Array-First shared-array runner with rendering this Visualize frame envelope.
+
+**StoryBuilder:** the Visualize-specific authored scene still requires StoryBuilder's exact canonical v1 manifest bytes, scene/revision identity, and SHA-256 digest before the five-beat arrival can be treated as canon. Keep the proposal separate from other Experiences' authored scenes.
+
+**Renderer:** the browser envelope does not create Event Horizon or named bucket identity. Renderer remains authoritative for observer-relative policy; the complete immutable multi-bucket frame-batch publication contract is still an integration prerequisite for persistent bucket assembly.
+
+No deployment, merge, release, package publication, `master` mutation, or branch deletion occurred.
+
+---
+
 ## Exact-head validation and decoder immutability — 2026-12-16
 
 **Current Visualize development head:** `d27093d739c3f710f384f8dfba28d6ab8bcaac22`.
