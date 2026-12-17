@@ -1,24 +1,23 @@
 ## Exporter-to-browser WebGPU host proof — exact-head green — 2026-12-17
 
-**Current Visualize development head:** [`0ebb9e6d772e6404b1afff4b28c52e1598b90af9`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/0ebb9e6d772e6404b1afff4b28c52e1598b90af9).
+**Current Visualize development head:** [`f429307b999774a380d287c8d89504e8d23a84ff`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/f429307b999774a380d287c8d89504e8d23a84ff).
 
-The first browser frame-envelope backend now has a runnable HTML host and an exporter-backed deterministic fixture:
-- `samples/ArrayFirstWorkload/FrameEnvelopeGenerator` constructs a real `VisualizerFrame`, geometry/material catalog, and source provenance, then calls `VisualizerFrameSubmissionExporter.Export`.
-- `samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html` lets a browser host load that exact JSON file, obtain/configure its WebGPU device/canvas context, and ask Visualize to submit the first command.
+The first browser frame-envelope backend has a runnable HTML host and exporter-backed deterministic fixture:
+- `samples/ArrayFirstWorkload/FrameEnvelopeGenerator` constructs a real `VisualizerFrame`, geometry/material catalog, and source provenance, then exports with `VisualizerFrameSubmissionExporter.Export`.
+- `samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html` loads that JSON, obtains/configures its own WebGPU device and canvas context, and asks Visualize to submit the first command.
 - `browser-webgpu-backend.mjs` owns the one-draw pipeline, uniform data, revision-aware geometry buffers, diagnostics, and its own buffer disposal. The host owns device/context acquisition/configuration and teardown.
-- The build workflow generates the C# envelope, passes the exact output through `parseVisualizerBrowserSubmission`, asserts source/revision/entity/part/resource/draw fields, and uploads `visualizer-browser-frame-envelope`.
+- CI generates the C# envelope, parses that exact file through the browser decoder, asserts source/revision/entity/part/resource/draw fields, and uploads the `visualizer-browser-frame-envelope` artifact.
 
-**Exact-head workflows all completed successfully:**
-- [Build and test Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193854) — .NET build/tests, C# exporter generation, browser decoder integration, browser module syntax/behavior tests, GUI.SVG package proof, Vulkan software-transfer proof, and Drone construction-frame proof.
-- [Observer-driven Renderer → Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193770) — success.
-- [Capsule Clinic Renderer proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193766) — success.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193737) — success.
+**Exact-head workflows all completed successfully on this documentation head:**
+- [Build and test Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979886147) — success.
+- [Observer-driven Renderer → Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979886186) — success.
+- [Capsule Clinic Renderer proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979886153) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979886157) — success.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979886465) — build success; deploy skipped by the explicit gate.
 
-**Evidence limits:** this proves the C# exporter → browser decoder path and validates the WebGPU backend's intended calls against a mocked device. The new HTML page has not yet been run in a real browser for a pixel/readback artifact. The first GPU slice supports one non-instanced indexed draw without depth, multi-command composition, clipping, retained-image pixel payloads, or resize/device-loss recovery. The generator's frame is a deterministic Visualize fixture, not a live Renderer-adapted frame. No physical-GPU or performance claim is made.
+**Evidence limits:** this proves the C# exporter → browser decoder integration and validates backend command encoding against a mocked device. The HTML host has not yet been run in a real browser for pixel/readback evidence. The first GPU slice supports one non-instanced indexed draw without depth, multi-command composition, clipping, retained-image pixel payloads, or resize/device-loss recovery. The generator's frame is a deterministic Visualize fixture, not a live Renderer-adapted frame. No physical-GPU or performance claim is made.
 
-**Pages artifact:** [run 49979160728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979160728) successfully assembled the Pages artifact containing the sample host page; its deploy job was skipped by the explicit gate. No live Pages deployment is claimed.
-
-**Cross-repository boundaries:** Renderer `development` is at [`df50701`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/df50701d7aaeec2a0b8c52a592923f4235d57c49), a documentation-only alignment commit after the verified `331444e` scheduler checkpoint. The one-index/one-bucket membership-fenced scheduler is still not an atomic observer/source/multi-bucket publication envelope. StoryBuilder `development` is at [`2c84533`](https://github.com/TrentBest/StoryBuilder/commit/2c845336b99aa81f2509cb2b33389935a7f79554); its roster registration of Renderer’s Observer’s Edge is not the Visualize-authored manifest. The exact canonical v1 manifest bytes, scene/revision identity, and digest for **The Image Is Current; the World Is Not Rebuilt** remain outstanding; the Visualize five-beat arrival remains proposed, not canon.
+**Cross-repository boundaries:** Renderer `development` has the one-index/one-bucket membership-fenced scheduler, but not an atomic observer/source/multi-bucket publication envelope. StoryBuilder `development` has the canonical v1 authored-scene contract and deterministic exporter, but the exact Visualize scene manifest (bytes, scene/revision identity, SHA-256) remains outstanding. The five-beat arrival **The Image Is Current; the World Is Not Rebuilt** remains proposed, not canon. It must stay distinct from the Laboratories and Physics Observatory scenes.
 
 Visualize still has four branches: `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. The two additional branches remain untouched pending owner direction.
 
