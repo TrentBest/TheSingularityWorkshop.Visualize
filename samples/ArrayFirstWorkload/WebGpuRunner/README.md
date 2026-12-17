@@ -79,4 +79,15 @@ backend.dispose();
 
 The first slice resolves the selected command's geometry/material resources, uploads geometry only when its logical resource revision or byte size changes, applies world/view/projection matrices and linear material color, and submits one indexed non-instanced draw. Returned diagnostics retain source revision, resource revisions, representation, and entity/part identity. Unsupported instanced commands fail closed. The backend does not request an adapter, configure or resize the canvas, destroy the host device, or own the FPS host lifecycle.
 
-**Evidence boundary:** Node tests use a mocked WebGPU device to verify command encoding calls, resource reuse/replacement, fail-closed instancing, and owned-buffer disposal. They do not prove browser execution, rendered pixels, GPU readback, depth/clipping, multi-command composition, retained-image payload resolution, resize/device-loss recovery, or physical-GPU performance. The backend is not yet wired to a runnable HTML host or an exact C# exporter-produced browser fixture.
+**Run the exporter-to-browser host proof:**
+
+From the repository root:
+
+```powershell
+dotnet run --project samples/ArrayFirstWorkload/FrameEnvelopeGenerator/FrameEnvelopeGenerator.csproj --configuration Release -- ./artifacts/visualizer-frame-submission.json
+py -m http.server 8080
+```
+
+Open [http://localhost:8080/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html](http://localhost:8080/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html), choose `artifacts/visualizer-frame-submission.json`, and select **Render first command**. The page obtains/configures the browser WebGPU device/context; the backend submits the first non-instanced indexed command and reports the exact source/entity/part/resource identity. The generator deliberately creates a standalone Visualizer frame fixture; it is not a live Renderer frame.
+
+**Evidence boundary:** CI runs the .NET exporter, passes its exact JSON output through the browser decoder, validates identity/ranges, and uploads the envelope artifact. Node tests use a mocked WebGPU device to verify command encoding calls, resource reuse/replacement, fail-closed instancing, and owned-buffer disposal. These checks do not prove that the HTML host has run on a browser, rendered pixels, GPU readback, depth/clipping, multi-command composition, retained-image payload resolution, resize/device-loss recovery, or physical-GPU performance.
