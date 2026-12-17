@@ -1,3 +1,25 @@
+## First browser WebGPU indexed-draw backend — 2026-12-17
+
+**Implementation checkpoint:** Visualize `development` head [`36b64815b2a8e1019012ec781141c1e202cd5d24`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/36b64815b2a8e1019012ec781141c1e202cd5d24).
+
+Visualize now has `samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs`, a first GPU consumer for the immutable `visualize.browser-submission.v1` envelope. The host supplies a device, configured canvas context, and surface format. Visualize creates the shader/pipeline, revision-aware geometry vertex/index buffers, uniform data for world/view/projection and linear material color, and submits one indexed non-instanced draw. The backend returns source/resource/entity/part diagnostics and disposes only its own buffers. It deliberately rejects instanced commands rather than silently drawing incorrect results.
+
+**Exact-head validation all passed:**
+- [Build and test Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978676961) — .NET build/tests, browser syntax and behavior tests, GUI.SVG package proof, Vulkan software-transfer proof, and Drone construction-frame proof.
+- [Observer-driven Renderer → Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978676941) — success.
+- [Capsule Clinic Renderer proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978676959) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49978676979) — success.
+
+The new browser backend tests use a mocked WebGPU device. This verifies command encoding intent and Visualize-owned buffer lifecycle, not browser execution or pixels. There is not yet a runnable HTML host consuming C# exporter output, a browser readback/pixel artifact, depth/clipping, instancing, multi-command composition, retained-image payload resolution, or resize/device-loss recovery. The Array-First and Starbase 01 runners remain separate demonstrations and are not yet wired to this envelope.
+
+**Cross-repository source boundary:** Renderer `development` has since advanced to [`df50701`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/df50701d7aaeec2a0b8c52a592923f4235d57c49), a documentation-only alignment commit after the verified scheduler checkpoint `331444e`. The scheduler remains a one-index/one-bucket membership-fenced admission primitive, not an atomic observer/source/multi-bucket frame publication envelope. Visualize must not infer horizon/bucket identity or published freshness from a plain frame or scheduler admission.
+
+StoryBuilder `development` is now at [`2c84533`](https://github.com/TrentBest/StoryBuilder/commit/2c845336b99aa81f2509cb2b33389935a7f79554), which registers Renderer’s separate Observer’s Edge experience in its roster. This is not the requested Visualize-specific authored manifest. The exact canonical v1 manifest bytes, scene/revision identity, and digest for **The Image Is Current; the World Is Not Rebuilt** remain outstanding; the five-beat Visualize arrival remains proposed, not canon. Do not substitute Observer’s Edge, the Laboratories opening, or the Physics Observatory scene.
+
+No live Pages deployment, merge, release, package publication, `master` mutation, or branch deletion occurred.
+
+---
+
 ## Float32 upload-boundary validation and exact-head CI — 2026-12-17
 
 **Current Visualize development head:** `435c5408efe51883c34d7f9c53b0ad44cba2e909`.
