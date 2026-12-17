@@ -1,8 +1,9 @@
 const SCHEMA = "visualize.browser-submission.v1";
 const REPRESENTATIONS = new Set(["interactive", "near", "distant"]);
 const finite = value => typeof value === "number" && Number.isFinite(value);
+const finiteFloat32 = value => finite(value) && Number.isFinite(Math.fround(value));
 const integer = value => Number.isSafeInteger(value) && value >= 0;
-const vector = (value, length) => Array.isArray(value) && value.length === length && value.every(finite);
+const vector = (value, length) => Array.isArray(value) && value.length === length && value.every(finiteFloat32);
 const fail = (path, message) => { throw new TypeError(`Invalid Visualize browser submission at ${path}: ${message}`); };
 
 function immutableSnapshot(value, seen = new WeakMap()) {
@@ -97,7 +98,7 @@ export function parseVisualizerBrowserSubmission(input) {
   const geometries = uniqueResources(root.geometries, "$.geometries", (geometry, path) => {
     revision(geometry.revision, `${path}.revision`);
     if (geometry.vertexLayout !== "position.xyz.float32") fail(`${path}.vertexLayout`, "unsupported vertex layout.");
-    if (!Array.isArray(geometry.positions) || geometry.positions.length === 0 || geometry.positions.length % 3 !== 0 || !geometry.positions.every(finite))
+    if (!Array.isArray(geometry.positions) || geometry.positions.length === 0 || geometry.positions.length % 3 !== 0 || !geometry.positions.every(finiteFloat32))
       fail(`${path}.positions`, "expected a non-empty XYZ float32 array.");
     if (geometry.indexFormat !== "uint32") fail(`${path}.indexFormat`, "unsupported index format.");
     if (!Array.isArray(geometry.indices) || geometry.indices.length === 0 || !geometry.indices.every(index => integer(index) && index <= 0xffffffff))
