@@ -51,7 +51,7 @@ function revision(value, path) {
   return value;
 }
 function floats(value, length, path) {
-  if (!vector(value, length)) fail(path, `expected ${length} finite float values.`);
+  if (!vector(value, length)) fail(path, `expected ${length} finite float32 values.`);
   return value;
 }
 function uniqueResources(items, path, validate) {
