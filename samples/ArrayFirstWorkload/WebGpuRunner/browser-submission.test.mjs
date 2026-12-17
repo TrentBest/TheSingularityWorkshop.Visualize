@@ -24,6 +24,30 @@ test("accepts a complete v1 submission and JSON text", () => {
   assert.equal(parseVisualizerBrowserSubmission(JSON.stringify(value)).commands.length, 1);
 });
 
+test("returns a detached, deeply immutable validated snapshot", () => {
+  const value = fixture();
+  const parsed = parseVisualizerBrowserSubmission(value);
+
+  value.source.sourceRevision = 999;
+  value.view.observerPosition[0] = 999;
+  value.commands[0].indexCount = 0;
+  value.geometries[0].positions[0] = 999;
+  value.instances[0].values[0].colorLinear[0] = 0;
+
+  assert.equal(parsed.source.sourceRevision, 2);
+  assert.equal(parsed.view.observerPosition[0], 0);
+  assert.equal(parsed.commands[0].indexCount, 3);
+  assert.equal(parsed.geometries[0].positions[0], 0);
+  assert.equal(parsed.instances[0].values[0].colorLinear[0], 1);
+  assert.ok(Object.isFrozen(parsed));
+  assert.ok(Object.isFrozen(parsed.source));
+  assert.ok(Object.isFrozen(parsed.view.observerPosition));
+  assert.ok(Object.isFrozen(parsed.commands[0]));
+  assert.ok(Object.isFrozen(parsed.geometries[0].indices));
+  assert.ok(Object.isFrozen(parsed.instances[0].values[0]));
+  assert.throws(() => { parsed.commands[0].indexCount = 0; }, TypeError);
+});
+
 test("rejects unknown schema versions and malformed JSON", () => {
   const value = fixture(); value.schema = "visualize.browser-submission.v2";
   assert.throws(() => parseVisualizerBrowserSubmission(value), /schema/);
