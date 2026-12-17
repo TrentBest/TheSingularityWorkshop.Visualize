@@ -1,3 +1,26 @@
+## Exact-head integration closure — 2026-12-16
+
+**Current Visualize development head:** `e1a54cbda1c3dbc4f4c180baab94f82afb8bf2b3`. The browser submission decoder, regression-fixture isolation correction, and prior CPU transport documentation are present at this head.
+
+**Exact-head validation is now fully green:**
+- [Build and test #2234](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49964841873) — success, including build/test, GUI.SVG package proof, software-Vulkan transfer proof, and the Drone Construction frame integration proof.
+- [Observer-driven Renderer → Visualize presentation #1312](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49964841906) — success.
+- [Capsule Clinic Renderer proof #1082](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49964841914) — success.
+- [Sith Policy #1030](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49964841899) — success.
+- [Pages artifact build #529](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49964842204) — artifact build and upload succeeded; deploy was skipped by the explicit manual-deployment gate. This is not a live Pages deployment.
+
+The Drone Construction proof was initially red against Renderer before its membership-snapshot documentation correction. Only that failed job was rerun. The rerun checked out current development sources, restored and serially built the proof dependency graph, generated the committed Renderer → Visualize → GUI.SVG frame snapshot, verified its deterministic frame and provenance manifest, and uploaded the evidence artifact. All steps completed successfully.
+
+**Renderer boundary:** Renderer development head `3384b344810a19c422e23529c368381ccde293cc` has immutable per-bucket membership snapshots and membership-fenced refresh acceptance; its own Build/test/package, CiAi evidence, and Sith Policy checks passed. This still is not the complete observer/frame/multi-bucket publication envelope. Visualize must not synthesize Event Horizon or bucket identities, command ownership, or disposition policy. The construction-frame proof validates the existing integration path; it does not prove the missing authoritative bucket-batch contract or a persistent GPU bucket compositor.
+
+**Browser backend boundary:** the browser-side `visualize.browser-submission.v1` decoder is strict CPU-side transport validation with Node regression tests in CI. It does not create WebGPU buffers, submit GPU work, resolve retained-image pixel payloads, maintain revision-aware GPU caches, or establish physical-GPU performance. The next backend slice remains a host-supplied WebGPU surface/device and one real indexed draw, followed by revision-aware reuse, instancing, depth/clipping, retained-image payload resolution, pixel evidence, and explicit resize/device-loss/disposal lifecycle ownership.
+
+**StoryBuilder:** the canonical `storybuilder.authored-scene-beat.v1` consumer contract remains available. The exact authored Visualize scene export for **The Image Is Current; the World Is Not Rebuilt**—manifest bytes, scene/revision identity, and SHA-256 digest—remains outstanding. The five-beat sequence is still proposed, not canon. No competing local narrative schema or substitute Laboratories/Physics scene is introduced.
+
+**Delivery and governance:** Pages artifact assembly is verified; deployment remains gated behind explicit `workflow_dispatch` with `deploy: true`. No deployment, merge, release, package publication, `master` mutation, or branch deletion was performed. The two additional experience/architecture branches remain preserved pending explicit branch disposition.
+
+---
+
 ## Current engineering checkpoint — 2026-12-16
 
 **Development checkpoint:** `bb6818a0ef5b6c04ebfe3b1d8ef6ac02865646dd` (documentation update; the implementation commits immediately preceding it are `f5e5825`, `31fb735`, `30086e0`, `e33382c`, and `89f789f`).
