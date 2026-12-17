@@ -58,3 +58,25 @@ Use this as the first end-to-end GPU consumer of shared workload bytes and the f
 `browser-submission.mjs` is the first browser-side consumer boundary for the backend-neutral `visualize.browser-submission.v1` envelope emitted by Visualize core. It accepts JSON text or an already parsed object and fails closed on an unknown schema, malformed source provenance, non-finite matrices/vectors, duplicate logical resource IDs, unsupported layouts/representations, missing resources, and invalid indexed or instanced ranges. Resource IDs are restricted to JavaScript safe integers in this v1 decoder so JSON number parsing cannot silently alias distinct 64-bit identifiers.
 
 This module returns a detached, deeply immutable snapshot after validation, so later mutation of the caller's parsed input cannot invalidate the validated ranges or provenance. Values in declared float32 layouts must also remain finite after JavaScript `Math.fround` conversion, preventing finite JavaScript doubles from overflowing to GPU infinities. It is deliberately a **CPU contract decoder**, not yet a WebGPU backend. It does not acquire a canvas/device, create GPU buffers, upload revision deltas, submit render passes, composite retained-image pixels, or own resize/device-loss/disposal. The existing Array-First runner remains a separate shared-array workload demonstration; it does not yet render this Visualize frame envelope. Node regression tests exercise valid payloads and malformed/range-boundary cases in the repository build.
+
+
+## First Visualize frame-envelope WebGPU backend slice
+
+`browser-webgpu-backend.mjs` is a Visualize-owned WebGPU consumer for one command in the immutable `visualize.browser-submission.v1` envelope. It is separate from the Array-First binary-array workload runner above.
+
+A browser host supplies an already requested `GPUDevice`, an already configured `GPUCanvasContext`, and its selected canvas format:
+
+```js
+import { parseVisualizerBrowserSubmission } from "./browser-submission.mjs";
+import { createVisualizerWebGpuBackend } from "./browser-webgpu-backend.mjs";
+
+const submission = parseVisualizerBrowserSubmission(await response.text());
+const backend = createVisualizerWebGpuBackend({ device, context, format });
+const evidence = backend.render(submission, 0);
+// The host owns context/device teardown; Visualize owns backend.dispose().
+backend.dispose();
+```
+
+The first slice resolves the selected command's geometry/material resources, uploads geometry only when its logical resource revision or byte size changes, applies world/view/projection matrices and linear material color, and submits one indexed non-instanced draw. Returned diagnostics retain source revision, resource revisions, representation, and entity/part identity. Unsupported instanced commands fail closed. The backend does not request an adapter, configure or resize the canvas, destroy the host device, or own the FPS host lifecycle.
+
+**Evidence boundary:** Node tests use a mocked WebGPU device to verify command encoding calls, resource reuse/replacement, fail-closed instancing, and owned-buffer disposal. They do not prove browser execution, rendered pixels, GPU readback, depth/clipping, multi-command composition, retained-image payload resolution, resize/device-loss recovery, or physical-GPU performance. The backend is not yet wired to a runnable HTML host or an exact C# exporter-produced browser fixture.
