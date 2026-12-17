@@ -4,7 +4,7 @@
 **Branch:** `development`  
 **Purpose:** Turn the existing frame/resource contracts into a verifiable, interactive GPU presentation path without confusing CPU/SVG proofs with GPU rendering.
 
-## Browser submission envelope v1 — implemented transport seam, not a WebGPU backend
+## Browser submission envelope v1 — transport, first WebGPU consumer, and host harness
 
 **Implementation:** `src/GPU/VisualizerFrameSubmissionExporter.cs`  
 **Tests:** `tests/TheSingularityWorkshop.Visualize.Tests/VisualizerFrameSubmissionExporterTests.cs`  
