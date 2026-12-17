@@ -99,7 +99,7 @@ export function parseVisualizerBrowserSubmission(input) {
     revision(geometry.revision, `${path}.revision`);
     if (geometry.vertexLayout !== "position.xyz.float32") fail(`${path}.vertexLayout`, "unsupported vertex layout.");
     if (!Array.isArray(geometry.positions) || geometry.positions.length === 0 || geometry.positions.length % 3 !== 0 || !geometry.positions.every(finiteFloat32))
-      fail(`${path}.positions`, "expected a non-empty XYZ float32 array.");
+      fail(`${path}.positions`, "expected a non-empty XYZ array of finite float32 values.");
     if (geometry.indexFormat !== "uint32") fail(`${path}.indexFormat`, "unsupported index format.");
     if (!Array.isArray(geometry.indices) || geometry.indices.length === 0 || !geometry.indices.every(index => integer(index) && index <= 0xffffffff))
       fail(`${path}.indices`, "expected a non-empty uint32 index array.");
