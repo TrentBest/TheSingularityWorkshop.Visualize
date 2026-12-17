@@ -5,6 +5,34 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const vector = (value, length) => Array.isArray(value) && value.length === length && value.every(finite);
 const fail = (path, message) => { throw new TypeError(`Invalid Visualize browser submission at ${path}: ${message}`); };
 
+function immutableSnapshot(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) return seen.get(value);
+
+  if (Array.isArray(value)) {
+    const copy = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(immutableSnapshot(item, seen));
+    return Object.freeze(copy);
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null)
+    throw new TypeError("Visualize browser submission values must be plain JSON objects.");
+
+  const copy = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) {
+    Object.defineProperty(copy, key, {
+      value: immutableSnapshot(item, seen),
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  }
+  return Object.freeze(copy);
+}
+
 function record(value, path) {
   if (!value || typeof value !== "object" || Array.isArray(value)) fail(path, "expected an object.");
   return value;
@@ -141,5 +169,14 @@ export function parseVisualizerBrowserSubmission(input) {
     if (!Number.isSafeInteger(image.layer)) fail(`${path}.layer`, "expected a safe integer.");
   });
 
-  return Object.freeze({ schema: SCHEMA, source, view, commands: root.commands, geometries: root.geometries, materials: root.materials, instances: root.instances, imageCompositions: root.imageCompositions });
+  return immutableSnapshot({
+    schema: SCHEMA,
+    source,
+    view,
+    commands: root.commands,
+    geometries: root.geometries,
+    materials: root.materials,
+    instances: root.instances,
+    imageCompositions: root.imageCompositions
+  });
 }
