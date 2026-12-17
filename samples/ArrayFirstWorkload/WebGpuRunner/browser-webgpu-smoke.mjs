@@ -45,8 +45,7 @@ try {
     args: [
       "--enable-unsafe-webgpu",
       "--enable-features=Vulkan",
-      "--use-angle=swiftshader",
-      "--disable-vulkan-surface"
+      "--use-angle=swiftshader"
     ]
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
