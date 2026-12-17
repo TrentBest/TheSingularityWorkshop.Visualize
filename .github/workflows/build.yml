@@ -411,6 +411,35 @@ jobs:
                   raise SystemExit(f"SHA-256 mismatch for {name}")
           PY
 
+      - name: Generate C# Visualize frame envelope and validate browser transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project samples/ArrayFirstWorkload/FrameEnvelopeGenerator/FrameEnvelopeGenerator.csproj --configuration Release -- ./artifacts/visualizer-frame-submission.json
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readFile } from "node:fs/promises";
+          import { parseVisualizerBrowserSubmission } from "./samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs";
+
+          const submission = parseVisualizerBrowserSubmission(
+            await readFile("./artifacts/visualizer-frame-submission.json", "utf8"));
+          assert.equal(submission.schema, "visualize.browser-submission.v1");
+          assert.equal(submission.source.sourceId, "visualize.browser-frame-proof");
+          assert.equal(submission.commands.length, 1);
+          assert.equal(submission.commands[0].entityId, 1001);
+          assert.equal(submission.commands[0].partId, 1);
+          assert.equal(submission.commands[0].instanceResourceId, null);
+          assert.equal(submission.commands[0].indexCount, 3);
+          console.log("C# VisualizerFrameSubmissionExporter output passed the browser decoder and one-draw contract.");
+          NODE
+
+      - name: Upload C#-exported browser frame envelope
+        uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
+        with:
+          name: visualizer-browser-frame-envelope
+          path: ./artifacts/visualizer-frame-submission.json
+          if-no-files-found: error
+
       - name: Validate browser WebGPU modules and behavior contracts
         shell: bash
         run: |
