@@ -91,3 +91,8 @@ py -m http.server 8080
 Open [http://localhost:8080/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html](http://localhost:8080/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html), choose `artifacts/visualizer-frame-submission.json`, and select **Render first command**. The page obtains/configures the browser WebGPU device/context; the backend submits the first non-instanced indexed command and reports the exact source/entity/part/resource identity. The generator deliberately creates a standalone Visualizer frame fixture; it is not a live Renderer frame.
 
 **Evidence boundary:** CI runs the .NET exporter, passes its exact JSON output through the browser decoder, validates identity/ranges, and uploads the envelope artifact. Node tests use a mocked WebGPU device to verify command encoding calls, resource reuse/replacement, fail-closed instancing, and owned-buffer disposal. These checks do not prove that the HTML host has run on a browser, rendered pixels, GPU readback, depth/clipping, multi-command composition, retained-image payload resolution, resize/device-loss recovery, or physical-GPU performance.
+
+
+## Headless browser pixel smoke
+
+The build workflow now installs Playwright/Chromium and runs `browser-webgpu-smoke.mjs` against the C#-generated envelope. Chromium is launched with the SwiftShader WebGPU path; the smoke loads the standalone HTML host, submits the first draw, and captures the canvas PNG plus `browser-proof.json` under the `visualizer-browser-webgpu-pixel-proof` artifact. This is browser-rendered canvas evidence on a software WebGPU adapter when the workflow passes, not physical-GPU evidence or a native WebGPU readback. The first exact-head run is pending.
