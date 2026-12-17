@@ -1,3 +1,24 @@
+## Exact-head validation and decoder immutability — 2026-12-16
+
+**Current Visualize development head:** `d27093d739c3f710f384f8dfba28d6ab8bcaac22`.
+
+The browser-side `visualize.browser-submission.v1` decoder now returns a detached, deeply immutable snapshot after validation. Regression coverage mutates the original caller-owned source, view, command, geometry, and instance data after parsing and verifies the returned snapshot remains unchanged and frozen. The exact-head Build/test workflow includes both `node --check` and the Node regression suite.
+
+**Exact-head workflows all completed successfully:**
+- [Build and test](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49971712437) — build/test, GUI.SVG package proof, Vulkan software-transfer proof, and Drone construction-frame proof succeeded.
+- [Observer-driven Renderer → Visualize presentation](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49971712492) — success.
+- [Capsule Clinic Renderer proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49971712497) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49971712471) — success.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49971712984) — build succeeded; deploy was skipped by the explicit `workflow_dispatch` + `deploy: true` gate. No live Pages deployment is claimed.
+
+**Renderer integration boundary:** Renderer `development` is now at `331444e99bb2a8c4812670df2e3aabd0cae417d6`. Its scheduler carries the exact immutable membership snapshot used to produce a due admission's member list, together with its refresh ticket; the host retains that snapshot through preparation and passes it unchanged to membership-fenced completion. Not-due reuse avoids member enumeration, and invalidation races request retry. This closes an important one-index/one-bucket cohort race, not the atomic multi-bucket observer/source/frame publication envelope. Visualize must not infer Event Horizon or bucket identity, disposition, or command ownership.
+
+**StoryBuilder:** issue [#32](https://github.com/TrentBest/StoryBuilder/issues/32) remains open. The canonical `storybuilder.authored-scene-beat.v1` consumer contract is available, but the exact authored Visualize manifest for **The Image Is Current; the World Is Not Rebuilt**—manifest bytes, scene/revision identity, and SHA-256 digest—has not yet been returned. The five-beat sequence remains proposed, not canon; the Laboratories and Physics proposals are distinct and are not substitutes.
+
+**Delivery and governance:** Pages artifact assembly is verified; deployment remains gated. The branch inventory is exactly `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. The two additional branches remain preserved pending explicit disposition. No merge, release, package publication, `master` mutation, branch deletion, or Pages deployment was performed.
+
+---
+
 ## Exact-head integration closure — 2026-12-16
 
 **Current Visualize development head:** `e1a54cbda1c3dbc4f4c180baab94f82afb8bf2b3`. The browser submission decoder, regression-fixture isolation correction, and prior CPU transport documentation are present at this head.
