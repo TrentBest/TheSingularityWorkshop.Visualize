@@ -1,3 +1,31 @@
+## Exporter-to-browser WebGPU host proof — exact-head green — 2026-12-17
+
+**Current Visualize development head:** [`0ebb9e6d772e6404b1afff4b28c52e1598b90af9`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/0ebb9e6d772e6404b1afff4b28c52e1598b90af9).
+
+The first browser frame-envelope backend now has a runnable HTML host and an exporter-backed deterministic fixture:
+- `samples/ArrayFirstWorkload/FrameEnvelopeGenerator` constructs a real `VisualizerFrame`, geometry/material catalog, and source provenance, then calls `VisualizerFrameSubmissionExporter.Export`.
+- `samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html` lets a browser host load that exact JSON file, obtain/configure its WebGPU device/canvas context, and ask Visualize to submit the first command.
+- `browser-webgpu-backend.mjs` owns the one-draw pipeline, uniform data, revision-aware geometry buffers, diagnostics, and its own buffer disposal. The host owns device/context acquisition/configuration and teardown.
+- The build workflow generates the C# envelope, passes the exact output through `parseVisualizerBrowserSubmission`, asserts source/revision/entity/part/resource/draw fields, and uploads `visualizer-browser-frame-envelope`.
+
+**Exact-head workflows all completed successfully:**
+- [Build and test Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193854) — .NET build/tests, C# exporter generation, browser decoder integration, browser module syntax/behavior tests, GUI.SVG package proof, Vulkan software-transfer proof, and Drone construction-frame proof.
+- [Observer-driven Renderer → Visualize](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193770) — success.
+- [Capsule Clinic Renderer proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193766) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979193737) — success.
+
+**Evidence limits:** this proves the C# exporter → browser decoder path and validates the WebGPU backend's intended calls against a mocked device. The new HTML page has not yet been run in a real browser for a pixel/readback artifact. The first GPU slice supports one non-instanced indexed draw without depth, multi-command composition, clipping, retained-image pixel payloads, or resize/device-loss recovery. The generator's frame is a deterministic Visualize fixture, not a live Renderer-adapted frame. No physical-GPU or performance claim is made.
+
+**Pages artifact:** [run 49979160728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49979160728) successfully assembled the Pages artifact containing the sample host page; its deploy job was skipped by the explicit gate. No live Pages deployment is claimed.
+
+**Cross-repository boundaries:** Renderer `development` is at [`df50701`](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/commit/df50701d7aaeec2a0b8c52a592923f4235d57c49), a documentation-only alignment commit after the verified `331444e` scheduler checkpoint. The one-index/one-bucket membership-fenced scheduler is still not an atomic observer/source/multi-bucket publication envelope. StoryBuilder `development` is at [`2c84533`](https://github.com/TrentBest/StoryBuilder/commit/2c845336b99aa81f2509cb2b33389935a7f79554); its roster registration of Renderer’s Observer’s Edge is not the Visualize-authored manifest. The exact canonical v1 manifest bytes, scene/revision identity, and digest for **The Image Is Current; the World Is Not Rebuilt** remain outstanding; the Visualize five-beat arrival remains proposed, not canon.
+
+Visualize still has four branches: `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. The two additional branches remain untouched pending owner direction.
+
+No live deployment, merge, release, package publication, `master` mutation, or branch deletion occurred.
+
+---
+
 ## First browser WebGPU indexed-draw backend — 2026-12-17
 
 **Implementation checkpoint:** Visualize `development` head [`36b64815b2a8e1019012ec781141c1e202cd5d24`](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/commit/36b64815b2a8e1019012ec781141c1e202cd5d24).
