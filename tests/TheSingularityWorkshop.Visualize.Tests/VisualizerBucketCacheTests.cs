@@ -212,6 +212,75 @@ public sealed class VisualizerBucketCacheTests
         Assert.Equal("requests", error.ParamName);
     }
 
+    [Fact]
+    public void Cache_RemoveBucketDropsPublishedOutputAndInvalidatesInFlightTicketWithoutAba()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var initial = Request(10, 20, 1, VisualizerBucketRefreshState.Invalidated);
+        var initialTicket = cache.BeginRefresh(initial);
+        Assert.True(cache.TryPublish(initialTicket, WithState(initial, VisualizerBucketRefreshState.Valid), "published-v1"));
+
+        var pending = Request(10, 20, 2, VisualizerBucketRefreshState.Due);
+        var pendingTicket = cache.BeginRefresh(pending);
+
+        Assert.True(cache.RemoveBucket(10, 20));
+        Assert.False(cache.TryGet(WithState(pending, VisualizerBucketRefreshState.Valid), out _));
+        Assert.False(cache.TryPublish(
+            pendingTicket,
+            WithState(pending, VisualizerBucketRefreshState.Valid),
+            "removed-bucket-stale-candidate"));
+
+        var replacement = Request(10, 20, 3, VisualizerBucketRefreshState.Invalidated);
+        var replacementTicket = cache.BeginRefresh(replacement);
+        Assert.True(replacementTicket.Generation > pendingTicket.Generation);
+        Assert.True(cache.TryPublish(
+            replacementTicket,
+            WithState(replacement, VisualizerBucketRefreshState.Valid),
+            "recreated-v3"));
+        Assert.True(cache.TryGet(WithState(replacement, VisualizerBucketRefreshState.Valid), out var current));
+        Assert.Equal("recreated-v3", current!.Payload);
+    }
+
+    [Fact]
+    public void Cache_RemoveMissingBucketStillInvalidatesItsPendingTicket()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var pending = Request(10, 21, 1, VisualizerBucketRefreshState.Due);
+        var ticket = cache.BeginRefresh(pending);
+
+        Assert.False(cache.RemoveBucket(10, 21));
+        Assert.False(cache.TryPublish(ticket, WithState(pending, VisualizerBucketRefreshState.Valid), "stale"));
+    }
+
+    [Fact]
+    public void Cache_ClearDropsAllOutputsAndInvalidatesEveryInFlightTicket()
+    {
+        var cache = new VisualizerBucketCache<string>();
+        var first = Request(12, 1, 1, VisualizerBucketRefreshState.Due);
+        var second = Request(12, 2, 1, VisualizerBucketRefreshState.Due);
+        var firstTicket = cache.BeginRefresh(first);
+        var secondTicket = cache.BeginRefresh(second);
+        Assert.True(cache.TryPublish(firstTicket, WithState(first, VisualizerBucketRefreshState.Valid), "first-v1"));
+        Assert.True(cache.TryPublish(secondTicket, WithState(second, VisualizerBucketRefreshState.Valid), "second-v1"));
+
+        var pendingFirst = Request(12, 1, 2, VisualizerBucketRefreshState.Due);
+        var pendingSecond = Request(12, 2, 2, VisualizerBucketRefreshState.Invalidated);
+        var pendingFirstTicket = cache.BeginRefresh(pendingFirst);
+        var pendingSecondTicket = cache.BeginRefresh(pendingSecond);
+
+        cache.Clear();
+
+        Assert.False(cache.TryGet(WithState(pendingFirst, VisualizerBucketRefreshState.Valid), out _));
+        Assert.False(cache.TryGet(WithState(pendingSecond, VisualizerBucketRefreshState.Valid), out _));
+        Assert.False(cache.TryPublish(pendingFirstTicket, WithState(pendingFirst, VisualizerBucketRefreshState.Valid), "stale-first"));
+        Assert.False(cache.TryPublish(pendingSecondTicket, WithState(pendingSecond, VisualizerBucketRefreshState.Valid), "stale-second"));
+
+        var recreated = Request(12, 1, 3, VisualizerBucketRefreshState.Invalidated);
+        var recreatedTicket = cache.BeginRefresh(recreated);
+        Assert.True(recreatedTicket.Generation > pendingSecondTicket.Generation);
+        Assert.True(cache.TryPublish(recreatedTicket, WithState(recreated, VisualizerBucketRefreshState.Valid), "first-v3"));
+    }
+
     private static VisualizerBucketWorkRequest WithState(
         VisualizerBucketWorkRequest request, VisualizerBucketRefreshState state) =>
         new(request.EventHorizonId, request.BucketId, request.BucketName,

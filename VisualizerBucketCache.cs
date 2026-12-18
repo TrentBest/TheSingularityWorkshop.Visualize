@@ -86,7 +86,9 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
 {
     private readonly object _gate = new();
     private readonly Dictionary<(ulong Horizon, ulong Bucket), Entry> _entries = [];
-    private readonly Dictionary<(ulong Horizon, ulong Bucket), long> _generations = [];
+    // Only in-flight tickets are retained. A cache-wide unique generation prevents ABA after removal.
+    private readonly Dictionary<(ulong Horizon, ulong Bucket), long> _activeGenerations = [];
+    private long _nextGeneration;
 
     /// <summary>
     /// Captures the requested bucket outputs under one cache lock, preserving request order and requiring
@@ -167,8 +169,9 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
         lock (_gate)
         {
             var identity = (request.EventHorizonId, request.BucketId);
-            var generation = _generations.TryGetValue(identity, out var current) ? checked(current + 1) : 1;
-            _generations[identity] = generation;
+            var generation = checked(_nextGeneration + 1);
+            _nextGeneration = generation;
+            _activeGenerations[identity] = generation;
             return new VisualizerBucketRefreshTicket(request.EventHorizonId, request.BucketId, generation, request);
         }
     }
@@ -196,12 +199,46 @@ public sealed class VisualizerBucketCache<TPayload> where TPayload : notnull
         lock (_gate)
         {
             var identity = (ticket.EventHorizonId, ticket.BucketId);
-            if (!_generations.TryGetValue(identity, out var generation) || generation != ticket.Generation)
+            if (!_activeGenerations.TryGetValue(identity, out var generation) || generation != ticket.Generation)
                 return false;
 
             // Atomic replacement: the prior payload remains available until this point.
             _entries[identity] = new Entry(candidate, currentRequest);
+            _activeGenerations.Remove(identity);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Removes one bucket's published output and invalidates any in-flight replacement for that identity.
+    /// The cache drops its reference but does not dispose the payload; payload-resource ownership remains with the caller.
+    /// </summary>
+    /// <param name="eventHorizonId">Authoritative Event Horizon identity.</param>
+    /// <param name="bucketId">Authoritative named-bucket identity.</param>
+    /// <returns>True when a published output was removed; pending tickets are invalidated either way.</returns>
+    public bool RemoveBucket(ulong eventHorizonId, ulong bucketId)
+    {
+        if (eventHorizonId == 0) throw new ArgumentOutOfRangeException(nameof(eventHorizonId));
+        if (bucketId == 0) throw new ArgumentOutOfRangeException(nameof(bucketId));
+
+        lock (_gate)
+        {
+            var identity = (eventHorizonId, bucketId);
+            _activeGenerations.Remove(identity);
+            return _entries.Remove(identity);
+        }
+    }
+
+    /// <summary>
+    /// Removes every published output and invalidates every in-flight replacement ticket.
+    /// The cache drops its references but does not dispose payloads.
+    /// </summary>
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _activeGenerations.Clear();
+            _entries.Clear();
         }
     }
 
