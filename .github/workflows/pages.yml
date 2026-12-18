@@ -93,6 +93,9 @@ jobs:
               "docs/experience/visualize-lab-console.js",
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/index.html",
+              "samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html",
+              "samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs",
+              "samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs",
               "samples/SoldierField/WebGpuRunner/index.html",
               "samples/Starbase01/WebGpuRunner/index.html",
               "samples/Starbase01/WebGpuRunner/starbase-geometry.mjs",
@@ -108,6 +111,9 @@ jobs:
 
           html = (root / "index.html").read_text(encoding="utf-8")
           console_js = (root / "docs/experience/visualize-lab-console.js").read_text(encoding="utf-8")
+          array_runner = (root / "samples/ArrayFirstWorkload/WebGpuRunner/index.html").read_text(encoding="utf-8")
+          if 'href="./visualizer-frame.html"' not in array_runner:
+              raise SystemExit("Array-First lab must link to the exporter-backed Visualize frame host.")
           for destination in (
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/",
