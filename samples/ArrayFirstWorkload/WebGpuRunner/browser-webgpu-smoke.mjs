@@ -44,8 +44,12 @@ try {
     headless: true,
     args: [
       "--enable-unsafe-webgpu",
+      "--enable-unsafe-swiftshader",
       "--enable-features=Vulkan",
-      "--use-angle=swiftshader"
+      "--enable-gpu",
+      "--use-angle=swiftshader",
+      "--use-vulkan=swiftshader",
+      "--use-webgpu-adapter=swiftshader"
     ]
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
@@ -55,7 +59,12 @@ try {
   await page.locator("#submission").setInputFiles(fixture);
   await page.getByRole("button", { name: "Render first command" }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Render first command" }).click();
-  await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("SUBMITTED"), null, { timeout: 20000 });
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#status")?.textContent ?? "";
+    return status.startsWith("SUBMITTED") || status.startsWith("Render failed:");
+  }, null, { timeout: 30000 });
+  const renderStatus = await page.locator("#status").textContent();
+  assert.ok(renderStatus?.startsWith("SUBMITTED"), "Browser WebGPU render failed: " + renderStatus);
   assert.deepEqual(pageErrors, [], "The browser host raised an uncaught page error.");
 
   const canvas = page.locator("#surface");
