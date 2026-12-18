@@ -57,8 +57,15 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("http://127.0.0.1:8765/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html", { waitUntil: "networkidle" });
   await page.locator("#submission").setInputFiles(fixture);
-  await page.getByRole("button", { name: "Render first command" }).waitFor({ state: "visible" });
-  await page.getByRole("button", { name: "Render first command" }).click();
+  const renderButton = page.getByRole("button", { name: "Render first command" });
+  await page.waitForFunction(() => {
+    const button = document.querySelector("#render");
+    const status = document.querySelector("#status")?.textContent ?? "";
+    return (button && !button.disabled) || status.startsWith("Submission rejected:");
+  }, null, { timeout: 30000 });
+  const submissionStatus = await page.locator("#status").textContent();
+  assert.equal(await renderButton.isEnabled(), true, "Browser rejected the C# fixture: " + submissionStatus);
+  await renderButton.click();
   await page.waitForFunction(() => {
     const status = document.querySelector("#status")?.textContent ?? "";
     return status.startsWith("SUBMITTED") || status.startsWith("Render failed:");
