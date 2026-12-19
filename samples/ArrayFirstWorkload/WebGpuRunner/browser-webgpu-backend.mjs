@@ -4,26 +4,26 @@ const TEXTURE_USAGE = Object.freeze({ RENDER_ATTACHMENT: 0x10 });
 
 const SHADER = `
 struct DrawUniforms {
-  world: mat4x4f,
-  view: mat4x4f,
-  projection: mat4x4f,
-  color: vec4f,
+  world: mat4x4<f32>,
+  view: mat4x4<f32>,
+  projection: mat4x4<f32>,
+  color: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> draw: DrawUniforms;
 
 struct VertexOutput {
-  @builtin(position) position: vec4f,
-  @location(0) color: vec4f,
+  @builtin(position) position: vec4<f32>,
+  @location(0) color: vec4<f32>,
 };
 
-@vertex fn vs(@location(0) position: vec3f) -> VertexOutput {
+@vertex fn vs(@location(0) position: vec3<f32>) -> VertexOutput {
   var output: VertexOutput;
-  output.position = draw.projection * draw.view * draw.world * vec4f(position, 1.0);
+  output.position = draw.projection * draw.view * draw.world * vec4<f32>(position, 1.0);
   output.color = draw.color;
   return output;
 }
 
-@fragment fn fs(input: VertexOutput) -> @location(0) vec4f {
+@fragment fn fs(input: VertexOutput) -> @location(0) vec4<f32> {
   return input.color;
 }
 `;
