@@ -25,12 +25,12 @@ function fixture({ revision = 1, instanceResourceId = null } = {}) {
       },
       {
         geometryId: 11, materialId: 23, worldTransform: translated(0.3, 0, 0.2),
-        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "near",
+        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
         instanceResourceId: null, instanceCount: 1, firstInstance: 0, entityId: 41, partId: 42
       },
       {
         geometryId: 12, materialId: 24, worldTransform: translated(-0.3, 0, 0.1),
-        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "distant",
+        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
         instanceResourceId, instanceCount: 1, firstInstance: 0, entityId: 51, partId: 52
       }
     ],
