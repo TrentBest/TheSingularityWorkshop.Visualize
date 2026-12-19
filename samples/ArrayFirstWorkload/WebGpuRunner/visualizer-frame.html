@@ -26,16 +26,16 @@ button:disabled{opacity:.5;cursor:wait}
 <body>
 <main>
 <div class="kicker">Visualize · browser manifestation proof</div>
-<h1>One frame. One indexed draw.</h1>
-<p>Load a JSON envelope exported by Visualize's <code>VisualizerFrameSubmissionExporter</code>. The host owns the canvas and WebGPU device; Visualize validates the immutable frame snapshot, resolves its logical resources, and submits the selected draw.</p>
+<h1>One frame. Ordered depth-tested draws.</h1>
+<p>Load a JSON envelope exported by Visualize's <code>VisualizerFrameSubmissionExporter</code>. The host owns the canvas and WebGPU device; Visualize validates the immutable frame snapshot, resolves its logical resources, and submits every ordered draw command in one depth-tested pass.</p>
 <section class="panel" aria-label="Visualize WebGPU frame submission">
-<canvas id="surface" width="1280" height="720" aria-label="WebGPU output for the selected Visualize frame command"></canvas>
+<canvas id="surface" width="1280" height="720" aria-label="WebGPU output for the ordered Visualize frame"></canvas>
 <div class="controls">
 <input id="submission" type="file" accept=".json,application/json" aria-label="Choose a Visualize browser submission JSON file">
-<button id="render" type="button" disabled>Render first command</button>
+<button id="render" type="button" disabled>Render all commands</button>
 </div>
-<div id="status" role="status" aria-live="polite">Select an exporter-produced visualize.browser-submission.v1 JSON file. This proof draws the first non-instanced command only.</div>
-<p class="note">Current slice: one indexed draw, no depth attachment, no instancing, no retained-image pixels, no multi-command composition. Browser/device pixel evidence must be captured separately; mocked-device CI is not pixel evidence.</p>
+<div id="status" role="status" aria-live="polite">Select an exporter-produced visualize.browser-submission.v1 JSON file. All ordered non-instanced commands will be drawn with a shared depth attachment.</div>
+<p class="note">Current slice: ordered multi-command composition, depth testing, alpha blending for transparent materials, geometry revision reuse, and depth-texture resize. Instancing, retained-image pixels, and multi-frame playback remain future work. Browser/device pixel evidence must be captured separately; mocked-device CI is not pixel evidence.</p>
 </section>
 </main>
 <script type="module">
@@ -83,7 +83,7 @@ fileInput.addEventListener("change", async () => {
     submission = parseVisualizerBrowserSubmission(await file.text());
     report("Validated " + submission.commands.length + " ordered command(s) from " +
       (submission.source.sourceId ?? "unattributed source") + " @ revision " + submission.source.sourceRevision +
-      ". The first command is ready; instanced commands are not supported by this first slice.");
+      ". All non-instanced commands are ready; instanced commands remain unsupported.");
     renderButton.disabled = submission.commands.length === 0;
   } catch (error) {
     report("Submission rejected: " + (error?.message ?? String(error)));
@@ -95,15 +95,18 @@ renderButton.addEventListener("click", async () => {
   renderButton.disabled = true;
   try {
     await initializeHost();
-    const result = backend.render(submission, 0);
+    const result = backend.render(submission);
+    const drawSummary = result.draws.map(draw =>
+      "#" + draw.commandIndex + " entity/part " + draw.entityId + "/" + draw.partId +
+      " · " + draw.representation + " · geometry " + draw.geometryId + "@" + draw.geometryRevision +
+      (draw.geometryUploaded ? " uploaded" : " reused") + " · material " + draw.materialId + "@" + draw.materialRevision
+    ).join("\n");
     report("SUBMITTED\n" +
       "source: " + result.sourceId + " @ " + result.sourceRevision + "\n" +
-      "entity / part: " + result.entityId + " / " + result.partId + "\n" +
-      "representation: " + result.representation + "\n" +
-      "geometry: " + result.geometryId + " @ " + result.geometryRevision +
-      (result.geometryUploaded ? " (uploaded)" : " (reused)") + "\n" +
-      "material: " + result.materialId + " @ " + result.materialRevision + "\n" +
-      "indexed draw: " + result.indexCount + " indices");
+      "ordered draw calls: " + result.drawCalls + "\n" +
+      "total indices: " + result.indexCount + "\n" +
+      "geometry uploads this frame: " + result.geometryUploadCount + "\n" +
+      drawSummary);
   } catch (error) {
     report("Render failed: " + (error?.stack ?? error?.message ?? String(error)));
   } finally {
