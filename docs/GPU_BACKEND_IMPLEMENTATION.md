@@ -39,7 +39,7 @@ The next evidence slice is to make the corrected Xvfb/SwiftShader Chromium run g
 
 Visualize already defines geometry, materials, resource IDs, draw commands, views, frames, a public `Visualizer.RenderAsync(frame)` entry point, and a GUI.SVG integration. The repository also generates a perspective-projected 3D mesh proof from C#.
 
-These are valuable contract and projection proofs. The new browser module adds a first, deliberately narrow GPU submission slice, but it is not yet a general-purpose renderer: the SVG path remains CPU-side, the perspective sample uses painter ordering, and the first browser draw has no depth attachment, general clipping, multi-command composition, or instancing.
+These are valuable contract and projection proofs. The browser module now adds a deliberately narrow ordered multi-command GPU submission slice with a shared depth attachment and alpha blending for transparent materials. It is still not a general-purpose renderer: the SVG path remains CPU-side, the perspective sample uses painter ordering, and the browser frame backend does not yet support instancing, retained-image pixel payloads, general clipping proofs, density-aware pose/trail compositing, or a native surface.
 
 ## Graphics API strategy: own the renderer, not a hardware driver
 
@@ -53,13 +53,13 @@ These are different levels of the stack:
 
 Follow [GPU Backend Architecture](GPU_BACKEND_ARCHITECTURE.md): choose by host compatibility and actual device capabilities, never by GPU vendor or browser brand. A native host may use Vulkan or another suitable native backend; a browser host uses browser-provided WebGPU where available, with the browser/runtime handling its internal platform choice. Visualize owns the shared work/resource semantics; backend adapters report capabilities and retain access to API-specific extensions. Do not force every backend into a lowest-common-denominator contract, and do not leak API types into core.
 
-The first proof must answer these questions with a tiny running sample before we commit to a large API surface:
+The next proof must answer these questions with a source-backed articulated scene and a real browser surface before we commit to a larger API surface:
 
 1. Can the native backend create a real surface on our supported desktop host without requiring a DirectX-specific Visualize contract?
 2. Can it consume the existing `VisualizerFrame` and `VisualizerResourceCatalog`, including indexed geometry, materials, transforms, and `BaseVertex` semantics?
 3. Can it draw to a depth-tested surface, report its backend/device, and release every owned resource on disposal?
-4. Can the browser implementation consume the same frame/resource concepts without adding browser APIs to the core assembly?
-5. Can CI test resource preparation, batching, transforms, and lifetime without pretending that a headless test produced GPU pixels?
+4. Can the browser implementation consume the same frame/resource concepts without adding browser APIs to the core assembly? The first multi-command depth-tested browser proof now exists; the next gate is a real source-backed articulated scene and pixel-level occlusion evidence.
+5. Can CI test resource preparation, ordered multi-command submission, depth attachment lifecycle, transforms, and lifetime without pretending that a mocked test produced GPU pixels?
 
 Do not choose an API because it is familiar, and do not add a second backend merely to make a diagram look cross-platform. Build the smallest real native proof, measure the integration and maintenance cost, and keep the browser path as a separate host adapter. If Vulkan surface integration proves disproportionately expensive for the intended host, record the measured obstacle and compare alternatives before changing this decision.
 
