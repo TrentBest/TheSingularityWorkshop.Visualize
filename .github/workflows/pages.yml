@@ -26,8 +26,8 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: "Explicitly authorize publishing this Pages artifact"
-        required: true
+        description: "For manual runs, explicitly authorize publishing; development pushes publish automatically."
+        required: false
         default: false
         type: boolean
 
@@ -197,7 +197,7 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
+    if: github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true))
     needs: build
     permissions:
       pages: write
