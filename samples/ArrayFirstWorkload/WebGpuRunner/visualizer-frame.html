@@ -25,7 +25,7 @@ button:disabled{opacity:.5;cursor:wait}
 </head>
 <body>
 <main>
-<div class="kicker">Visualize · browser manifestation proof</div>
+<div class="kicker">Visualize · DEVELOPMENT PREVIEW · browser manifestation proof</div>
 <h1>One frame. Ordered depth-tested draws.</h1>
 <p>Load a JSON envelope exported by Visualize's <code>VisualizerFrameSubmissionExporter</code>. The host owns the canvas and WebGPU device; Visualize validates the immutable frame snapshot, resolves its logical resources, and submits every ordered draw command in one depth-tested pass.</p>
 <section class="panel" aria-label="Visualize WebGPU frame submission">
@@ -35,7 +35,7 @@ button:disabled{opacity:.5;cursor:wait}
 <button id="render" type="button" disabled>Render all commands</button>
 </div>
 <div id="status" role="status" aria-live="polite">Select an exporter-produced visualize.browser-submission.v1 JSON file. All ordered non-instanced commands will be drawn with a shared depth attachment.</div>
-<p class="note">Current slice: ordered multi-command composition, depth testing, alpha blending for transparent materials, geometry revision reuse, and depth-texture resize. Instancing, retained-image pixels, and multi-frame playback remain future work. Browser/device pixel evidence must be captured separately; mocked-device CI is not pixel evidence.</p>
+<p class="note"><strong>DEVELOPMENT PREVIEW</strong> · Current slice: ordered multi-command composition, depth testing, alpha blending for transparent materials, geometry revision reuse, and depth-texture resize. Instancing, retained-image pixels, and multi-frame playback remain future work. Browser/device pixel evidence must be captured separately; mocked-device CI is not pixel evidence.</p>
 </section>
 </main>
 <script type="module">
