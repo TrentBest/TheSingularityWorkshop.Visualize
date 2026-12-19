@@ -57,7 +57,7 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("http://127.0.0.1:8765/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html", { waitUntil: "networkidle" });
   await page.locator("#submission").setInputFiles(fixture);
-  const renderButton = page.getByRole("button", { name: "Render first command" });
+  const renderButton = page.getByRole("button", { name: "Render all commands" });
   await page.waitForFunction(() => {
     const button = document.querySelector("#render");
     const status = document.querySelector("#status")?.textContent ?? "";
@@ -89,7 +89,9 @@ try {
     status: document.querySelector("#status").textContent
   }));
   assert.equal(evidence.webGpuAvailable, true);
-  assert.match(evidence.status, /source: visualize\.browser-frame-proof @ 1/);
+  assert.match(evidence.status, /source: visualize\.browser-frame-proof @ 2/);
+  assert.match(evidence.status, /ordered draw calls: 3/);
+  assert.match(evidence.status, /total indices: 9/);
   await writeFile(resolve(outputDirectory, "browser-proof.json"), JSON.stringify({
     schema: "visualize.browser-webgpu-smoke.v1",
     fixture: "visualize.browser-frame-proof@1",
