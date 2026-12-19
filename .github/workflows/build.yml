@@ -425,12 +425,15 @@ jobs:
             await readFile("./artifacts/visualizer-frame-submission.json", "utf8"));
           assert.equal(submission.schema, "visualize.browser-submission.v1");
           assert.equal(submission.source.sourceId, "visualize.browser-frame-proof");
-          assert.equal(submission.commands.length, 1);
-          assert.equal(submission.commands[0].entityId, 1001);
-          assert.equal(submission.commands[0].partId, 1);
-          assert.equal(submission.commands[0].instanceResourceId, null);
-          assert.equal(submission.commands[0].indexCount, 3);
-          console.log("C# VisualizerFrameSubmissionExporter output passed the browser decoder and one-draw contract.");
+          assert.equal(submission.source.sourceRevision, 2);
+          assert.equal(submission.commands.length, 3);
+          assert.deepEqual(submission.commands.map(command => command.entityId), [1001, 1002, 1003]);
+          assert.deepEqual(submission.commands.map(command => command.partId), [1, 2, 3]);
+          assert.deepEqual(submission.commands.map(command => command.materialId), [201, 202, 203]);
+          assert.ok(submission.commands.every(command => command.instanceResourceId === null));
+          assert.ok(submission.commands.every(command => command.indexCount === 3));
+          assert.equal(submission.materials.length, 3);
+          console.log("C# VisualizerFrameSubmissionExporter output passed the browser decoder and ordered multi-command contract.");
           NODE
 
       - name: Upload C#-exported browser frame envelope
