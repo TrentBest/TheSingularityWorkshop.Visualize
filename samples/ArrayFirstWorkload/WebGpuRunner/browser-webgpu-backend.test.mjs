@@ -162,7 +162,7 @@ test("reuses unchanged geometry and uploads a changed geometry revision", () => 
   const second = backend.render(fixture());
   assert.equal(first.geometryUploadCount, 2);
   assert.equal(second.geometryUploadCount, 0);
-  assert.equal(gpu.buffers.filter(buffer => buffer.descriptor.usage === 40).length, 3,
+  assert.equal(gpu.buffers.filter(buffer => buffer.descriptor.usage === 0x40).length, 3,
     "one uniform buffer is retained for each ordered command");
 
   const changed = backend.render(fixture({ revision: 2 }));
