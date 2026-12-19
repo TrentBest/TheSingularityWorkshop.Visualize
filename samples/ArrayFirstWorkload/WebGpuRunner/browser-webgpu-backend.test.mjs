@@ -151,7 +151,9 @@ test("renders all ordered commands in one depth-tested render pass", () => {
   assert.equal(gpu.textures.length, 1);
   assert.equal(gpu.textures[0].descriptor.format, "depth24plus");
   assert.ok(gpu.pipelines.some(pipeline => pipeline.descriptor.depthStencil.depthWriteEnabled));
-  assert.ok(gpu.pipelines.some(pipeline => !pipeline.descriptor.depthStencil.depthWriteEnabled));
+  const transparentPipeline = gpu.pipelines.find(pipeline => !pipeline.descriptor.depthStencil.depthWriteEnabled);
+  assert.ok(transparentPipeline);
+  assert.ok(transparentPipeline.descriptor.fragment.targets[0].blend);
 });
 
 test("reuses unchanged geometry and uploads a changed geometry revision", () => {
