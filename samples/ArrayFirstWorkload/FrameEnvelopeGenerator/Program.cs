@@ -48,12 +48,12 @@ var frame = new VisualizerFrame(
         new VisualizerDrawCommand(
             geometryId, materialIds[1], Matrix4x4.CreateTranslation(0.28f, 0f, 0.18f),
             indexCount: 3, firstIndex: 0, baseVertex: 0,
-            VisualizerRepresentation.Near, instances: default, instanceCount: 1, firstInstance: 0,
+            VisualizerRepresentation.Interactive, instances: default, instanceCount: 1, firstInstance: 0,
             entity: new VisualizerEntityId(1002), partId: new VisualizerEntityPartId(2)),
         new VisualizerDrawCommand(
             geometryId, materialIds[2], Matrix4x4.CreateTranslation(0f, 0f, 0.08f),
             indexCount: 3, firstIndex: 0, baseVertex: 0,
-            VisualizerRepresentation.Distant, instances: default, instanceCount: 1, firstInstance: 0,
+            VisualizerRepresentation.Interactive, instances: default, instanceCount: 1, firstInstance: 0,
             entity: new VisualizerEntityId(1003), partId: new VisualizerEntityPartId(3))
     ]);
 
