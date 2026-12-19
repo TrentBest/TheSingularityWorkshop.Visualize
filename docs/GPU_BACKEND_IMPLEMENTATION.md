@@ -98,7 +98,7 @@ Keep host/window integration distinct from rendering contracts. AnyApp/WPF is th
 
 This is a package boundary decision, not a claim that the GPU backend already exists. Do not create a placeholder package or publish it until the first real surface proof, build/test lane, and lifecycle evidence are in place.
 
-## First vertical slice: one triangle, one real surface
+## Browser vertical slice: ordered depth-tested commands
 
 Implement the smallest end-to-end GPU path before expanding the scene vocabulary.
 
