@@ -1,5 +1,6 @@
 const SCHEMA = "visualize.browser-submission.v1";
 const BUFFER_USAGE = Object.freeze({ INDEX: 0x10, VERTEX: 0x20, UNIFORM: 0x40, COPY_DST: 0x08 });
+const TEXTURE_USAGE = Object.freeze({ RENDER_ATTACHMENT: 0x10 });
 
 const SHADER = `
 struct DrawUniforms {
@@ -12,16 +13,18 @@ struct DrawUniforms {
 
 struct VertexOutput {
   @builtin(position) position: vec4f,
+  @location(0) color: vec4f,
 };
 
 @vertex fn vs(@location(0) position: vec3f) -> VertexOutput {
   var output: VertexOutput;
   output.position = draw.projection * draw.view * draw.world * vec4f(position, 1.0);
+  output.color = draw.color;
   return output;
 }
 
-@fragment fn fs() -> @location(0) vec4f {
-  return draw.color;
+@fragment fn fs(input: VertexOutput) -> @location(0) vec4f {
+  return input.color;
 }
 `;
 
@@ -34,12 +37,15 @@ function resourceById(resources, id) {
 }
 
 /**
- * Creates a small WebGPU consumer for one indexed, non-instanced draw.
+ * Creates a Visualize-owned browser WebGPU consumer for an ordered multi-command frame.
  *
- * The host supplies an already requested device and an already configured
- * GPUCanvasContext. This backend never acquires/configures/destroys either.
- * Input must be the detached immutable snapshot returned by
- * parseVisualizerBrowserSubmission.
+ * The host supplies an already requested device and an already configured GPUCanvasContext.
+ * Visualize owns resource realization, depth attachment, ordered draw execution, and GPU
+ * resource disposal. The host retains device/context acquisition, resize notification via
+ * the current surface texture, and host lifecycle.
+ *
+ * This first multi-command slice supports indexed, non-instanced draws. Instanced commands
+ * remain explicitly rejected until the instance-buffer layout is wired into the vertex stage.
  */
 export function createVisualizerWebGpuBackend({ device, context, format }) {
   if (!device || !device.queue) throw new TypeError("A host-supplied WebGPU device is required.");
@@ -50,11 +56,10 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
 
   const geometryBuffers = new Map();
   const pipelineVariants = new Map();
-  const uniformBuffer = device.createBuffer({
-    size: 208,
-    usage: BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST,
-    label: "visualize-draw-uniforms"
-  });
+  const commandBindings = new Map();
+  let depthTexture = null;
+  let depthWidth = 0;
+  let depthHeight = 0;
   let disposed = false;
 
   function ensureActive() {
@@ -99,10 +104,12 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
     return { buffers: next, uploaded: true };
   }
 
-  function pipelineFor(isDoubleSided) {
-    const key = isDoubleSided ? "double-sided" : "back-face-culled";
+  function pipelineFor(material) {
+    const transparent = material.baseColorLinear[3] < 1;
+    const key = (material.isDoubleSided ? "double" : "culled") + (transparent ? "-alpha" : "-opaque");
     if (pipelineVariants.has(key)) return pipelineVariants.get(key);
-    const shader = device.createShaderModule({ code: SHADER, label: "visualize-v1-indexed-draw" });
+
+    const shader = device.createShaderModule({ code: SHADER, label: "visualize-v1-multi-command" });
     const pipeline = device.createRenderPipeline({
       label: `visualize-v1-${key}`,
       layout: "auto",
@@ -111,82 +118,165 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
         entryPoint: "vs",
         buffers: [{
           arrayStride: 12,
+          stepMode: "vertex",
           attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }]
         }]
       },
-      fragment: { module: shader, entryPoint: "fs", targets: [{ format }] },
+      fragment: {
+        module: shader,
+        entryPoint: "fs",
+        targets: [{
+          format,
+          ...(transparent ? {
+            blend: {
+              color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+              alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" }
+            }
+          } : {})
+        }]
+      },
       primitive: {
         topology: "triangle-list",
         frontFace: "ccw",
-        cullMode: isDoubleSided ? "none" : "back"
+        cullMode: material.isDoubleSided ? "none" : "back"
+      },
+      depthStencil: {
+        format: "depth24plus",
+        depthWriteEnabled: !transparent,
+        depthCompare: "less-equal"
       }
     });
-    const bindGroup = device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: uniformBuffer } }]
-    });
-    const result = { pipeline, bindGroup };
+    const result = { key, pipeline };
     pipelineVariants.set(key, result);
     return result;
   }
 
-  function writeUniforms(command, view, material) {
+  function bindingFor(commandIndex, pipeline) {
+    let binding = commandBindings.get(commandIndex);
+    if (!binding) {
+      const buffer = device.createBuffer({
+        size: 208,
+        usage: BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST,
+        label: `visualize-command-${commandIndex}-uniforms`
+      });
+      binding = { buffer, bindGroup: null, pipelineKey: null };
+      commandBindings.set(commandIndex, binding);
+    }
+    if (binding.pipelineKey !== pipeline.key) {
+      binding.bindGroup = device.createBindGroup({
+        layout: pipeline.pipeline.getBindGroupLayout(0),
+        entries: [{ binding: 0, resource: { buffer: binding.buffer } }]
+      });
+      binding.pipelineKey = pipeline.key;
+    }
+    return binding;
+  }
+
+  function writeUniforms(buffer, command, view, material) {
     const data = new Float32Array(52);
     data.set(command.worldTransform, 0);
     data.set(view.viewMatrix, 16);
     data.set(view.projectionMatrix, 32);
     data.set(material.baseColorLinear, 48);
-    device.queue.writeBuffer(uniformBuffer, 0, data);
+    device.queue.writeBuffer(buffer, 0, data);
   }
 
-  function render(submission, commandIndex = 0) {
+  function ensureDepthView(width, height) {
+    const safeWidth = Math.max(1, width | 0);
+    const safeHeight = Math.max(1, height | 0);
+    if (!depthTexture || depthWidth !== safeWidth || depthHeight !== safeHeight) {
+      depthTexture?.destroy();
+      depthTexture = device.createTexture({
+        size: { width: safeWidth, height: safeHeight, depthOrArrayLayers: 1 },
+        format: "depth24plus",
+        usage: TEXTURE_USAGE.RENDER_ATTACHMENT,
+        label: "visualize-frame-depth"
+      });
+      depthWidth = safeWidth;
+      depthHeight = safeHeight;
+    }
+    return depthTexture.createView();
+  }
+
+  function render(submission) {
     ensureActive();
     require(submission?.schema === SCHEMA && Object.isFrozen(submission),
       "expected a validated immutable v1 snapshot from parseVisualizerBrowserSubmission.");
-    require(Number.isSafeInteger(commandIndex) && commandIndex >= 0 &&
-      commandIndex < submission.commands.length, "commandIndex is outside the ordered command list.");
 
-    const command = submission.commands[commandIndex];
-    require(command.instanceResourceId === null && command.instanceCount === 1 && command.firstInstance === 0,
-      "the first backend slice supports one non-instanced draw only.");
-    const geometry = resourceById(submission.geometries, command.geometryId);
-    const material = resourceById(submission.materials, command.materialId);
-    require(geometry && material, "the command's geometry or material resource is missing.");
+    const resolved = submission.commands.map((command, commandIndex) => {
+      require(command.instanceResourceId === null && command.instanceCount === 1 && command.firstInstance === 0,
+        `command ${commandIndex} uses instancing; the current backend slice is non-instanced.`);
+      require(Number.isSafeInteger(command.baseVertex) &&
+        command.baseVertex >= -0x80000000 && command.baseVertex <= 0x7fffffff,
+        `command ${commandIndex} baseVertex is outside the WebGPU signed 32-bit range.`);
+      require(command.indexCount <= 0xffffffff && command.firstIndex <= 0xffffffff,
+        `command ${commandIndex} index range exceeds WebGPU uint32 limits.`);
+      const geometry = resourceById(submission.geometries, command.geometryId);
+      const material = resourceById(submission.materials, command.materialId);
+      require(geometry && material, `command ${commandIndex} references a missing geometry or material.`);
+      return { command, commandIndex, geometry, material };
+    });
 
-    const { buffers, uploaded } = uploadGeometry(geometry);
-    const variant = pipelineFor(material.isDoubleSided);
-    writeUniforms(command, submission.view, material);
-
+    const colorTexture = context.getCurrentTexture();
+    const colorView = colorTexture.createView();
+    const depthView = ensureDepthView(colorTexture.width, colorTexture.height);
     const encoder = device.createCommandEncoder({ label: "visualize-v1-frame" });
     const pass = encoder.beginRenderPass({
       colorAttachments: [{
-        view: context.getCurrentTexture().createView(),
+        view: colorView,
         clearValue: { r: 0.012, g: 0.018, b: 0.03, a: 1 },
         loadOp: "clear",
         storeOp: "store"
-      }]
+      }],
+      depthStencilAttachment: {
+        view: depthView,
+        depthClearValue: 1,
+        depthLoadOp: "clear",
+        depthStoreOp: "store"
+      }
     });
-    pass.setPipeline(variant.pipeline);
-    pass.setBindGroup(0, variant.bindGroup);
-    pass.setVertexBuffer(0, buffers.vertexBuffer);
-    pass.setIndexBuffer(buffers.indexBuffer, "uint32");
-    pass.drawIndexed(command.indexCount, 1, command.firstIndex, command.baseVertex, 0);
+
+    let totalIndexCount = 0;
+    let geometryUploadCount = 0;
+    const draws = [];
+    for (const entry of resolved) {
+      const { command, commandIndex, geometry, material } = entry;
+      const { buffers, uploaded } = uploadGeometry(geometry);
+      if (uploaded) geometryUploadCount++;
+      const variant = pipelineFor(material);
+      const binding = bindingFor(commandIndex, variant);
+      writeUniforms(binding.buffer, command, submission.view, material);
+
+      pass.setPipeline(variant.pipeline);
+      pass.setBindGroup(0, binding.bindGroup);
+      pass.setVertexBuffer(0, buffers.vertexBuffer);
+      pass.setIndexBuffer(buffers.indexBuffer, "uint32");
+      pass.drawIndexed(command.indexCount, 1, command.firstIndex, command.baseVertex, 0);
+
+      totalIndexCount += command.indexCount;
+      draws.push(Object.freeze({
+        commandIndex,
+        indexCount: command.indexCount,
+        geometryId: geometry.id,
+        geometryRevision: geometry.revision,
+        materialId: material.id,
+        materialRevision: material.revision,
+        entityId: command.entityId,
+        partId: command.partId,
+        representation: command.representation,
+        geometryUploaded: uploaded
+      }));
+    }
     pass.end();
     device.queue.submit([encoder.finish()]);
 
     return Object.freeze({
-      drawCalls: 1,
-      indexCount: command.indexCount,
-      geometryId: geometry.id,
-      geometryRevision: geometry.revision,
-      materialId: material.id,
-      materialRevision: material.revision,
-      entityId: command.entityId,
-      partId: command.partId,
-      representation: command.representation,
+      drawCalls: draws.length,
+      indexCount: totalIndexCount,
+      geometryUploadCount,
+      draws: Object.freeze(draws),
       sourceId: submission.source.sourceId,
-      sourceRevision: submission.source.sourceRevision,
-      geometryUploaded: uploaded
+      sourceRevision: submission.source.sourceRevision
     });
   }
 
@@ -197,9 +287,15 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
       entry.vertexBuffer.destroy();
       entry.indexBuffer.destroy();
     }
+    for (const entry of commandBindings.values())
+      entry.buffer.destroy();
+    depthTexture?.destroy();
     geometryBuffers.clear();
+    commandBindings.clear();
     pipelineVariants.clear();
-    uniformBuffer.destroy();
+    depthTexture = null;
+    depthWidth = 0;
+    depthHeight = 0;
   }
 
   return Object.freeze({ render, dispose });
