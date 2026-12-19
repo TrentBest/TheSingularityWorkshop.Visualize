@@ -30,7 +30,7 @@ var materialIds = new[]
 resources.SetMaterial(materialIds[0], new VisualizerMaterial(
     revision: 1, baseColor: new Vector4(0.12f, 0.68f, 0.86f, 1f)));
 resources.SetMaterial(materialIds[1], new VisualizerMaterial(
-    revision: 1, baseColor: new Vector4(0.88f, 0.32f, 0.18f, 1f), isDoubleSided: true));
+    revision: 1, baseColor: new Vector4(0.88f, 0.32f, 0.18f, 1f)));
 resources.SetMaterial(materialIds[2], new VisualizerMaterial(
     revision: 1, baseColor: new Vector4(0.58f, 0.42f, 0.92f, 0.35f), isDoubleSided: true));
 
