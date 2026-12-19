@@ -4,22 +4,53 @@ import { parseVisualizerBrowserSubmission } from "./browser-submission.mjs";
 import { createVisualizerWebGpuBackend } from "./browser-webgpu-backend.mjs";
 
 const identity = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+function translated(x, y = 0, z = 0) {
+  const matrix = [...identity];
+  matrix[12] = x;
+  matrix[13] = y;
+  matrix[14] = z;
+  return matrix;
+}
+
 function fixture({ revision = 1, instanceResourceId = null } = {}) {
   return parseVisualizerBrowserSubmission({
     schema: "visualize.browser-submission.v1",
     source: { sourceId: "browser-backend-fixture", sourceRevision: 4, sourceRevisionId: "fixture:4" },
     view: { observerPosition: [0,0,5], viewMatrix: [...identity], projectionMatrix: [...identity] },
-    commands: [{
-      geometryId: 11, materialId: 22, worldTransform: [...identity],
-      indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
-      instanceResourceId, instanceCount: 1, firstInstance: 0, entityId: 31, partId: 32
-    }],
-    geometries: [{
-      id: 11, revision, vertexLayout: "position.xyz.float32",
-      positions: [-0.5,-0.5,0, 0.5,-0.5,0, 0,0.5,0],
-      indexFormat: "uint32", indices: [0,1,2]
-    }],
-    materials: [{ id: 22, revision: 1, baseColorLinear: [0.2,0.7,0.9,1], isDoubleSided: false }],
+    commands: [
+      {
+        geometryId: 11, materialId: 22, worldTransform: [...identity],
+        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
+        instanceResourceId: null, instanceCount: 1, firstInstance: 0, entityId: 31, partId: 32
+      },
+      {
+        geometryId: 11, materialId: 23, worldTransform: translated(0.3, 0, 0.2),
+        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "near",
+        instanceResourceId: null, instanceCount: 1, firstInstance: 0, entityId: 41, partId: 42
+      },
+      {
+        geometryId: 12, materialId: 24, worldTransform: translated(-0.3, 0, 0.1),
+        indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "distant",
+        instanceResourceId, instanceCount: 1, firstInstance: 0, entityId: 51, partId: 52
+      }
+    ],
+    geometries: [
+      {
+        id: 11, revision, vertexLayout: "position.xyz.float32",
+        positions: [-0.5,-0.5,0, 0.5,-0.5,0, 0,0.5,0],
+        indexFormat: "uint32", indices: [0,1,2]
+      },
+      {
+        id: 12, revision: 1, vertexLayout: "position.xyz.float32",
+        positions: [-0.4,-0.4,0, 0.4,-0.4,0, 0,0.4,0],
+        indexFormat: "uint32", indices: [0,1,2]
+      }
+    ],
+    materials: [
+      { id: 22, revision: 1, baseColorLinear: [0.2,0.7,0.9,1], isDoubleSided: false },
+      { id: 23, revision: 1, baseColorLinear: [0.8,0.3,0.2,1], isDoubleSided: true },
+      { id: 24, revision: 1, baseColorLinear: [0.6,0.4,0.9,0.35], isDoubleSided: true }
+    ],
     instances: instanceResourceId === null ? [] : [{
       id: instanceResourceId, revision: 1,
       instanceLayout: "matrix4x4.row-major.float32+rgba.float32",
@@ -31,10 +62,12 @@ function fixture({ revision = 1, instanceResourceId = null } = {}) {
 
 function fakeGpu() {
   const buffers = [];
+  const textures = [];
   const writes = [];
   const submissions = [];
   const draws = [];
   const pipelines = [];
+  const passes = [];
   const device = {
     queue: {
       writeBuffer(buffer, offset, data) {
@@ -47,6 +80,16 @@ function fakeGpu() {
       buffers.push(buffer);
       return buffer;
     },
+    createTexture(descriptor) {
+      const texture = {
+        descriptor,
+        destroyed: false,
+        createView() { return { texture: this }; },
+        destroy() { this.destroyed = true; }
+      };
+      textures.push(texture);
+      return texture;
+    },
     createShaderModule(descriptor) { return { descriptor }; },
     createRenderPipeline(descriptor) {
       const pipeline = { descriptor, getBindGroupLayout: () => ({}) };
@@ -57,7 +100,7 @@ function fakeGpu() {
     createCommandEncoder() {
       return {
         beginRenderPass(descriptor) {
-          return {
+          const pass = {
             descriptor,
             setPipeline() {},
             setBindGroup() {},
@@ -66,64 +109,95 @@ function fakeGpu() {
             drawIndexed(...args) { draws.push(args); },
             end() {}
           };
+          passes.push(pass);
+          return pass;
         },
         finish() { return { finished: true }; }
       };
     }
   };
+  const surface = { width: 1280, height: 720 };
   const context = {
-    getCurrentTexture() { return { createView: () => ({ view: true }) }; }
+    getCurrentTexture() {
+      return { width: surface.width, height: surface.height, createView: () => ({ view: true }) };
+    }
   };
-  return { device, context, buffers, writes, submissions, draws, pipelines };
+  return { device, context, surface, buffers, textures, writes, submissions, draws, pipelines, passes };
 }
 
-test("renders one indexed draw from the immutable Visualize envelope", () => {
+test("renders all ordered commands in one depth-tested render pass", () => {
   const gpu = fakeGpu();
   const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "bgra8unorm" });
   const result = backend.render(fixture());
 
-  assert.deepEqual(gpu.draws, [[3, 1, 0, 0, 0]]);
+  assert.deepEqual(gpu.draws, [
+    [3, 1, 0, 0, 0],
+    [3, 1, 0, 0, 0],
+    [3, 1, 0, 0, 0]
+  ]);
   assert.equal(gpu.submissions.length, 1);
-  assert.equal(result.drawCalls, 1);
-  assert.equal(result.geometryId, 11);
-  assert.equal(result.geometryRevision, 1);
-  assert.equal(result.materialId, 22);
-  assert.equal(result.entityId, 31);
-  assert.equal(result.partId, 32);
+  assert.equal(gpu.passes.length, 1);
+  assert.ok(gpu.passes[0].descriptor.depthStencilAttachment);
+  assert.equal(gpu.passes[0].descriptor.depthStencilAttachment.depthClearValue, 1);
+  assert.equal(result.drawCalls, 3);
+  assert.equal(result.indexCount, 9);
+  assert.equal(result.geometryUploadCount, 2);
+  assert.deepEqual(result.draws.map(draw => draw.entityId), [31, 41, 51]);
+  assert.deepEqual(result.draws.map(draw => draw.partId), [32, 42, 52]);
+  assert.equal(result.draws[0].geometryUploaded, true);
+  assert.equal(result.draws[1].geometryUploaded, false);
   assert.equal(result.sourceId, "browser-backend-fixture");
   assert.equal(result.sourceRevision, 4);
-  assert.equal(result.geometryUploaded, true);
-  assert.ok(gpu.writes.some(write => write.bytes === 208));
+  assert.equal(gpu.textures.length, 1);
+  assert.equal(gpu.textures[0].descriptor.format, "depth24plus");
+  assert.ok(gpu.pipelines.some(pipeline => pipeline.descriptor.depthStencil.depthWriteEnabled));
+  assert.ok(gpu.pipelines.some(pipeline => !pipeline.descriptor.depthStencil.depthWriteEnabled));
 });
 
 test("reuses unchanged geometry and uploads a changed geometry revision", () => {
   const gpu = fakeGpu();
   const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "rgba8unorm" });
 
-  assert.equal(backend.render(fixture()).geometryUploaded, true);
-  assert.equal(backend.render(fixture()).geometryUploaded, false);
-  assert.equal(gpu.buffers.length, 3, "uniform plus one vertex and one index buffer");
+  const first = backend.render(fixture());
+  const second = backend.render(fixture());
+  assert.equal(first.geometryUploadCount, 2);
+  assert.equal(second.geometryUploadCount, 0);
+  assert.equal(gpu.buffers.filter(buffer => buffer.descriptor.usage === 40).length, 3,
+    "one uniform buffer is retained for each ordered command");
 
-  const changed = fixture({ revision: 2 });
-  assert.equal(backend.render(changed).geometryUploaded, true);
-  assert.equal(gpu.buffers.length, 3, "same-sized revision replaces contents without reallocating");
-  assert.equal(gpu.writes.filter(write => write.bytes === 36).length, 2);
-  assert.equal(gpu.writes.filter(write => write.bytes === 12).length, 2);
+  const changed = backend.render(fixture({ revision: 2 }));
+  assert.equal(changed.geometryUploadCount, 1);
+  assert.equal(gpu.writes.filter(write => write.bytes === 36).length, 3);
+  assert.equal(gpu.writes.filter(write => write.bytes === 12).length, 3);
+});
+
+test("resizes the depth attachment when the host canvas texture changes dimensions", () => {
+  const gpu = fakeGpu();
+  const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "rgba8unorm" });
+
+  backend.render(fixture());
+  const firstDepth = gpu.textures[0];
+  gpu.surface.width = 640;
+  gpu.surface.height = 480;
+  backend.render(fixture());
+
+  assert.equal(gpu.textures.length, 2);
+  assert.equal(firstDepth.destroyed, true);
+  assert.deepEqual(gpu.textures[1].descriptor.size, { width: 640, height: 480, depthOrArrayLayers: 1 });
 });
 
 test("rejects instanced commands until the instancing slice is implemented", () => {
   const gpu = fakeGpu();
   const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "rgba8unorm" });
-  assert.throws(() => backend.render(fixture({ instanceResourceId: 33 })), /non-instanced draw only/);
+  assert.throws(() => backend.render(fixture({ instanceResourceId: 33 })), /instancing/);
   assert.equal(gpu.submissions.length, 0);
 });
 
-test("requires a parsed immutable snapshot and a valid command index", () => {
+test("requires a parsed immutable snapshot", () => {
   const gpu = fakeGpu();
   const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "rgba8unorm" });
   const parsed = fixture();
   assert.throws(() => backend.render({ ...parsed }), /immutable v1 snapshot/);
-  assert.throws(() => backend.render(parsed, 1), /commandIndex/);
   assert.equal(gpu.submissions.length, 0);
 });
 
@@ -134,8 +208,9 @@ test("disposes owned GPU resources idempotently without destroying the host devi
   backend.dispose();
   backend.dispose();
 
-  assert.equal(gpu.buffers.length, 3);
+  assert.ok(gpu.buffers.length >= 5);
   assert.ok(gpu.buffers.every(buffer => buffer.destroyed));
+  assert.ok(gpu.textures.every(texture => texture.destroyed));
   assert.throws(() => backend.render(fixture()), /disposed/);
   assert.equal(gpu.submissions.length, 1);
 });
