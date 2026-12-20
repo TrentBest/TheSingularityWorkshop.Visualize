@@ -54,6 +54,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `src/GPU/VisualizerFrameSubmissionExporter.cs` | [VisualizerFrameSubmissionExporter](GPU/VisualizerFrameSubmissionExporter.cs.md) |
 | `src/GPU/VisualizerFrameResourcePlanner.cs` | [VisualizerFrameResourcePlanner](GPU/VisualizerFrameResourcePlanner.cs.md) |
 | `src/GPU/VisualizerWorkloadEncoder.cs` | [VisualizerWorkloadEncoder](GPU/VisualizerWorkloadEncoder.cs.md) |
+| `src/GPU/VisualizerFrameWorkloadEncoder.cs` | [VisualizerFrameWorkloadEncoder](GPU/VisualizerFrameWorkloadEncoder.cs.md) |
 | `src/GPU/Vulkan/VulkanAdapterProvider.cs` | [VulkanAdapterProvider](GPU/Vulkan/VulkanAdapterProvider.cs.md) |
 | `src/GPU/Vulkan/VulkanBufferUsageMapper.cs` | [VulkanBufferUsageMapper](GPU/Vulkan/VulkanBufferUsageMapper.cs.md) |
 | `src/GPU/Vulkan/VulkanGpuBuffer.cs` | [VulkanGpuBuffer](GPU/Vulkan/VulkanGpuBuffer.cs.md) |
