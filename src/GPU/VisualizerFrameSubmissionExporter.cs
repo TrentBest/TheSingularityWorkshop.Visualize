@@ -71,7 +71,7 @@ public static class VisualizerFrameSubmissionExporter
         ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(provenance);
 
-        return ExportCore(frame, resources, provenance, Schema, includeInstanceIdentities: false);
+        return ExportCore(frame, resources, provenance, Schema, suppliedIdentities: null);
     }
 
     /// <summary>Exports a v2 envelope with per-instance semantic identity metadata.</summary>
@@ -94,7 +94,7 @@ public static class VisualizerFrameSubmissionExporter
         var identitiesByResource = suppliedIdentities is null ? null : BuildInstanceIdentities(resolved, suppliedIdentities);
         var geometries = new List<GeometryResource>();
         var materials = new List<MaterialResource>();
-        var instances = new List<InstanceResource>();
+        var instances = new List<object>();
         var geometryIds = new HashSet<ulong>();
         var materialIds = new HashSet<ulong>();
         var instanceIds = new HashSet<ulong>();
@@ -107,7 +107,9 @@ public static class VisualizerFrameSubmissionExporter
             if (materialIds.Add(command.Material.Value))
                 materials.Add(ToMaterial(command.Material.Value, draw.Material));
             if (draw.Instances is not null && instanceIds.Add(command.Instances.Value))
-                instances.Add(ToInstances(command.Instances.Value, draw.Instances, identitiesByResource?[command.Instances.Value]));
+                instances.Add(suppliedIdentities is null
+                    ? ToInstancesV1(command.Instances.Value, draw.Instances)
+                    : ToInstancesV2(command.Instances.Value, draw.Instances, identitiesByResource![command.Instances.Value]));
         }
 
         var envelope = new SubmissionEnvelope(
@@ -216,7 +218,11 @@ public static class VisualizerFrameSubmissionExporter
     private static MaterialResource ToMaterial(ulong id, VisualizerMaterial material) =>
         new(id, material.Revision, Vector(material.BaseColor), material.IsDoubleSided);
 
-    private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances, InstanceIdentity[]? identities) =>
+    private static InstanceResourceV1 ToInstancesV1(ulong id, VisualizerInstanceBuffer instances) =>
+        new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
+            new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray());
+
+    private static InstanceResourceV2 ToInstancesV2(ulong id, VisualizerInstanceBuffer instances, InstanceIdentity[] identities) =>
         new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
             new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray(), identities);
 
@@ -247,7 +253,8 @@ public static class VisualizerFrameSubmissionExporter
     private sealed record V2DrawCommand(ulong GeometryId, ulong MaterialId, float[] WorldTransform, int IndexCount, int FirstIndex, int BaseVertex, VisualizerRepresentation Representation, ulong? InstanceResourceId, int InstanceCount, int FirstInstance, string IdentityMode, ulong? EntityId, ulong? PartId);
     private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, string IndexFormat, uint[] Indices);
     private sealed record MaterialResource(ulong Id, ulong Revision, float[] BaseColorLinear, bool IsDoubleSided);
-    private sealed record InstanceResource(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values, InstanceIdentity[]? Identities = null);
+    private sealed record InstanceResourceV1(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values);
+    private sealed record InstanceResourceV2(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values, InstanceIdentity[] Identities);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
     private sealed record InstanceIdentity(ulong EntityId, ulong PartId, VisualizerRepresentation Representation);
     private sealed record ImageComposition(
