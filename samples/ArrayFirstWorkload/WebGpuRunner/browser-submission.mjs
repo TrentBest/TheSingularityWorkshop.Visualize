@@ -1,5 +1,5 @@
 const SCHEMA = "visualize.browser-submission.v1";
-const REPRESENTATIONS = new Set(["interactive", "near", "distant"]);
+const REPRESENTATIONS = new Set(["interactive", "near", "distant", "aggregate", "semantic"]);
 const finite = value => typeof value === "number" && Number.isFinite(value);
 const finiteFloat32 = value => finite(value) && Number.isFinite(Math.fround(value));
 const integer = value => Number.isSafeInteger(value) && value >= 0;
