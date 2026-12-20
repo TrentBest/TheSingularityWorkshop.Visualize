@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using System.Numerics;
 using System.Text;
 using Silk.NET.Vulkan;
 using VulkanBuffer = Silk.NET.Vulkan.Buffer;
@@ -27,7 +28,8 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte> fragmentShaderSpirV,
         CancellationToken cancellationToken = default) =>
         RenderIndexedCoreAsync(
-            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, null, cancellationToken);
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, null,
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity), cancellationToken);
 
     /// <summary>
     /// Runs a compute shader against the instance buffer, makes its writes visible to vertex input,
@@ -46,7 +48,8 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte> fragmentShaderSpirV,
         CancellationToken cancellationToken = default) =>
         RenderIndexedCoreAsync(
-            image, workload, vertexShaderSpirV, fragmentShaderSpirV, computeShaderSpirV, null, cancellationToken);
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, computeShaderSpirV, null,
+            new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity), cancellationToken);
 
     /// <summary>Renders every ordered draw in one packed Visualize frame through one offscreen render pass.</summary>
     /// <remarks>
@@ -67,7 +70,8 @@ public sealed unsafe partial class VulkanGpuDevice
             frameWorkload.Indices,
             frameWorkload.Instances);
         return RenderIndexedCoreAsync(
-            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, frameWorkload.Draws, cancellationToken);
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, frameWorkload.Draws,
+            frameWorkload.View, cancellationToken);
     }
 
     private ValueTask<byte[]> RenderIndexedCoreAsync(
@@ -77,6 +81,7 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte> fragmentShaderSpirV,
         ReadOnlyMemory<byte>? computeShaderSpirV,
         IReadOnlyList<VisualizerFrameDrawRange>? frameDraws,
+        VisualizerView frameView,
         CancellationToken cancellationToken)
     {
         lock (_sync)
@@ -290,9 +295,17 @@ public sealed unsafe partial class VulkanGpuDevice
                     }
                 }
 
+                var framePushConstantRange = new PushConstantRange
+                {
+                    StageFlags = ShaderStageFlags.VertexBit,
+                    Offset = 0,
+                    Size = 128
+                };
                 var layoutInfo = new PipelineLayoutCreateInfo
                 {
-                    SType = StructureType.PipelineLayoutCreateInfo
+                    SType = StructureType.PipelineLayoutCreateInfo,
+                    PushConstantRangeCount = 1,
+                    PPushConstantRanges = &framePushConstantRange
                 };
                 var layoutResult = _vk.CreatePipelineLayout(_device, &layoutInfo, null, out pipelineLayout);
                 if (layoutResult != Result.Success)
@@ -629,6 +642,11 @@ public sealed unsafe partial class VulkanGpuDevice
                 vertexOffsets[1] = 0;
                 _vk.CmdBindVertexBuffers(commandBuffer, 0, 2, vertexHandles, vertexOffsets);
                 _vk.CmdBindIndexBuffer(commandBuffer, indexBuffer.NativeBuffer, 0, IndexType.Uint32);
+                var frameConstants = stackalloc float[32];
+                WriteMatrixRows(frameView.View, frameConstants);
+                WriteMatrixRows(frameView.Projection, frameConstants + 16);
+                _vk.CmdPushConstants(
+                    commandBuffer, pipelineLayout, ShaderStageFlags.VertexBit, 0, 128, frameConstants);
                 if (frameDraws is null)
                 {
                     _vk.CmdDrawIndexed(
@@ -751,6 +769,14 @@ public sealed unsafe partial class VulkanGpuDevice
                         $"Frame draw {drawIndex} index {index} resolves to vertex {effectiveVertex}, outside the packed vertex buffer.");
             }
         }
+    }
+
+    private static void WriteMatrixRows(Matrix4x4 matrix, float* destination)
+    {
+        destination[0] = matrix.M11; destination[1] = matrix.M12; destination[2] = matrix.M13; destination[3] = matrix.M14;
+        destination[4] = matrix.M21; destination[5] = matrix.M22; destination[6] = matrix.M23; destination[7] = matrix.M24;
+        destination[8] = matrix.M31; destination[9] = matrix.M32; destination[10] = matrix.M33; destination[11] = matrix.M34;
+        destination[12] = matrix.M41; destination[13] = matrix.M42; destination[14] = matrix.M43; destination[15] = matrix.M44;
     }
 
     private ShaderModule CreateShaderModule(ReadOnlyMemory<byte> bytecode)
