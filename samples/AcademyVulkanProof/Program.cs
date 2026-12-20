@@ -42,7 +42,7 @@ var snapshot = AcademyPresentationSnapshot.Create(
     observerRevision: 3,
     sourceRevision: 42,
     sourceRevisionId: "academy-session-revision-42",
-    AcademyGuidanceContext.OnCampus);
+    guidanceContext: AcademyGuidanceContext.OnCampus);
 var renderView = new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity);
 var producer = AcademyRenderFrameFactory.Create(snapshot, renderView);
 if (producer.VisibleRuneCount != 5 || producer.VisibleThreadCount != 2 || !producer.SphereVisible)
