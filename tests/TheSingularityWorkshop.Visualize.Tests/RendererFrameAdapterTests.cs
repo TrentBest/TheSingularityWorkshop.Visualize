@@ -2,6 +2,7 @@ using System.Numerics;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
+using TheSingularityWorkshop.Visualize.GPU;
 using Xunit;
 
 namespace TheSingularityWorkshop.Visualize.Tests;
@@ -250,6 +251,97 @@ public sealed class RendererFrameAdapterTests
 
         Assert.Contains("invalid Visualize ID", error.Message);
         Assert.Contains("501", error.Message);
+    }
+
+    [Fact]
+    public void AdaptedRendererFrame_PlansAndEncodesBackendWorkloadWithoutLosingSelectionOrIdentity()
+    {
+        var vertices =
+        [
+            new VisualizerVertex(Vector3.Zero, Vector3.UnitZ, Vector2.Zero, Vector4.One),
+            new VisualizerVertex(Vector3.UnitX, Vector3.UnitZ, Vector2.UnitX, Vector4.One),
+            new VisualizerVertex(Vector3.UnitY, Vector3.UnitZ, Vector2.UnitY, Vector4.One)
+        ];
+        var catalog = new VisualizerResourceCatalog();
+        catalog.SetGeometry(new VisualizerResourceId(101), new VisualizerGeometry(4, vertices, [0, 1, 2]));
+        catalog.SetGeometry(new VisualizerResourceId(104), new VisualizerGeometry(7, vertices, [0, 1, 2]));
+        catalog.SetMaterial(new VisualizerResourceId(202), new VisualizerMaterial(5, new Vector4(0.2f, 0.4f, 0.6f, 1)));
+        catalog.SetMaterial(new VisualizerResourceId(205), new VisualizerMaterial(8, Vector4.One));
+        catalog.SetInstances(new VisualizerResourceId(303), new VisualizerInstanceBuffer(9,
+        [
+            new VisualizerInstance(Matrix4x4.Identity, Vector4.One),
+            new VisualizerInstance(Matrix4x4.CreateTranslation(1, 0, 0), new Vector4(1, 0, 0, 1)),
+            new VisualizerInstance(Matrix4x4.CreateTranslation(2, 0, 0), new Vector4(0, 1, 0, 1))
+        ]));
+
+        var source = new RenderFrame(
+            new RenderView(new Vector3(10, 11, 12), Matrix4x4.Identity, Matrix4x4.Identity),
+            [
+                new RenderDrawCommand(
+                    new RenderResourceId(101),
+                    new RenderResourceId(202),
+                    Matrix4x4.Identity,
+                    indexCount: 3,
+                    firstIndex: 0,
+                    baseVertex: 0,
+                    RendererRepresentation.Interactive,
+                    new RenderResourceId(303),
+                    instanceCount: 2,
+                    firstInstance: 1,
+                    entity: new RenderEntityId(777),
+                    partId: new RenderEntityPartId(888)),
+                new RenderDrawCommand(
+                    new RenderResourceId(104),
+                    new RenderResourceId(205),
+                    Matrix4x4.CreateTranslation(5, 0, 0),
+                    indexCount: 3,
+                    firstIndex: 0,
+                    baseVertex: 0,
+                    RendererRepresentation.Distant,
+                    entity: new RenderEntityId(999),
+                    partId: new RenderEntityPartId(1000))
+            ],
+            "renderer-to-visualize-proof",
+            42,
+            "renderer-revision:42");
+
+        var adapted = new RendererFrameAdapter().AdaptWithProvenance(source);
+        var plan = VisualizerFrameResourcePlanner.Plan(adapted.Frame, catalog);
+        var workload = VisualizerFrameWorkloadEncoder.Encode(plan);
+
+        Assert.Equal("renderer-to-visualize-proof", adapted.SourceId);
+        Assert.Equal(42, adapted.SourceRevision);
+        Assert.Equal("renderer-revision:42", adapted.SourceRevisionId);
+        Assert.Equal(2, workload.Draws.Count);
+        Assert.Equal(6, workload.VertexCount);
+        Assert.Equal(6, workload.IndexCount);
+        Assert.Equal(3, workload.InstanceCount);
+
+        var interactive = workload.Draws[0];
+        Assert.Equal(777UL, interactive.Entity.Value);
+        Assert.Equal(888UL, interactive.PartId.Value);
+        Assert.Equal(101UL, interactive.Geometry.Value);
+        Assert.Equal(4UL, interactive.GeometryRevision);
+        Assert.Equal(202UL, interactive.Material.Value);
+        Assert.Equal(5UL, interactive.MaterialRevision);
+        Assert.Equal(303UL, interactive.Instances.Value);
+        Assert.Equal(9UL, interactive.InstanceRevision);
+        Assert.Equal(1, interactive.FirstInstance);
+        Assert.Equal(2, interactive.InstanceCount);
+        Assert.Equal(VisualizerRepresentation.Interactive, interactive.Representation);
+
+        var distant = workload.Draws[1];
+        Assert.Equal(999UL, distant.Entity.Value);
+        Assert.Equal(1000UL, distant.PartId.Value);
+        Assert.Equal(104UL, distant.Geometry.Value);
+        Assert.Equal(7UL, distant.GeometryRevision);
+        Assert.Equal(205UL, distant.Material.Value);
+        Assert.Equal(8UL, distant.MaterialRevision);
+        Assert.False(distant.Instances.IsValid);
+        Assert.Null(distant.InstanceRevision);
+        Assert.Equal(2, distant.FirstInstance);
+        Assert.Equal(1, distant.InstanceCount);
+        Assert.Equal(VisualizerRepresentation.Distant, distant.Representation);
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
