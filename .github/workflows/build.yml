@@ -55,6 +55,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.Renderer
           ref: development
           path: integrations/RendererAdapter/RendererSource
+      - name: Checkout pinned Academy Experience source for the integration proof
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Experiences
+          ref: b7e10a480089d22f911ef8acd99c567f07d36c4e
+          path: ExperiencesSource
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
           sudo apt-get update
@@ -164,6 +170,61 @@ jobs:
         with:
           name: laboratory-scene-pixel-proof
           path: ./artifacts/laboratory-scene/
+          if-no-files-found: error
+
+      - name: Execute the Experience-owned Academy frame through Visualize Vulkan
+        env:
+          VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
+          ACADEMY_VULKAN_ARTIFACT_DIRECTORY: ./artifacts/academy-vulkan
+          ACADEMY_SOURCE_COMMIT: b7e10a480089d22f911ef8acd99c567f07d36c4e
+        run: dotnet run --project samples/AcademyVulkanProof/AcademyVulkanProof.csproj --configuration Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}" -p:WorkshopVisualizeRoot="${{ github.workspace }}"
+      - name: Validate Academy Vulkan scene identity and pixel artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("./artifacts/academy-vulkan")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["schema"] == "visualize.academy-frame-vulkan-proof.v1"
+          assert manifest["evidenceClass"] == "SOFTWARE_VULKAN_ONLY"
+          assert manifest["source"]["repository"] == "TrentBest/TheSingularityWorkshop.Experiences"
+          assert manifest["source"]["commit"] == "b7e10a480089d22f911ef8acd99c567f07d36c4e"
+          assert manifest["consumer"]["repository"] == "TrentBest/TheSingularityWorkshop.Visualize"
+          assert manifest["consumer"]["commit"] == os.environ["GITHUB_SHA"]
+          assert manifest["consumer"]["backendEntryPoint"] == "VulkanGpuDevice.RenderFrameAsync"
+          counts = manifest["counts"]
+          assert counts["visibleRunes"] == 5 and counts["visibleThreads"] == 2
+          assert counts["sphereVisible"] is True and counts["drawCommands"] == 11
+          draws = manifest["draws"]
+          assert len(draws) == 11
+          assert all(draw["semanticEntity"] != "unmapped" and draw["semanticPart"] != "unmapped" for draw in draws)
+          assert all(draw["entityId"] > 0 and draw["partId"] > 0 for draw in draws)
+          thread_draws = [draw for draw in draws if draw["geometryId"] == 4]
+          by_entity = {}
+          for draw in thread_draws:
+              by_entity.setdefault(draw["entityId"], set()).add(draw["partId"])
+          assert len(by_entity) == 2 and all(len(parts) == 2 for parts in by_entity.values())
+          pixels = manifest["pixels"]
+          raw = (root / pixels["rawFile"]).read_bytes()
+          ppm = (root / pixels["ppmFile"]).read_bytes()
+          assert len(raw) == 256 * 256 * 4
+          assert hashlib.sha256(raw).hexdigest() == pixels["rawSha256"]
+          assert ppm.startswith(b"P6\\n256 256\\n255\\n")
+          assert hashlib.sha256(ppm).hexdigest() == pixels["ppmSha256"]
+          assert len(pixels["expectedRuneColors"]) == 5
+          assert all(count >= 8 for count in pixels["expectedRuneColors"].values())
+          print("Validated Academy source/observer provenance, semantic entity/part mapping, 11 ordered draws, five rune pixel colors, and software-Vulkan readback hashes.")
+          PY
+      - name: Upload Academy Vulkan scene and pixel evidence
+        uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
+        with:
+          name: academy-vulkan-pixel-proof
+          path: ./artifacts/academy-vulkan/
           if-no-files-found: error
 
   # Exercise the reusable GUI.SVG package as its own deliverable while the
