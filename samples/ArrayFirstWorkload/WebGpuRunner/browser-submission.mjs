@@ -202,7 +202,7 @@ export function parseVisualizerBrowserSubmission(input) {
   });
 
   return immutableSnapshot({
-    schema: SCHEMA,
+    schema: root.schema,
     source,
     view,
     commands: root.commands,
