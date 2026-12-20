@@ -117,6 +117,7 @@ export function parseVisualizerBrowserSubmission(input) {
     if (typeof material.isDoubleSided !== "boolean") fail(`${path}.isDoubleSided`, "expected a boolean.");
   });
 
+  const seenInstanceIdentities = new Set();
   const instances = uniqueResources(root.instances, "$.instances", (resource, path) => {
     revision(resource.revision, `${path}.revision`);
     if (resource.instanceLayout !== "matrix4x4.row-major.float32+rgba.float32")
@@ -130,7 +131,6 @@ export function parseVisualizerBrowserSubmission(input) {
       const identities = array(resource.identities, path + ".identities");
       if (identities.length !== resource.values.length)
         fail(path + ".identities", "identity sidecar cardinality must match the instance stream.");
-      const seen = new Set();
       identities.forEach((identity, index) => {
         const item = record(identity, path + ".identities[" + index + "]");
         id(item.entityId, path + ".identities[" + index + "].entityId");
@@ -138,8 +138,8 @@ export function parseVisualizerBrowserSubmission(input) {
         if (!REPRESENTATIONS.has(item.representation))
           fail(path + ".identities[" + index + "].representation", "unsupported representation.");
         const key = item.entityId + ":" + item.partId;
-        if (seen.has(key)) fail(path + ".identities[" + index + "]", "entity/part identity must be unique within the source frame.");
-        seen.add(key);
+        if (seenInstanceIdentities.has(key)) fail(path + ".identities[" + index + "]", "entity/part identity must be unique within the source frame.");
+        seenInstanceIdentities.add(key);
       });
     }
   });
