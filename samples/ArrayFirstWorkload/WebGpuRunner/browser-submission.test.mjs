@@ -102,3 +102,23 @@ test("rejects inconsistent source provenance and invalid retained-image metadata
   const badImage = fixture(); badImage.imageCompositions[0].pixelWidth = 0;
   assert.throws(() => parseVisualizerBrowserSubmission(badImage), /positive integer/);
 });
+
+test("preserves optional host observer identity and revision", () => {
+  const value = fixture();
+  value.observer = { observerId: "shop-visitor", observerRevision: 12 };
+  const parsed = parseVisualizerBrowserSubmission(value);
+  assert.deepEqual(parsed.observer, value.observer);
+  assert.ok(Object.isFrozen(parsed.observer));
+});
+
+test("rejects incomplete or unprovenanced observer metadata", () => {
+  const missingId = fixture();
+  missingId.observer = { observerId: "", observerRevision: 1 };
+  assert.throws(() => parseVisualizerBrowserSubmission(missingId), /observer identity/);
+  const missingSource = fixture();
+  missingSource.source.sourceId = null;
+  missingSource.source.sourceRevision = 0;
+  missingSource.source.sourceRevisionId = null;
+  missingSource.observer = { observerId: "shop-visitor", observerRevision: 1 };
+  assert.throws(() => parseVisualizerBrowserSubmission(missingSource), /observer provenance requires source provenance/);
+});
