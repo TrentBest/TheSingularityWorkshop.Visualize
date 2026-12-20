@@ -29,6 +29,8 @@ public sealed record VisualizerFrameProvenance
             ArgumentException.ThrowIfNullOrWhiteSpace(observerId);
         if (observerId is null && observerRevision != 0)
             throw new ArgumentException("An observer revision requires an observer identifier.", nameof(observerRevision));
+        if (observerId is not null && sourceId is null)
+            throw new ArgumentException("Observer provenance requires source provenance.", nameof(observerId));
 
         SourceRevisionId = sourceRevisionId;
         ObserverId = observerId;
