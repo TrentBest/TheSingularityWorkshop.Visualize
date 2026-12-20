@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WorkshopUseRepositorySources Condition="'$(WorkshopUseRepositorySources)' == ''">true</WorkshopUseRepositorySources>
+    <WorkshopSourceRoot Condition="'$(WorkshopSourceRoot)' == ''">$(MSBuildThisFileDirectory)../../</WorkshopSourceRoot>
+    <WorkshopVisualizeRoot Condition="'$(WorkshopVisualizeRoot)' == ''">$(MSBuildThisFileDirectory)../../</WorkshopVisualizeRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Test-only source link: exercise the exact Experience producer without creating a package or project dependency. -->
+    <Compile Include="../../ExperiencesSource/src/ElementalWeaving/**/*.cs" Link="Experiences/ElementalWeaving/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../ExperiencesSource/integrations/ElementalWeaving.VisualizeIntegration/AcademyRenderFrameFactory.cs" Link="Experiences/Integration/AcademyRenderFrameFactory.cs" />
+    <ProjectReference Include="../../integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
+    <ProjectReference Include="../../src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
+    <ProjectReference Include="../../src/GPU/Vulkan/TheSingularityWorkshop.Visualize.GPU.Vulkan.csproj" />
+  </ItemGroup>
+</Project>
