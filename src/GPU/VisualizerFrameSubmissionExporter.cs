@@ -10,7 +10,8 @@ public sealed record VisualizerFrameProvenance
 {
     /// <summary>Creates provenance for one immutable source snapshot.</summary>
     public VisualizerFrameProvenance(string? sourceId, long sourceRevision, string? sourceRevisionId = null,
-        string? observerId = null, long observerRevision = 0)
+        string? observerId = null, long observerRevision = 0,
+        string? coordinateFrame = null, string? spatialUnit = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         if (sourceId is null && sourceRevision != 0)
@@ -32,9 +33,21 @@ public sealed record VisualizerFrameProvenance
         if (observerId is not null && sourceId is null)
             throw new ArgumentException("Observer provenance requires source provenance.", nameof(observerId));
 
+        if ((coordinateFrame is null) != (spatialUnit is null))
+            throw new ArgumentException("Coordinate-frame and spatial-unit provenance must be supplied together.", nameof(coordinateFrame));
+        if (coordinateFrame is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(coordinateFrame);
+            ArgumentException.ThrowIfNullOrWhiteSpace(spatialUnit);
+            if (sourceId is null)
+                throw new ArgumentException("Spatial provenance requires source provenance.", nameof(coordinateFrame));
+        }
+
         SourceRevisionId = sourceRevisionId;
         ObserverId = observerId;
         ObserverRevision = observerRevision;
+        CoordinateFrame = coordinateFrame;
+        SpatialUnit = spatialUnit;
     }
 
     /// <summary>Gets the observer identity supplied by the authoritative host, when present.</summary>
@@ -51,6 +64,12 @@ public sealed record VisualizerFrameProvenance
 
     /// <summary>Gets the opaque source-owned revision token, when available.</summary>
     public string? SourceRevisionId { get; }
+
+    /// <summary>Gets the source coordinate-frame identity, when supplied.</summary>
+    public string? CoordinateFrame { get; }
+
+    /// <summary>Gets the source spatial unit, when supplied.</summary>
+    public string? SpatialUnit { get; }
 }
 
 /// <summary>Exports a validated frame and its logical resource snapshots as versioned browser transport JSON.</summary>
@@ -104,7 +123,8 @@ public static class VisualizerFrameSubmissionExporter
 
         var envelope = new SubmissionEnvelope(
             Schema,
-            new SourceProvenance(provenance.SourceId, provenance.SourceRevision, provenance.SourceRevisionId),
+            new SourceProvenance(provenance.SourceId, provenance.SourceRevision, provenance.SourceRevisionId,
+                provenance.CoordinateFrame, provenance.SpatialUnit),
             provenance.ObserverId is null ? null : new ObserverProvenance(provenance.ObserverId, provenance.ObserverRevision),
             new FrameView(
                 Vector(frame.View.ObserverPosition),
@@ -189,7 +209,9 @@ public static class VisualizerFrameSubmissionExporter
         List<InstanceResource> Instances,
         ImageComposition[] ImageCompositions);
 
-    private sealed record SourceProvenance(string? SourceId, long SourceRevision, string? SourceRevisionId);
+    private sealed record SourceProvenance(
+        string? SourceId, long SourceRevision, string? SourceRevisionId,
+        string? CoordinateFrame, string? SpatialUnit);
     private sealed record ObserverProvenance(string ObserverId, long ObserverRevision);
     private sealed record FrameView(float[] ObserverPosition, float[] ViewMatrix, float[] ProjectionMatrix);
     private sealed record DrawCommand(
