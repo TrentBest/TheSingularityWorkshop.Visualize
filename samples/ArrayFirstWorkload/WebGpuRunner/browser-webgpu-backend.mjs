@@ -297,7 +297,9 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
     return Object.freeze({
       drawCalls: draws.length, indexCount: totalIndexCount, totalInstances,
       geometryUploadCount, instanceUploadCount, draws: Object.freeze(draws),
-      sourceId: submission.source.sourceId, sourceRevision: submission.source.sourceRevision
+      sourceId: submission.source.sourceId, sourceRevision: submission.source.sourceRevision,
+      observerId: submission.observer?.observerId ?? null,
+      observerRevision: submission.observer?.observerRevision ?? null
     });
   }
 
