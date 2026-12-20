@@ -105,7 +105,9 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
             Adapt(sourceFrame),
             sourceFrame.SourceId,
             sourceFrame.SourceRevision,
-            sourceFrame.SourceRevisionId);
+            sourceFrame.SourceRevisionId,
+            sourceFrame.CoordinateFrame,
+            sourceFrame.SpatialUnit);
     }
 
     private VisualizerResourceId MapResource(RenderResourceId sourceId, string resourceRole)
