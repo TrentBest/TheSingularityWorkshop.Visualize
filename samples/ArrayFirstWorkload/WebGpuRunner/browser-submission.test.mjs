@@ -24,6 +24,14 @@ test("accepts a complete v1 submission and JSON text", () => {
   assert.equal(parseVisualizerBrowserSubmission(JSON.stringify(value)).commands.length, 1);
 });
 
+test("accepts every Renderer representation level", () => {
+  for (const representation of ["interactive", "near", "distant", "aggregate", "semantic"]) {
+    const value = fixture();
+    value.commands[0].representation = representation;
+    assert.equal(parseVisualizerBrowserSubmission(value).commands[0].representation, representation);
+  }
+});
+
 test("returns a detached, deeply immutable validated snapshot", () => {
   const value = fixture();
   const parsed = parseVisualizerBrowserSubmission(value);
