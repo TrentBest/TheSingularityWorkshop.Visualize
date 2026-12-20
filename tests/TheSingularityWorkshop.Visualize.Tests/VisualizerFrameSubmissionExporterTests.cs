@@ -45,7 +45,8 @@ public sealed class VisualizerFrameSubmissionExporterTests
         var json = VisualizerFrameSubmissionExporter.Export(
             frame,
             catalog,
-            new VisualizerFrameProvenance("profiles-deterministic-fixture", 42, "revision:42:fixture"));
+            new VisualizerFrameProvenance("profiles-deterministic-fixture", 42, "revision:42:fixture",
+                "profiles-observer", 9));
 
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -53,6 +54,8 @@ public sealed class VisualizerFrameSubmissionExporterTests
         Assert.Equal("profiles-deterministic-fixture", root.GetProperty("source").GetProperty("sourceId").GetString());
         Assert.Equal(42, root.GetProperty("source").GetProperty("sourceRevision").GetInt64());
         Assert.Equal("revision:42:fixture", root.GetProperty("source").GetProperty("sourceRevisionId").GetString());
+        Assert.Equal("profiles-observer", root.GetProperty("observer").GetProperty("observerId").GetString());
+        Assert.Equal(9, root.GetProperty("observer").GetProperty("observerRevision").GetInt64());
 
         var observer = root.GetProperty("view").GetProperty("observerPosition").EnumerateArray().Select(x => x.GetSingle()).ToArray();
         Assert.Equal(new[] { 1f, 2f, 3f }, observer);
@@ -107,6 +110,15 @@ public sealed class VisualizerFrameSubmissionExporterTests
 
         Assert.Contains("Draw command 0", error.Message);
         Assert.Contains("geometry", error.Message);
+    }
+
+    [Fact]
+    public void Provenance_RejectsObserverRevisionWithoutIdentity()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new VisualizerFrameProvenance("source", 1, observerRevision: 1));
+        Assert.Throws<ArgumentException>(() =>
+            new VisualizerFrameProvenance(null, 0, observerId: "observer"));
     }
 
     [Fact]
