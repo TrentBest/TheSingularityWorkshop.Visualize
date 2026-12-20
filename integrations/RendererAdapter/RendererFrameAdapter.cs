@@ -106,6 +106,8 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
             sourceFrame.SourceId,
             sourceFrame.SourceRevision,
             sourceFrame.SourceRevisionId,
+            sourceFrame.ObserverId,
+            sourceFrame.ObserverRevision,
             sourceFrame.CoordinateFrame,
             sourceFrame.SpatialUnit);
     }
