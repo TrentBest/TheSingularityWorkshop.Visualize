@@ -31,7 +31,7 @@ function fixture({ revision = 1, instanceResourceId = null } = {}) {
       {
         geometryId: 12, materialId: 24, worldTransform: translated(-0.3, 0, 0.1),
         indexCount: 3, firstIndex: 0, baseVertex: 0, representation: "interactive",
-        instanceResourceId, instanceCount: 1, firstInstance: 0, entityId: 51, partId: 52
+        instanceResourceId, instanceCount: instanceResourceId === null ? 1 : 2, firstInstance: 0, entityId: 51, partId: 52
       }
     ],
     geometries: [
@@ -54,7 +54,10 @@ function fixture({ revision = 1, instanceResourceId = null } = {}) {
     instances: instanceResourceId === null ? [] : [{
       id: instanceResourceId, revision: 1,
       instanceLayout: "matrix4x4.row-major.float32+rgba.float32",
-      values: [{ worldTransform: [...identity], colorLinear: [1,1,1,1] }]
+      values: [
+        { worldTransform: [...identity], colorLinear: [1,1,1,1] },
+        { worldTransform: translated(0.5, 0, 0), colorLinear: [0.5,1,0.5,1] }
+      ]
     }],
     imageCompositions: []
   });
@@ -188,11 +191,18 @@ test("resizes the depth attachment when the host canvas texture changes dimensio
   assert.deepEqual(gpu.textures[1].descriptor.size, { width: 640, height: 480, depthOrArrayLayers: 1 });
 });
 
-test("rejects instanced commands until the instancing slice is implemented", () => {
+test("renders instanced commands and reuses their revisioned instance buffer", () => {
   const gpu = fakeGpu();
   const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "rgba8unorm" });
-  assert.throws(() => backend.render(fixture({ instanceResourceId: 33 })), /instancing/);
-  assert.equal(gpu.submissions.length, 0);
+  const first = backend.render(fixture({ instanceResourceId: 33 }));
+  assert.deepEqual(gpu.draws[2], [3, 2, 0, 0, 0]);
+  assert.equal(first.totalInstances, 4);
+  assert.equal(first.instanceUploadCount, 1);
+  const second = backend.render(fixture({ instanceResourceId: 33 }));
+  assert.equal(second.instanceUploadCount, 0);
+  assert.equal(gpu.submissions.length, 2);
+  backend.dispose();
+  assert.ok(gpu.buffers.some(buffer => buffer.descriptor.label === "visualize-instances-33" && buffer.destroyed));
 });
 
 test("requires a parsed immutable snapshot", () => {
