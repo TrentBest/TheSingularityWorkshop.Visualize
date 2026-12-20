@@ -57,7 +57,7 @@ test("returns a detached, deeply immutable validated snapshot", () => {
 });
 
 test("rejects unknown schema versions and malformed JSON", () => {
-  const value = fixture(); value.schema = "visualize.browser-submission.v2";
+  const value = fixture(); value.schema = "visualize.browser-submission.v3";
   assert.throws(() => parseVisualizerBrowserSubmission(value), /schema/);
   assert.throws(() => parseVisualizerBrowserSubmission("{"), /JSON/);
 });
