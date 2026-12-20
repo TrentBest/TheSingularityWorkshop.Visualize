@@ -26,7 +26,7 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte> fragmentShaderSpirV,
         CancellationToken cancellationToken = default) =>
         RenderIndexedCoreAsync(
-            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, cancellationToken);
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, null, cancellationToken);
 
     /// <summary>
     /// Runs a compute shader against the instance buffer, makes its writes visible to vertex input,
@@ -45,7 +45,29 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte> fragmentShaderSpirV,
         CancellationToken cancellationToken = default) =>
         RenderIndexedCoreAsync(
-            image, workload, vertexShaderSpirV, fragmentShaderSpirV, computeShaderSpirV, cancellationToken);
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, computeShaderSpirV, null, cancellationToken);
+
+    /// <summary>Renders every ordered draw in one packed Visualize frame through one offscreen render pass.</summary>
+    /// <remarks>
+    /// Unique geometry and instance resources are uploaded once. Each original draw remains a
+    /// distinct vkCmdDrawIndexed operation with its own index, vertex, and instance ranges.
+    /// This path deliberately does not include compute dispatch.
+    /// </remarks>
+    public ValueTask<byte[]> RenderFrameAsync(
+        VulkanOffscreenImage image,
+        VisualizerFrameWorkload frameWorkload,
+        ReadOnlyMemory<byte> vertexShaderSpirV,
+        ReadOnlyMemory<byte> fragmentShaderSpirV,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(frameWorkload);
+        var workload = new VisualizerWorkloadBytes(
+            frameWorkload.Vertices,
+            frameWorkload.Indices,
+            frameWorkload.Instances);
+        return RenderIndexedCoreAsync(
+            image, workload, vertexShaderSpirV, fragmentShaderSpirV, null, frameWorkload.Draws, cancellationToken);
+    }
 
     private ValueTask<byte[]> RenderIndexedCoreAsync(
         VulkanOffscreenImage image,
@@ -53,6 +75,7 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte> vertexShaderSpirV,
         ReadOnlyMemory<byte> fragmentShaderSpirV,
         ReadOnlyMemory<byte>? computeShaderSpirV,
+        IReadOnlyList<VisualizerFrameDrawRange>? frameDraws,
         CancellationToken cancellationToken)
     {
         lock (_sync)
@@ -75,6 +98,10 @@ public sealed unsafe partial class VulkanGpuDevice
                 workload.Instances.Length % VisualizerWorkloadEncoder.InstanceStrideBytes != 0 ||
                 workload.InstanceCount <= 0)
                 throw new ArgumentException("The Visualize instance byte array is invalid or empty.", nameof(workload));
+            if (frameDraws is not null)
+                ValidateFrameDrawRanges(workload, frameDraws);
+            if (computeShaderSpirV.HasValue && frameDraws is not null)
+                throw new ArgumentException("Compute-to-render is currently supported only by the single-draw workload API.", nameof(frameDraws));
             ValidateSpirV(vertexShaderSpirV, nameof(vertexShaderSpirV));
             ValidateSpirV(fragmentShaderSpirV, nameof(fragmentShaderSpirV));
             if (computeShaderSpirV.HasValue)
@@ -601,13 +628,29 @@ public sealed unsafe partial class VulkanGpuDevice
                 vertexOffsets[1] = 0;
                 _vk.CmdBindVertexBuffers(commandBuffer, 0, 2, vertexHandles, vertexOffsets);
                 _vk.CmdBindIndexBuffer(commandBuffer, indexBuffer.NativeBuffer, 0, IndexType.Uint32);
-                _vk.CmdDrawIndexed(
-                    commandBuffer,
-                    checked((uint)workload.IndexCount),
-                    checked((uint)workload.InstanceCount),
-                    0,
-                    0,
-                    0);
+                if (frameDraws is null)
+                {
+                    _vk.CmdDrawIndexed(
+                        commandBuffer,
+                        checked((uint)workload.IndexCount),
+                        checked((uint)workload.InstanceCount),
+                        0,
+                        0,
+                        0);
+                }
+                else
+                {
+                    foreach (var draw in frameDraws)
+                    {
+                        _vk.CmdDrawIndexed(
+                            commandBuffer,
+                            checked((uint)draw.IndexCount),
+                            checked((uint)draw.InstanceCount),
+                            checked((uint)draw.FirstIndex),
+                            draw.VertexOffset,
+                            checked((uint)draw.FirstInstance));
+                    }
+                }
                 _vk.CmdEndRenderPass(commandBuffer);
 
                 var endResult = _vk.EndCommandBuffer(commandBuffer);
@@ -671,6 +714,40 @@ public sealed unsafe partial class VulkanGpuDevice
                     ReleaseBuffer(indexBuffer);
                 if (vertexBuffer is not null)
                     ReleaseBuffer(vertexBuffer);
+            }
+        }
+    }
+
+    private static void ValidateFrameDrawRanges(
+        VisualizerWorkloadBytes workload,
+        IReadOnlyList<VisualizerFrameDrawRange> draws)
+    {
+        if (draws.Count == 0)
+            throw new ArgumentException("A frame workload must contain at least one draw.", nameof(draws));
+
+        for (var drawIndex = 0; drawIndex < draws.Count; drawIndex++)
+        {
+            var draw = draws[drawIndex];
+            if (draw.CommandIndex != drawIndex)
+                throw new ArgumentException("Frame draw ranges must retain contiguous source command order.", nameof(draws));
+            if (draw.FirstIndex < 0 || draw.IndexCount <= 0 ||
+                draw.FirstIndex > workload.IndexCount ||
+                draw.IndexCount > workload.IndexCount - draw.FirstIndex)
+                throw new ArgumentOutOfRangeException(nameof(draws), $"Frame draw {drawIndex} has an invalid index range.");
+            if (draw.FirstInstance < 0 || draw.InstanceCount <= 0 ||
+                draw.FirstInstance > workload.InstanceCount ||
+                draw.InstanceCount > workload.InstanceCount - draw.FirstInstance)
+                throw new ArgumentOutOfRangeException(nameof(draws), $"Frame draw {drawIndex} has an invalid instance range.");
+
+            for (var index = draw.FirstIndex; index < draw.FirstIndex + draw.IndexCount; index++)
+            {
+                var byteOffset = checked(index * VisualizerWorkloadEncoder.IndexStrideBytes);
+                var rawIndex = BinaryPrimitives.ReadUInt32LittleEndian(
+                    workload.Indices.AsSpan(byteOffset, VisualizerWorkloadEncoder.IndexStrideBytes));
+                var effectiveVertex = (long)rawIndex + draw.VertexOffset;
+                if (effectiveVertex < 0 || effectiveVertex >= workload.VertexCount)
+                    throw new ArgumentOutOfRangeException(nameof(draws),
+                        $"Frame draw {drawIndex} index {index} resolves to vertex {effectiveVertex}, outside the packed vertex buffer.");
             }
         }
     }
