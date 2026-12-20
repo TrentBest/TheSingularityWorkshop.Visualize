@@ -1,6 +1,6 @@
 # GPU Backend Architecture — Common Work, Native Capabilities
 
-**Status:** Architecture direction; implementation and device behavior remain unverified.
+**Status:** Backend-neutral architecture with an implemented optional Vulkan offscreen path. Mesa lavapipe supplies correctness evidence for buffer transfer, indexed/instanced rendering, compute-to-render, frame-level multi-draw, and readback. Physical-GPU performance and host-surface presentation remain unverified.
 
 ## 1. The rule
 
@@ -101,4 +101,4 @@ Do not compare backends using workloads that silently differ in visual quality, 
 
 ## 9. Current status and non-claims
 
-This document defines an architecture direction. It does not mean capability negotiation, fallback selection, device-loss recovery, Vulkan rendering, browser WebGPU rendering, or GPU readback has been implemented. The dated [candidate comparison](GPU_BACKEND_CANDIDATE_COMPARISON.md) is research for selecting a first disposable experiment—not a permanent API choice. The [evaluation gate](GPU_BACKEND_EVALUATION.md) defines evidence required before claiming correctness or performance.
+The optional Vulkan adapter now implements device/buffer transfer, offscreen indexed and instanced rendering, compute-to-render, ordered frame submission, view/projection consumption, and GPU-to-CPU pixel readback. Exact-head Mesa lavapipe CI is the correctness gate; it is not physical-GPU benchmarking or host presentation. Capability negotiation, robust fallback selection, device-loss recovery, browser WebGPU host execution, AnyApp/WPF presentation, and MyVR borrowed-device integration remain separate gates. The dated [candidate comparison](GPU_BACKEND_CANDIDATE_COMPARISON.md) is research, not a permanent API choice. The [evaluation gate](GPU_BACKEND_EVALUATION.md) defines evidence required before claiming correctness or performance.
