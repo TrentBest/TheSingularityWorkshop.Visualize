@@ -1,5 +1,15 @@
 # Native Vulkan GPU Proof — First Device-Backed Milestone
 
+**Current implementation status (2026-12-20; exact-head evidence):**
+
+- **Academy producer-backed scene-to-pixel proof is verified on Mesa lavapipe.** Visualize source `596341132e360b413ba2c65708425fdb40bdbb71` passed [Build and test run 50689585200](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/50689585200), Vulkan job `156413491875`. The proof checks out pinned Experiences source `2a579d557899e2dd1d42c3de6f9854effaf727cb` and executes the producer-owned `AcademyPresentationSnapshot → AcademyRenderFrameFactory` output through the existing Renderer adapter, Visualize resource planner/encoder, and `VulkanGpuDevice.RenderFrameAsync`.
+- The exact-head proof validated source and observer provenance, 11 ordered draw ranges, stable entity/part identity, five distinct rune material colors in a 256×256 pixel readback, and SHA-256 `1905ba0b6ef2c803be7750645e6e37f8b4f11c670e31faa5117baa7c676e8efd`. The workflow validated the machine-readable manifest and uploaded the `academy-vulkan-pixel-proof` artifact (ID `17390859928`).
+- The same Vulkan job also passed the existing native transfer, indexed-instancing, frame multi-draw, non-identity view-transform, compute-to-render, and depth-occlusion pixel proofs. Its explicit evidence marker is `EVIDENCE_CLASS=SOFTWARE_VULKAN_ONLY`.
+- Exact-head Build/Test, Capsule Clinic, Observer-driven Renderer presentation proof, and Pages deployment also passed. The Sith Policy workflow failed because the repository currently has four branches: `architecture/visualize-microbundle-delivery`, `development`, `experience/visualize-cinematic-arrival`, and `master`. The two extra branches are identified for owner review; they were not deleted or modified.
+- This closes the Academy producer-backed software-Vulkan scene-to-pixel proof, not live Renderer Event Horizon scheduling, a physical-GPU run, hardware benchmarking, AnyApp host presentation, browser WebGPU execution, or MyVR/OpenXR borrowed-device integration.
+
+Historical milestone notes below describe earlier checkpoints and are retained for engineering provenance. They are superseded wherever they conflict with this exact-head summary.
+
 **Current implementation status (2026-12-20; authoritative summary):**
 
 - The optional Vulkan adapter creates a logical device for an explicitly selected adapter, allocates/binds native buffers, and performs bounded staging upload/readback with fence-completed submissions.
