@@ -244,7 +244,7 @@ public static class VisualizerFrameSubmissionExporter
         object[] Commands,
         List<GeometryResource> Geometries,
         List<MaterialResource> Materials,
-        List<InstanceResource> Instances,
+        List<object> Instances,
         ImageComposition[] ImageCompositions);
 
     private sealed record SourceProvenance(string? SourceId, long SourceRevision, string? SourceRevisionId);
