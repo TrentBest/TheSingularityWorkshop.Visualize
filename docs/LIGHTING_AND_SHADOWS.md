@@ -160,3 +160,10 @@ Lighting is one visual capability within a larger, composable **Environment**: t
 ---
 
 *The Singularity Workshop — Tools for the curious, the bold, and the systemically inclined.*
+
+
+## 11. CPU resource-handoff proof (2026-12-20)
+
+The focused regression `LightingShadowBucketHandoffTests.LightingAndShadowsPublishIndependentlyButFrameReadinessRequiresBothCurrent` now exercises the existing `VisualizerBucketCache<TPayload>` and `VisualizerBucketFrameSnapshot<TPayload>` contracts as two independent resource domains. Lighting may publish while Shadows is still missing; the combined frame is not ready until both domains have current outputs. When both source/dependency revisions change, prior outputs remain explicit stale fallbacks; refreshing Lighting alone does not make the combined frame ready, and the frame becomes ready only after Shadows publishes its matching current revision.
+
+This is deliberately a **CPU-side resource publication/readiness proof**. Payloads are opaque test strings, not GPU allocations, shader outputs, shadow maps, or pixels. It adds no second cache implementation and no horizon policy: Renderer continues to supply bucket identities, revisions, and refresh state. The existing Vulkan device-backed offscreen path remains a separate capability; a lighting shader, descriptor/resource binding, and visual reference capture are still later work. Physics cadence and authority are unaffected.
