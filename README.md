@@ -171,6 +171,7 @@ The illustration above is the no-launch overview. For deeper inspection, the doc
 - **[Primitive Gallery source and guide](samples/PrimitiveGallery/README.md)** — the interactive point/line progression and what each step demonstrates.
 - **[Primitive Gallery page](samples/PrimitiveGallery/index.html)** — inspect the experiment's actual HTML, SVG, and JavaScript.
 - **[Surface Normals & Light lab](samples/NormalLightingLab/index.html)** — change light direction, ambient contribution, diffuse strength, sample density, and normal overlays in a live SVG study.
+- **[Lighting/shadow resource-handoff regression](tests/TheSingularityWorkshop.Visualize.Tests/LightingShadowBucketHandoffTests.cs)** — proves independent cache publication and requires both current outputs before frame readiness; CPU contract only, not GPU pixel proof.
 
 To run the current .NET test suite, you need the **.NET 10 SDK**. From the repository root:
 
@@ -227,5 +228,3 @@ The package is not ready for NuGet merely because its contracts compile. A selec
   </a>
 </p>
 
-
-The focused lighting/shadow resource-handoff regression is `tests/TheSingularityWorkshop.Visualize.Tests/LightingShadowBucketHandoffTests.cs`. It proves independent Lighting and Shadows cache publication and gates combined frame readiness on both current outputs; it is a CPU contract test, not a GPU lighting/shadow pixel proof.
