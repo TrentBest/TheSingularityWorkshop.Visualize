@@ -37,6 +37,7 @@ public sealed class VisualizerFrameWorkloadEncoderTests
         Assert.Equal(7, workload.VertexCount); // shared geometry 10 is packed only once
         Assert.Equal(9, workload.IndexCount);
         Assert.Equal(4, workload.InstanceCount); // shared source instances plus one private draw record
+        Assert.Equal(frame.View, workload.View);
         Assert.Equal(new[] { 0, 1, 2 }, workload.Draws.Select(draw => draw.CommandIndex));
         Assert.Equal(new ulong[] { 1, 2, 3 }, workload.Draws.Select(draw => draw.Entity.Value));
         Assert.Equal(new ulong[] { 101, 102, 103 }, workload.Draws.Select(draw => draw.PartId.Value));
@@ -92,7 +93,10 @@ public sealed class VisualizerFrameWorkloadEncoderTests
         return new VisualizerGeometry(revision, vertices, indices);
     }
 
-    private static VisualizerView View() => new(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity);
+    private static VisualizerView View() => new(
+        new Vector3(2, 3, 4),
+        Matrix4x4.CreateTranslation(-2, -3, -4),
+        Matrix4x4.CreateScale(0.75f, 0.8f, 1f));
 
     private static VisualizerDrawCommand Draw(
         ulong geometry,
