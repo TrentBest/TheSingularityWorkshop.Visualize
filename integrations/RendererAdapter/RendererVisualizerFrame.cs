@@ -11,7 +11,7 @@ namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
 /// </remarks>
 public sealed class RendererVisualizerFrame
 {
-    internal RendererVisualizerFrame(VisualizerFrame frame, string? sourceId, long sourceRevision, string? sourceRevisionId, string? coordinateFrame, string? spatialUnit)
+    internal RendererVisualizerFrame(VisualizerFrame frame, string? sourceId, long sourceRevision, string? sourceRevisionId, string? observerId, long observerRevision, string? coordinateFrame, string? spatialUnit)
     {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
@@ -23,6 +23,13 @@ public sealed class RendererVisualizerFrame
             throw new ArgumentException("A source revision identifier cannot be empty or whitespace.", nameof(sourceRevisionId));
         if (sourceId is null && sourceRevisionId is not null)
             throw new ArgumentException("A source revision identifier requires a source identifier.", nameof(sourceRevisionId));
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
+        if (observerId is null && observerRevision != 0)
+            throw new ArgumentException("An observer revision requires an observer identifier.", nameof(observerRevision));
+        if (observerId is not null && string.IsNullOrWhiteSpace(observerId))
+            throw new ArgumentException("An observer identifier cannot be empty or whitespace.", nameof(observerId));
+        if (observerId is not null && sourceId is null)
+            throw new ArgumentException("Observer provenance requires source provenance.", nameof(observerId));
         if ((coordinateFrame is null) != (spatialUnit is null))
             throw new ArgumentException("Coordinate-frame and spatial-unit provenance must be supplied together.", nameof(coordinateFrame));
         if (coordinateFrame is not null)
@@ -37,6 +44,8 @@ public sealed class RendererVisualizerFrame
         SourceId = sourceId;
         SourceRevision = sourceRevision;
         SourceRevisionId = sourceRevisionId;
+        ObserverId = observerId;
+        ObserverRevision = observerRevision;
         CoordinateFrame = coordinateFrame;
         SpatialUnit = spatialUnit;
     }
@@ -55,6 +64,15 @@ public sealed class RendererVisualizerFrame
 
     /// <summary>Gets whether explicit source provenance was supplied by Renderer.</summary>
     public bool HasSourceProvenance => SourceId is not null;
+
+    /// <summary>Gets the observer identity used by Renderer, or null when no observer provenance was supplied.</summary>
+    public string? ObserverId { get; }
+
+    /// <summary>Gets the observer revision used by Renderer.</summary>
+    public long ObserverRevision { get; }
+
+    /// <summary>Gets whether explicit observer provenance was supplied by Renderer.</summary>
+    public bool HasObserverProvenance => ObserverId is not null;
 
     /// <summary>Gets the source coordinate-frame identity, or null when spatial provenance was not supplied.</summary>
     public string? CoordinateFrame { get; }
