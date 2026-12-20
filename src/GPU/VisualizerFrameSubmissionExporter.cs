@@ -9,7 +9,8 @@ namespace TheSingularityWorkshop.Visualize.GPU;
 public sealed record VisualizerFrameProvenance
 {
     /// <summary>Creates provenance for one immutable source snapshot.</summary>
-    public VisualizerFrameProvenance(string? sourceId, long sourceRevision, string? sourceRevisionId = null)
+    public VisualizerFrameProvenance(string? sourceId, long sourceRevision, string? sourceRevisionId = null,
+        string? observerId = null, long observerRevision = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         if (sourceId is null && sourceRevision != 0)
@@ -23,8 +24,22 @@ public sealed record VisualizerFrameProvenance
 
         SourceId = sourceId;
         SourceRevision = sourceRevision;
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
+        if (observerId is not null)
+            ArgumentException.ThrowIfNullOrWhiteSpace(observerId);
+        if (observerId is null && observerRevision != 0)
+            throw new ArgumentException("An observer revision requires an observer identifier.", nameof(observerRevision));
+
         SourceRevisionId = sourceRevisionId;
+        ObserverId = observerId;
+        ObserverRevision = observerRevision;
     }
+
+    /// <summary>Gets the observer identity supplied by the authoritative host, when present.</summary>
+    public string? ObserverId { get; }
+
+    /// <summary>Gets the observer/view revision supplied by the authoritative host.</summary>
+    public long ObserverRevision { get; }
 
     /// <summary>Gets the authoritative source identifier, or null when the frame is unprovenanced.</summary>
     public string? SourceId { get; }
@@ -88,6 +103,7 @@ public static class VisualizerFrameSubmissionExporter
         var envelope = new SubmissionEnvelope(
             Schema,
             new SourceProvenance(provenance.SourceId, provenance.SourceRevision, provenance.SourceRevisionId),
+            provenance.ObserverId is null ? null : new ObserverProvenance(provenance.ObserverId, provenance.ObserverRevision),
             new FrameView(
                 Vector(frame.View.ObserverPosition),
                 Matrix(frame.View.View),
@@ -163,6 +179,7 @@ public static class VisualizerFrameSubmissionExporter
     private sealed record SubmissionEnvelope(
         string Schema,
         SourceProvenance Source,
+        ObserverProvenance? Observer,
         FrameView View,
         DrawCommand[] Commands,
         List<GeometryResource> Geometries,
@@ -171,6 +188,7 @@ public static class VisualizerFrameSubmissionExporter
         ImageComposition[] ImageCompositions);
 
     private sealed record SourceProvenance(string? SourceId, long SourceRevision, string? SourceRevisionId);
+    private sealed record ObserverProvenance(string ObserverId, long ObserverRevision);
     private sealed record FrameView(float[] ObserverPosition, float[] ViewMatrix, float[] ProjectionMatrix);
     private sealed record DrawCommand(
         ulong GeometryId,
