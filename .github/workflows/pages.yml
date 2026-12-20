@@ -164,6 +164,9 @@ jobs:
           print("Pages entrypoints and local destinations validated.")
           PY
 
+      - name: Reject third-party rendering engines in published runtime
+        run: node scripts/test_no_external_renderers.cjs _site
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
