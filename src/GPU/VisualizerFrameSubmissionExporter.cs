@@ -36,6 +36,9 @@ public sealed record VisualizerFrameProvenance
     public string? SourceRevisionId { get; }
 }
 
+/// <summary>Semantic identity for one slot in a VisualizerInstanceBuffer.</summary>
+public sealed record VisualizerInstanceIdentity(ulong EntityId, ulong PartId, VisualizerRepresentation Representation);
+
 /// <summary>Exports a validated frame and its logical resource snapshots as versioned browser transport JSON.</summary>
 /// <remarks>
 /// Schema v1 deliberately carries logical IDs and CPU snapshots, never GPU handles. Matrices are
@@ -72,18 +75,23 @@ public static class VisualizerFrameSubmissionExporter
     }
 
     /// <summary>Exports a v2 envelope with per-instance semantic identity metadata.</summary>
-    public static string ExportV2(VisualizerFrame frame, IVisualizerResourceProvider resources, VisualizerFrameProvenance provenance)
+    public static string ExportV2(
+        VisualizerFrame frame,
+        IVisualizerResourceProvider resources,
+        VisualizerFrameProvenance provenance,
+        IReadOnlyDictionary<ulong, IReadOnlyList<VisualizerInstanceIdentity>> instanceIdentities)
     {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(provenance);
-        return ExportCore(frame, resources, provenance, SchemaV2, includeInstanceIdentities: true);
+        ArgumentNullException.ThrowIfNull(instanceIdentities);
+        return ExportCore(frame, resources, provenance, SchemaV2, instanceIdentities);
     }
 
-    private static string ExportCore(VisualizerFrame frame, IVisualizerResourceProvider resources, VisualizerFrameProvenance provenance, string schema, bool includeInstanceIdentities)
+    private static string ExportCore(VisualizerFrame frame, IVisualizerResourceProvider resources, VisualizerFrameProvenance provenance, string schema, IReadOnlyDictionary<ulong, IReadOnlyList<VisualizerInstanceIdentity>>? suppliedIdentities)
     {
         var resolved = Resolve(frame, resources);
-        var identitiesByResource = includeInstanceIdentities ? BuildInstanceIdentities(resolved) : null;
+        var identitiesByResource = suppliedIdentities is null ? null : BuildInstanceIdentities(resolved, suppliedIdentities);
         var geometries = new List<GeometryResource>();
         var materials = new List<MaterialResource>();
         var instances = new List<InstanceResource>();
@@ -109,7 +117,7 @@ public static class VisualizerFrameSubmissionExporter
                 Vector(frame.View.ObserverPosition),
                 Matrix(frame.View.View),
                 Matrix(frame.View.Projection)),
-            includeInstanceIdentities ? frame.Commands.Select(ToV2Command).ToArray() : frame.Commands.Select(ToCommand).ToArray(),
+            suppliedIdentities is not null ? frame.Commands.Select(ToV2Command).ToArray() : frame.Commands.Select(ToCommand).ToArray(),
             geometries,
             materials,
             instances,
@@ -154,32 +162,40 @@ public static class VisualizerFrameSubmissionExporter
             instanced ? "per-instance" : "draw", instanced ? null : command.Entity.Value, instanced ? null : command.PartId.Value);
     }
 
-    private static Dictionary<ulong, InstanceIdentity[]> BuildInstanceIdentities(IReadOnlyList<ResolvedVisualizerDrawCommand> resolved)
+    private static Dictionary<ulong, InstanceIdentity[]> BuildInstanceIdentities(
+        IReadOnlyList<ResolvedVisualizerDrawCommand> resolved,
+        IReadOnlyDictionary<ulong, IReadOnlyList<VisualizerInstanceIdentity>> supplied)
     {
+        var required = resolved.Where(draw => draw.Instances is not null && draw.Command.Instances.IsValid)
+            .Select(draw => draw.Command.Instances.Value).Distinct().ToHashSet();
+        if (!required.SetEquals(supplied.Keys))
+            throw new InvalidOperationException("The v2 identity sidecar must contain exactly the instance resources referenced by the frame.");
+
         var result = new Dictionary<ulong, InstanceIdentity[]>();
+        foreach (var resourceId in required)
+        {
+            var values = supplied[resourceId];
+            var resource = resolved.First(draw => draw.Command.Instances.IsValid && draw.Command.Instances.Value == resourceId).Instances!;
+            if (values.Count != resource.Instances.Count)
+                throw new InvalidOperationException($"Instance resource {resourceId} identity count {values.Count} does not match instance count {resource.Instances.Count}.");
+            var identities = values.Select(value => new InstanceIdentity(value.EntityId, value.PartId, value.Representation)).ToArray();
+            if (identities.Select(value => (value.EntityId, value.PartId)).Distinct().Count() != identities.Length)
+                throw new InvalidOperationException($"Instance resource {resourceId} contains duplicate entity/part identities.");
+            result.Add(resourceId, identities);
+        }
+
         foreach (var draw in resolved)
         {
             var command = draw.Command;
-            if (draw.Instances is null || !command.Instances.IsValid) continue;
-            var resourceId = command.Instances.Value;
-            if (!result.TryGetValue(resourceId, out var identities))
-            {
-                identities = new InstanceIdentity[draw.Instances.Instances.Count];
-                result.Add(resourceId, identities);
-            }
+            if (!command.Instances.IsValid) continue;
+            var identities = result[command.Instances.Value];
             for (var offset = 0; offset < command.InstanceCount; offset++)
             {
                 var index = checked(command.FirstInstance + offset);
-                var identity = new InstanceIdentity(command.Entity.Value, command.PartId.Value, command.Representation);
-                if (identities[index] is not null && identities[index] != identity)
-                    throw new InvalidOperationException($"Instance resource {resourceId} slot {index} has conflicting semantic identities.");
-                identities[index] = identity;
+                if (identities[index].Representation != command.Representation)
+                    throw new InvalidOperationException($"Instance resource {command.Instances.Value} slot {index} representation does not match its draw command.");
             }
         }
-        foreach (var (resourceId, identities) in result)
-            for (var index = 0; index < identities.Length; index++)
-                if (identities[index] is null)
-                    throw new InvalidOperationException($"Instance resource {resourceId} slot {index} has no semantic identity in the v2 envelope.");
         return result;
     }
 
