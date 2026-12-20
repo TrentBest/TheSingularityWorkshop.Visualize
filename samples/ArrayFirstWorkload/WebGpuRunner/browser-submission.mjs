@@ -1,4 +1,5 @@
 const SCHEMA = "visualize.browser-submission.v1";
+const SCHEMA_V2 = "visualize.browser-submission.v2";
 const REPRESENTATIONS = new Set(["interactive", "near", "distant", "aggregate", "semantic"]);
 const finite = value => typeof value === "number" && Number.isFinite(value);
 const finiteFloat32 = value => finite(value) && Number.isFinite(Math.fround(value));
@@ -77,7 +78,8 @@ export function parseVisualizerBrowserSubmission(input) {
     catch (error) { throw new SyntaxError(`Invalid Visualize browser submission JSON: ${error.message}`); }
   }
   const root = record(value, "$");
-  if (root.schema !== SCHEMA) fail("$.schema", `expected "${SCHEMA}".`);
+  const schemaV2 = root.schema === SCHEMA_V2;
+  if (root.schema !== SCHEMA && !schemaV2) fail("$.schema", `expected "${SCHEMA}" or "${SCHEMA_V2}".`);
 
   const source = record(root.source, "$.source");
   if (source.sourceId !== null && (typeof source.sourceId !== "string" || !source.sourceId.trim()))
@@ -120,10 +122,26 @@ export function parseVisualizerBrowserSubmission(input) {
     if (resource.instanceLayout !== "matrix4x4.row-major.float32+rgba.float32")
       fail(`${path}.instanceLayout`, "unsupported instance layout.");
     array(resource.values, `${path}.values`).forEach((instance, index) => {
-      const item = record(instance, `${path}.values[${index}]`);
-      floats(item.worldTransform, 16, `${path}.values[${index}].worldTransform`);
-      floats(item.colorLinear, 4, `${path}.values[${index}].colorLinear`);
+      const item = record(instance, path + ".values[" + index + "]");
+      floats(item.worldTransform, 16, path + ".values[" + index + "].worldTransform");
+      floats(item.colorLinear, 4, path + ".values[" + index + "].colorLinear");
     });
+    if (schemaV2) {
+      const identities = array(resource.identities, path + ".identities");
+      if (identities.length !== resource.values.length)
+        fail(path + ".identities", "identity sidecar cardinality must match the instance stream.");
+      const seen = new Set();
+      identities.forEach((identity, index) => {
+        const item = record(identity, path + ".identities[" + index + "]");
+        id(item.entityId, path + ".identities[" + index + "].entityId");
+        id(item.partId, path + ".identities[" + index + "].partId");
+        if (!REPRESENTATIONS.has(item.representation))
+          fail(path + ".identities[" + index + "].representation", "unsupported representation.");
+        const key = item.entityId + ":" + item.partId;
+        if (seen.has(key)) fail(path + ".identities[" + index + "]", "entity/part identity must be unique within the source frame.");
+        seen.add(key);
+      });
+    }
   });
 
   array(root.commands, "$.commands").forEach((command, index) => {
@@ -155,9 +173,22 @@ export function parseVisualizerBrowserSubmission(input) {
       if (!resource) fail(`${path}.instanceResourceId`, `instance resource ${instanceId} is missing.`);
       if (command.instanceCount === 0 || command.firstInstance + command.instanceCount > resource.values.length)
         fail(path, "draw instance range is empty or exceeds the instance resource.");
+      if (schemaV2) {
+        if (command.identityMode !== "per-instance" || command.entityId !== null || command.partId !== null)
+          fail(path, "instanced v2 commands must use per-instance identity and null draw-level entity/part IDs.");
+        for (let slot = command.firstInstance; slot < command.firstInstance + command.instanceCount; slot++) {
+          if (resource.identities[slot].representation !== command.representation)
+            fail(path + ".representation", "does not match instance identity at slot " + slot + ".");
+        }
+      }
     }
-    if (!integer(command.entityId) || !integer(command.partId))
+    if (schemaV2 && command.instanceResourceId === null) {
+      if (command.identityMode !== "draw") fail(path + ".identityMode", "non-instanced v2 commands must use draw identity.");
+      if (!integer(command.entityId) || !integer(command.partId))
+        fail(path, "non-instanced v2 commands require draw-level entityId and partId.");
+    } else if (!schemaV2 && (!integer(command.entityId) || !integer(command.partId))) {
       fail(path, "entityId and partId must be non-negative safe integers.");
+    }
   });
 
   array(root.imageCompositions, "$.imageCompositions").forEach((image, index) => {
