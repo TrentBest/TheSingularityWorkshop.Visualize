@@ -96,12 +96,3 @@ Open [http://localhost:8080/samples/ArrayFirstWorkload/WebGpuRunner/visualizer-f
 ## Headless browser pixel smoke
 
 The build workflow installs Playwright/Chromium and Xvfb, then runs `browser-webgpu-smoke.mjs` against the C#-generated envelope. Chromium runs under Xvfb with explicit SwiftShader Vulkan adapter and ANGLE compositor flags. The smoke loads the standalone HTML host, submits the first draw, and captures the canvas PNG plus `browser-proof.json` under the `visualizer-browser-webgpu-pixel-proof` artifact. The initial attempt timed out because the software canvas presentation path was incomplete; the corrected exact-head run is pending. A passing and inspected artifact will establish browser-rendered canvas evidence on a software WebGPU adapter, not physical-GPU evidence or native WebGPU readback.
-
-
-## Versioned v2 semantic identity sidecar
-
-The exporter now also exposes `VisualizerFrameSubmissionExporter.ExportV2`. It preserves the v1 transform/color GPU instance record byte-for-byte and adds a CPU-side `identities` array to each referenced instance resource. Each sidecar entry maps one instance slot to its stable `entityId`, `partId`, and Renderer-selected `representation`. The caller supplies this mapping explicitly; the exporter never guesses a batch's members from a representative draw-level entity.
-
-In v2, instanced commands declare `identityMode: "per-instance"` and serialize null draw-level entity/part IDs. Non-instanced commands declare `identityMode: "draw"` and retain their draw-level identity. The browser decoder validates sidecar cardinality, safe identity values, unique entity/part pairs within each resource, representation agreement, and each command's `firstInstance`/`instanceCount` range against the corresponding sidecar. The WebGPU backend continues to upload only the unchanged 80-byte instance stream; identity metadata remains available in the immutable CPU snapshot for picking, diagnostics, and host handoff.
-
-The original `visualize.browser-submission.v1` exporter and decoder contract remain supported. Existing v1 envelopes do not gain v2-only fields. This is a transport/identity capability, not yet a Bunnies batching implementation or a measured draw-call/performance result.

@@ -57,7 +57,7 @@ test("returns a detached, deeply immutable validated snapshot", () => {
 });
 
 test("rejects unknown schema versions and malformed JSON", () => {
-  const value = fixture(); value.schema = "visualize.browser-submission.v3";
+  const value = fixture(); value.schema = "visualize.browser-submission.v2";
   assert.throws(() => parseVisualizerBrowserSubmission(value), /schema/);
   assert.throws(() => parseVisualizerBrowserSubmission("{"), /JSON/);
 });
@@ -101,47 +101,4 @@ test("rejects inconsistent source provenance and invalid retained-image metadata
   assert.throws(() => parseVisualizerBrowserSubmission(badSource), /non-zero revision requires/);
   const badImage = fixture(); badImage.imageCompositions[0].pixelWidth = 0;
   assert.throws(() => parseVisualizerBrowserSubmission(badImage), /positive integer/);
-});
-
-test("accepts v2 per-instance identity sidecars without changing the GPU instance layout", () => {
-  const value = fixture();
-  value.schema = "visualize.browser-submission.v2";
-  value.commands[0].identityMode = "per-instance";
-  value.commands[0].entityId = null;
-  value.commands[0].partId = null;
-  value.instances[0].identities = [{ entityId: 7, partId: 8, representation: "interactive" }];
-  const parsed = parseVisualizerBrowserSubmission(value);
-  assert.equal(parsed.schema, value.schema);
-  assert.deepEqual(parsed.instances[0].identities[0], value.instances[0].identities[0]);
-  assert.equal(parsed.instances[0].values[0].worldTransform.length, 16);
-});
-
-test("rejects v2 identity cardinality, duplicate semantic identities, and representation mismatches", () => {
-  const shortSidecar = fixture();
-  shortSidecar.schema = "visualize.browser-submission.v2";
-  shortSidecar.commands[0].identityMode = "per-instance";
-  shortSidecar.commands[0].entityId = null;
-  shortSidecar.commands[0].partId = null;
-  shortSidecar.instances[0].identities = [];
-  assert.throws(() => parseVisualizerBrowserSubmission(shortSidecar), /cardinality/);
-
-  const duplicate = fixture();
-  duplicate.schema = "visualize.browser-submission.v2";
-  duplicate.commands[0].identityMode = "per-instance";
-  duplicate.commands[0].entityId = null;
-  duplicate.commands[0].partId = null;
-  duplicate.instances[0].identities = [
-    { entityId: 7, partId: 8, representation: "interactive" },
-    { entityId: 7, partId: 8, representation: "interactive" }
-  ];
-  duplicate.instances[0].values.push({ worldTransform: [...matrix], colorLinear: [1,1,1,1] });
-  assert.throws(() => parseVisualizerBrowserSubmission(duplicate), /unique/);
-
-  const mismatch = fixture();
-  mismatch.schema = "visualize.browser-submission.v2";
-  mismatch.commands[0].identityMode = "per-instance";
-  mismatch.commands[0].entityId = null;
-  mismatch.commands[0].partId = null;
-  mismatch.instances[0].identities = [{ entityId: 7, partId: 8, representation: "distant" }];
-  assert.throws(() => parseVisualizerBrowserSubmission(mismatch), /does not match instance identity/);
 });
