@@ -61,6 +61,32 @@ public sealed class AcademyScenePipelineTests
         }
     }
 
+
+    [Fact]
+    public void AcademyScene_FramePlanDeduplicatesSharedResourcesAndPreservesOrderedDrawIdentity()
+    {
+        var adapted = new RendererFrameAdapter().AdaptWithProvenance(CreateAcademyFrame());
+        var plan = VisualizerFrameResourcePlanner.Plan(adapted.Frame, CreateResources());
+
+        Assert.Single(plan.Geometries);
+        Assert.Single(plan.Materials);
+        Assert.Empty(plan.Instances);
+        Assert.Equal(14, plan.Draws.Count);
+        Assert.Equal(Enumerable.Range(0, 14), plan.Draws.Select(draw => draw.CommandIndex));
+        Assert.All(plan.Draws, draw =>
+        {
+            Assert.Equal(0, draw.GeometryResourceIndex);
+            Assert.Equal(0, draw.MaterialResourceIndex);
+            Assert.Null(draw.InstanceResourceIndex);
+        });
+        Assert.Equal(Enumerable.Range(1, 14).Select(value => (ulong)value),
+            plan.Draws.Select(draw => draw.Resolved.Command.Entity.Value));
+        Assert.Equal(Enumerable.Range(101, 14).Select(value => (ulong)value),
+            plan.Draws.Select(draw => draw.Resolved.Command.PartId.Value));
+        Assert.All(plan.Geometries, resource => Assert.Equal((ulong)1, resource.Revision));
+        Assert.All(plan.Materials, resource => Assert.Equal((ulong)1, resource.Revision));
+    }
+
     [Fact]
     public void AcademyScene_RejectsMissingGeometryBeforeEncoding()
     {
