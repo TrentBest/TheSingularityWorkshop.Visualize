@@ -87,6 +87,51 @@ public sealed class VisualizerFrameSubmissionExporterTests
     }
 
     [Fact]
+    public void ExportV2_PreservesPerInstanceIdentityForGroupedDraws()
+    {
+        var catalog = CreateCatalog();
+        var grouped = new VisualizerDrawCommand(
+            new VisualizerResourceId(10),
+            new VisualizerResourceId(20),
+            Matrix4x4.Identity,
+            indexCount: 3,
+            firstIndex: 0,
+            baseVertex: 0,
+            VisualizerRepresentation.Interactive,
+            new VisualizerResourceId(30),
+            instanceCount: 2,
+            firstInstance: 0);
+        var identities = new Dictionary<ulong, IReadOnlyList<VisualizerInstanceIdentity>>
+        {
+            [30] =
+            [
+                new VisualizerInstanceIdentity(101, 1, VisualizerRepresentation.Interactive),
+                new VisualizerInstanceIdentity(202, 1, VisualizerRepresentation.Interactive)
+            ]
+        };
+
+        var json = VisualizerFrameSubmissionExporter.ExportV2(
+            new VisualizerFrame(View(), [grouped]),
+            catalog,
+            new VisualizerFrameProvenance("bunnies", 240, "tick:240"),
+            identities);
+
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        Assert.Equal(VisualizerFrameSubmissionExporter.SchemaV2, root.GetProperty("schema").GetString());
+        var command = root.GetProperty("commands")[0];
+        Assert.Equal("per-instance", command.GetProperty("identityMode").GetString());
+        Assert.Equal(JsonValueKind.Null, command.GetProperty("entityId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, command.GetProperty("partId").ValueKind);
+        var instanceResource = root.GetProperty("instances")[0];
+        Assert.Equal(2, instanceResource.GetProperty("values").GetArrayLength());
+        var sidecar = instanceResource.GetProperty("identities");
+        Assert.Equal(2, sidecar.GetArrayLength());
+        Assert.Equal(101UL, sidecar[0].GetProperty("entityId").GetUInt64());
+        Assert.Equal(202UL, sidecar[1].GetProperty("entityId").GetUInt64());
+    }
+
+    [Fact]
     public void Export_RejectsMissingResourcesAndInvalidDrawRangesBeforeSerialization()
     {
         var catalog = CreateCatalog();
