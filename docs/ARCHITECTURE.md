@@ -118,6 +118,20 @@ Resource identity must be stable enough for caching, but device resources must b
 
 Resource revisions, ownership, eviction, upload staging, and residency policy are still design work. Do not turn the initial registry into a permanent content-pipeline API without evidence.
 
+## 4.1. Browser submission envelope
+
+### Browser submission envelope and grouped identity
+
+The browser submission exporter is a transport boundary, not a GPU-resource registry. It resolves and validates the frame against the host-owned resource provider, then serializes logical geometry, material, and instance snapshots together with source provenance. The envelope contains CPU-side descriptions and logical IDs; it does not expose native device handles.
+
+- **v1** remains the stable draw-level identity format. Existing consumers can continue to read `visualize.browser-submission.v1`.
+- **v2** adds an explicit per-instance identity sidecar for grouped draws. The draw command marks its identity mode as `per-instance`; the referenced instance resource carries one entity/part/representation identity for each instance slot. Non-instanced draws retain draw-level entity and part identity.
+- Export rejects a sidecar whose resource keys do not exactly match the frame's referenced instance resources, whose identity count differs from the resource's instance count, or whose entity/part identities are duplicated. Each grouped draw's instance representations must also agree with the draw representation.
+
+This preserves v1 compatibility while allowing grouped submissions—such as large crowds or the Workshop's autonomous creatures—to retain semantic identity without expanding every instance into an independent draw command. The executable contract is covered by `VisualizerFrameSubmissionExporterTests`, including the v1 envelope and the v2 grouped-instance identity case.
+
+This is a serialization and validation proof. It does not imply that the browser has uploaded the payload, that WebGPU has executed it, or that a frame has been presented. Those are separate backend and host responsibilities.
+
 ## 5. Frame contract
 
 A frame contains observer-relative view data and an ordered snapshot of draw commands. The backend is responsible for translating that snapshot into supported GPU work.
