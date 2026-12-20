@@ -30,13 +30,13 @@ session.Apply(new WeaveObservation(
     1L, "academy-forward", true, true, true, true,
     new WeaveContactObservation(ElementalAspect.Fire, true, true, false),
     new WeaveContactObservation(ElementalAspect.Soul, true, true, false)));
-session = session.Apply(new WeaveObservation(
+var sessionSnapshot = session.Apply(new WeaveObservation(
     50_000_001L, "academy-forward", true, true, true, true,
     new WeaveContactObservation(ElementalAspect.Fire, true, true, false),
     new WeaveContactObservation(ElementalAspect.Soul, true, true, false)));
 
 var snapshot = AcademyPresentationSnapshot.Create(
-    session,
+    sessionSnapshot,
     MagicObserverProfile.Caster(ElementalAspect.Spirit),
     "academy-vulkan-observer",
     observerRevision: 3,
