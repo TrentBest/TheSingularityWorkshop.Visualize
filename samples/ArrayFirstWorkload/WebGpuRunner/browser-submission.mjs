@@ -90,6 +90,15 @@ export function parseVisualizerBrowserSubmission(input) {
   if (source.sourceId === null && source.sourceRevisionId !== null)
     fail("$.source.sourceRevisionId", "a revision token requires a source ID.");
 
+  const observer = root.observer == null ? null : record(root.observer, "$.observer");
+  if (observer !== null) {
+    if (typeof observer.observerId !== "string" || !observer.observerId.trim())
+      fail("$.observer.observerId", "expected a non-empty observer identity.");
+    revision(observer.observerRevision, "$.observer.observerRevision");
+    if (source.sourceId === null)
+      fail("$.observer", "observer provenance requires source provenance.");
+  }
+
   const view = record(root.view, "$.view");
   floats(view.observerPosition, 3, "$.view.observerPosition");
   floats(view.viewMatrix, 16, "$.view.viewMatrix");
@@ -173,6 +182,7 @@ export function parseVisualizerBrowserSubmission(input) {
   return immutableSnapshot({
     schema: SCHEMA,
     source,
+    observer,
     view,
     commands: root.commands,
     geometries: root.geometries,
