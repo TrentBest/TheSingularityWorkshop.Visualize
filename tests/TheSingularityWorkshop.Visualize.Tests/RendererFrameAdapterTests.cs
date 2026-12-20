@@ -340,7 +340,8 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(8UL, distant.MaterialRevision);
         Assert.False(distant.Instances.IsValid);
         Assert.Null(distant.InstanceRevision);
-        Assert.Equal(2, distant.FirstInstance);
+        // The complete three-record source buffer is packed before the synthesized non-instanced draw record.
+        Assert.Equal(3, distant.FirstInstance);
         Assert.Equal(1, distant.InstanceCount);
         Assert.Equal(VisualizerRepresentation.Distant, distant.Representation);
     }
