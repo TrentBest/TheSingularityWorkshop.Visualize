@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrentBest/TheSingularityWorkshop.Experiences
-          ref: b7e10a480089d22f911ef8acd99c567f07d36c4e
+          ref: 57f7cd0972635fa226eb57af96e3c5c3256e5813
           path: ExperiencesSource
       - name: Install Vulkan loader, Mesa lavapipe, and diagnostics
         run: |
@@ -176,7 +176,7 @@ jobs:
         env:
           VULKAN_SHADER_DIR: ./artifacts/vulkan-shaders
           ACADEMY_VULKAN_ARTIFACT_DIRECTORY: ./artifacts/academy-vulkan
-          ACADEMY_SOURCE_COMMIT: b7e10a480089d22f911ef8acd99c567f07d36c4e
+          ACADEMY_SOURCE_COMMIT: 57f7cd0972635fa226eb57af96e3c5c3256e5813
         run: dotnet run --project samples/AcademyVulkanProof/AcademyVulkanProof.csproj --configuration Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}" -p:WorkshopVisualizeRoot="${{ github.workspace }}"
       - name: Validate Academy Vulkan scene identity and pixel artifacts
         shell: bash
@@ -193,7 +193,7 @@ jobs:
           assert manifest["schema"] == "visualize.academy-frame-vulkan-proof.v1"
           assert manifest["evidenceClass"] == "SOFTWARE_VULKAN_ONLY"
           assert manifest["source"]["repository"] == "TrentBest/TheSingularityWorkshop.Experiences"
-          assert manifest["source"]["commit"] == "b7e10a480089d22f911ef8acd99c567f07d36c4e"
+          assert manifest["source"]["commit"] == "57f7cd0972635fa226eb57af96e3c5c3256e5813"
           assert manifest["consumer"]["repository"] == "TrentBest/TheSingularityWorkshop.Visualize"
           assert manifest["consumer"]["commit"] == os.environ["GITHUB_SHA"]
           assert manifest["consumer"]["backendEntryPoint"] == "VulkanGpuDevice.RenderFrameAsync"
