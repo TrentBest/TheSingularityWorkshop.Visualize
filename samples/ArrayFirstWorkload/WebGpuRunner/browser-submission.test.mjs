@@ -5,7 +5,7 @@ import { parseVisualizerBrowserSubmission } from "./browser-submission.mjs";
 const matrix = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 const fixture = () => ({
   schema: "visualize.browser-submission.v1",
-  source: { sourceId: "fixture", sourceRevision: 2, sourceRevisionId: "rev:2" },
+  source: { sourceId: "fixture", sourceRevision: 2, sourceRevisionId: "rev:2", coordinateFrame: "world-right-handed", spatialUnit: "meters" },
   view: { observerPosition: [0,0,5], viewMatrix: [...matrix], projectionMatrix: [...matrix] },
   commands: [{
     geometryId: 10, materialId: 20, worldTransform: [...matrix],
@@ -101,6 +101,35 @@ test("rejects inconsistent source provenance and invalid retained-image metadata
   assert.throws(() => parseVisualizerBrowserSubmission(badSource), /non-zero revision requires/);
   const badImage = fixture(); badImage.imageCompositions[0].pixelWidth = 0;
   assert.throws(() => parseVisualizerBrowserSubmission(badImage), /positive integer/);
+});
+
+test("preserves optional coordinate-frame and spatial-unit provenance", () => {
+  const value = fixture();
+  const parsed = parseVisualizerBrowserSubmission(value);
+  assert.equal(parsed.source.coordinateFrame, "world-right-handed");
+  assert.equal(parsed.source.spatialUnit, "meters");
+  assert.ok(Object.isFrozen(parsed.source));
+});
+
+test("accepts legacy v1 envelopes without spatial provenance", () => {
+  const value = fixture();
+  delete value.source.coordinateFrame;
+  delete value.source.spatialUnit;
+  assert.equal(parseVisualizerBrowserSubmission(value).source.sourceId, "fixture");
+});
+
+test("rejects incomplete or invalid spatial provenance", () => {
+  const missingUnit = fixture();
+  delete missingUnit.source.spatialUnit;
+  assert.throws(() => parseVisualizerBrowserSubmission(missingUnit), /must be supplied together/);
+  const emptyFrame = fixture();
+  emptyFrame.source.coordinateFrame = "  ";
+  assert.throws(() => parseVisualizerBrowserSubmission(emptyFrame), /coordinate-frame identity/);
+  const missingSource = fixture();
+  missingSource.source.sourceId = null;
+  missingSource.source.sourceRevision = 0;
+  missingSource.source.sourceRevisionId = null;
+  assert.throws(() => parseVisualizerBrowserSubmission(missingSource), /spatial provenance requires source provenance/);
 });
 
 test("preserves optional host observer identity and revision", () => {
