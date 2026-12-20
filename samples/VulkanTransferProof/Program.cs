@@ -155,7 +155,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     frameResources.SetMaterial(new VisualizerResourceId(202),
         new VisualizerMaterial(1, new Vector4(0f, 1f, 0f, 1f)));
     var multiDrawFrame = new VisualizerFrame(
-        new VisualizerView(Vector3.Zero, Matrix4x4.CreateTranslation(0.25f, 0f, 0f), Matrix4x4.Identity),
+        new VisualizerView(new Vector3(-0.25f, 0f, 0f), Matrix4x4.CreateTranslation(0.25f, 0f, 0f), Matrix4x4.Identity),
         [
             new VisualizerDrawCommand(
                 new VisualizerResourceId(101), new VisualizerResourceId(201),
