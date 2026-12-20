@@ -315,7 +315,8 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(2, workload.Draws.Count);
         Assert.Equal(6, workload.VertexCount);
         Assert.Equal(6, workload.IndexCount);
-        Assert.Equal(3, workload.InstanceCount);
+        // Three source-owned instance records plus one synthesized record for the non-instanced draw.
+        Assert.Equal(4, workload.InstanceCount);
 
         var interactive = workload.Draws[0];
         Assert.Equal(777UL, interactive.Entity.Value);
