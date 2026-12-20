@@ -89,6 +89,18 @@ export function parseVisualizerBrowserSubmission(input) {
     fail("$.source.sourceRevisionId", "expected null or a non-empty string.");
   if (source.sourceId === null && source.sourceRevisionId !== null)
     fail("$.source.sourceRevisionId", "a revision token requires a source ID.");
+  const hasCoordinateFrame = source.coordinateFrame != null;
+  const hasSpatialUnit = source.spatialUnit != null;
+  if (hasCoordinateFrame !== hasSpatialUnit)
+    fail("$.source", "coordinateFrame and spatialUnit must be supplied together.");
+  if (hasCoordinateFrame) {
+    if (typeof source.coordinateFrame !== "string" || !source.coordinateFrame.trim())
+      fail("$.source.coordinateFrame", "expected a non-empty coordinate-frame identity.");
+    if (typeof source.spatialUnit !== "string" || !source.spatialUnit.trim())
+      fail("$.source.spatialUnit", "expected a non-empty spatial unit.");
+    if (source.sourceId === null)
+      fail("$.source", "spatial provenance requires source provenance.");
+  }
 
   const observer = root.observer == null ? null : record(root.observer, "$.observer");
   if (observer !== null) {
