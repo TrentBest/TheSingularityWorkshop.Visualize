@@ -155,7 +155,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     frameResources.SetMaterial(new VisualizerResourceId(202),
         new VisualizerMaterial(1, new Vector4(0f, 1f, 0f, 1f)));
     var multiDrawFrame = new VisualizerFrame(
-        new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+        new VisualizerView(Vector3.Zero, Matrix4x4.CreateTranslation(0.25f, 0f, 0f), Matrix4x4.Identity),
         [
             new VisualizerDrawCommand(
                 new VisualizerResourceId(101), new VisualizerResourceId(201),
@@ -181,12 +181,14 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
     var multiDrawPixels = await device.RenderFrameAsync(
         offscreenImage, multiDrawWorkload, vertexShader, fragmentShader);
-    if (!multiDrawPixels.AsSpan(leftCenterOffset, 4).SequenceEqual(expectedRed))
+    var frameLeftCenterOffset = (32 * 64 + 29) * 4;
+    var frameRightCenterOffset = (32 * 64 + 51) * 4;
+    if (!multiDrawPixels.AsSpan(frameLeftCenterOffset, 4).SequenceEqual(expectedRed))
         throw new InvalidOperationException(
-            $"Multi-draw left pixel mismatch: {string.Join(',', multiDrawPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
-    if (!multiDrawPixels.AsSpan(rightCenterOffset, 4).SequenceEqual(expectedGreen))
+            $"Multi-draw left pixel mismatch after frame view transform: {string.Join(',', multiDrawPixels.AsSpan(frameLeftCenterOffset, 4).ToArray())}.");
+    if (!multiDrawPixels.AsSpan(frameRightCenterOffset, 4).SequenceEqual(expectedGreen))
         throw new InvalidOperationException(
-            $"Multi-draw right pixel mismatch: {string.Join(',', multiDrawPixels.AsSpan(rightCenterOffset, 4).ToArray())}.");
+            $"Multi-draw right pixel mismatch after frame view transform: {string.Join(',', multiDrawPixels.AsSpan(frameRightCenterOffset, 4).ToArray())}.");
     if (multiDrawPixels[cornerOffset] != 0 || multiDrawPixels[cornerOffset + 1] != 0 ||
         multiDrawPixels[cornerOffset + 2] != 0 || multiDrawPixels[cornerOffset + 3] != 255)
         throw new InvalidOperationException("Multi-draw background pixel was not opaque black.");
@@ -196,6 +198,7 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     ValidatePngRgba8(multiDrawPng, multiDrawRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
     await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "frame-multi-draw.png"), multiDrawPng);
     Console.WriteLine("FRAME_MULTI_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:SHARED_GEOMETRY:2_ORDERED_DRAWS");
+    Console.WriteLine("FRAME_VIEW_TRANSFORM_PROOF=TRANSLATE_X_0.25:PIXEL_POSITIONS_SHIFTED");
 
 
     // The compute stage rewrites the first selected instance tint in-place.
