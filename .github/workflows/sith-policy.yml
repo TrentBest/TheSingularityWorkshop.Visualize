@@ -169,11 +169,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$status" != "COMPLIANT" ]]; then
-            if [[ "$status" == "NON-COMPLIANT" && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
-              echo "::warning::Sith Policy currently observes temporary branches during development; enforcement remains blocking on $DEFAULT_BRANCH."
-              exit 0
-            fi
-            echo "::error::Sith Policy requires exactly master and development on the release branch; status is $status."
+            echo "::error::Sith Policy requires exactly master and development on every branch; status is $status."
             exit 1
           fi
 
