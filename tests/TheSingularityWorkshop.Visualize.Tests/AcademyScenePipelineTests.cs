@@ -112,6 +112,7 @@ public sealed class AcademyScenePipelineTests
             commands,
             "academy-fixture",
             17,
+            Array.Empty<RenderImageComposition>(),
             "academy-observer",
             4,
             "world-right-handed-y-up",
