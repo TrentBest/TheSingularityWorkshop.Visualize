@@ -219,7 +219,7 @@ public static class VisualizerFrameSubmissionExporter
         string Schema,
         SourceProvenance Source,
         FrameView View,
-        DrawCommand[] Commands,
+        object[] Commands,
         List<GeometryResource> Geometries,
         List<MaterialResource> Materials,
         List<InstanceResource> Instances,
