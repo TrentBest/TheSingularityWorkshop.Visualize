@@ -49,6 +49,8 @@ public static class VisualizerFrameSubmissionExporter
 {
     /// <summary>Stable version identifier for the browser submission envelope.</summary>
     public const string Schema = "visualize.browser-submission.v1";
+    /// <summary>Versioned envelope with per-instance semantic identity sidecars.</summary>
+    public const string SchemaV2 = "visualize.browser-submission.v2";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -66,7 +68,22 @@ public static class VisualizerFrameSubmissionExporter
         ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(provenance);
 
+        return ExportCore(frame, resources, provenance, Schema, includeInstanceIdentities: false);
+    }
+
+    /// <summary>Exports a v2 envelope with per-instance semantic identity metadata.</summary>
+    public static string ExportV2(VisualizerFrame frame, IVisualizerResourceProvider resources, VisualizerFrameProvenance provenance)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        ArgumentNullException.ThrowIfNull(resources);
+        ArgumentNullException.ThrowIfNull(provenance);
+        return ExportCore(frame, resources, provenance, SchemaV2, includeInstanceIdentities: true);
+    }
+
+    private static string ExportCore(VisualizerFrame frame, IVisualizerResourceProvider resources, VisualizerFrameProvenance provenance, string schema, bool includeInstanceIdentities)
+    {
         var resolved = Resolve(frame, resources);
+        var identitiesByResource = includeInstanceIdentities ? BuildInstanceIdentities(resolved) : null;
         var geometries = new List<GeometryResource>();
         var materials = new List<MaterialResource>();
         var instances = new List<InstanceResource>();
@@ -82,17 +99,17 @@ public static class VisualizerFrameSubmissionExporter
             if (materialIds.Add(command.Material.Value))
                 materials.Add(ToMaterial(command.Material.Value, draw.Material));
             if (draw.Instances is not null && instanceIds.Add(command.Instances.Value))
-                instances.Add(ToInstances(command.Instances.Value, draw.Instances));
+                instances.Add(ToInstances(command.Instances.Value, draw.Instances, identitiesByResource?[command.Instances.Value]));
         }
 
         var envelope = new SubmissionEnvelope(
-            Schema,
+            schema,
             new SourceProvenance(provenance.SourceId, provenance.SourceRevision, provenance.SourceRevisionId),
             new FrameView(
                 Vector(frame.View.ObserverPosition),
                 Matrix(frame.View.View),
                 Matrix(frame.View.Projection)),
-            frame.Commands.Select(ToCommand).ToArray(),
+            includeInstanceIdentities ? frame.Commands.Select(ToV2Command).ToArray() : frame.Commands.Select(ToCommand).ToArray(),
             geometries,
             materials,
             instances,
@@ -128,6 +145,44 @@ public static class VisualizerFrameSubmissionExporter
         command.Entity.Value,
         command.PartId.Value);
 
+    private static V2DrawCommand ToV2Command(VisualizerDrawCommand command)
+    {
+        var instanced = command.Instances.IsValid;
+        return new V2DrawCommand(command.Geometry.Value, command.Material.Value, Matrix(command.WorldTransform),
+            command.IndexCount, command.FirstIndex, command.BaseVertex, command.Representation,
+            instanced ? command.Instances.Value : null, command.InstanceCount, command.FirstInstance,
+            instanced ? "per-instance" : "draw", instanced ? null : command.Entity.Value, instanced ? null : command.PartId.Value);
+    }
+
+    private static Dictionary<ulong, InstanceIdentity[]> BuildInstanceIdentities(IReadOnlyList<ResolvedVisualizerDrawCommand> resolved)
+    {
+        var result = new Dictionary<ulong, InstanceIdentity[]>();
+        foreach (var draw in resolved)
+        {
+            var command = draw.Command;
+            if (draw.Instances is null || !command.Instances.IsValid) continue;
+            var resourceId = command.Instances.Value;
+            if (!result.TryGetValue(resourceId, out var identities))
+            {
+                identities = new InstanceIdentity[draw.Instances.Instances.Count];
+                result.Add(resourceId, identities);
+            }
+            for (var offset = 0; offset < command.InstanceCount; offset++)
+            {
+                var index = checked(command.FirstInstance + offset);
+                var identity = new InstanceIdentity(command.Entity.Value, command.PartId.Value, command.Representation);
+                if (identities[index] is not null && identities[index] != identity)
+                    throw new InvalidOperationException($"Instance resource {resourceId} slot {index} has conflicting semantic identities.");
+                identities[index] = identity;
+            }
+        }
+        foreach (var (resourceId, identities) in result)
+            for (var index = 0; index < identities.Length; index++)
+                if (identities[index] is null)
+                    throw new InvalidOperationException($"Instance resource {resourceId} slot {index} has no semantic identity in the v2 envelope.");
+        return result;
+    }
+
     private static GeometryResource ToGeometry(ulong id, VisualizerGeometry geometry)
     {
         var positions = new float[checked(geometry.Vertices.Count * 3)];
@@ -145,9 +200,9 @@ public static class VisualizerFrameSubmissionExporter
     private static MaterialResource ToMaterial(ulong id, VisualizerMaterial material) =>
         new(id, material.Revision, Vector(material.BaseColor), material.IsDoubleSided);
 
-    private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances) =>
+    private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances, InstanceIdentity[]? identities) =>
         new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
-            new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray());
+            new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray(), identities);
 
     private static float[] Vector(Vector3 value) => [value.X, value.Y, value.Z];
     private static float[] Vector(Vector4 value) => [value.X, value.Y, value.Z, value.W];
@@ -172,23 +227,13 @@ public static class VisualizerFrameSubmissionExporter
 
     private sealed record SourceProvenance(string? SourceId, long SourceRevision, string? SourceRevisionId);
     private sealed record FrameView(float[] ObserverPosition, float[] ViewMatrix, float[] ProjectionMatrix);
-    private sealed record DrawCommand(
-        ulong GeometryId,
-        ulong MaterialId,
-        float[] WorldTransform,
-        int IndexCount,
-        int FirstIndex,
-        int BaseVertex,
-        VisualizerRepresentation Representation,
-        ulong? InstanceResourceId,
-        int InstanceCount,
-        int FirstInstance,
-        ulong EntityId,
-        ulong PartId);
+    private sealed record DrawCommand(ulong GeometryId, ulong MaterialId, float[] WorldTransform, int IndexCount, int FirstIndex, int BaseVertex, VisualizerRepresentation Representation, ulong? InstanceResourceId, int InstanceCount, int FirstInstance, ulong EntityId, ulong PartId);
+    private sealed record V2DrawCommand(ulong GeometryId, ulong MaterialId, float[] WorldTransform, int IndexCount, int FirstIndex, int BaseVertex, VisualizerRepresentation Representation, ulong? InstanceResourceId, int InstanceCount, int FirstInstance, string IdentityMode, ulong? EntityId, ulong? PartId);
     private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, string IndexFormat, uint[] Indices);
     private sealed record MaterialResource(ulong Id, ulong Revision, float[] BaseColorLinear, bool IsDoubleSided);
-    private sealed record InstanceResource(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values);
+    private sealed record InstanceResource(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values, InstanceIdentity[]? Identities = null);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
+    private sealed record InstanceIdentity(ulong EntityId, ulong PartId, VisualizerRepresentation Representation);
     private sealed record ImageComposition(
         ulong ImageId,
         ulong SourceBucket,
