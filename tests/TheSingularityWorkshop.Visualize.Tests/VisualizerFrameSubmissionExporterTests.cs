@@ -46,7 +46,7 @@ public sealed class VisualizerFrameSubmissionExporterTests
             frame,
             catalog,
             new VisualizerFrameProvenance("profiles-deterministic-fixture", 42, "revision:42:fixture",
-                "profiles-observer", 9));
+                "profiles-observer", 9, "world-right-handed", "meters"));
 
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -56,6 +56,8 @@ public sealed class VisualizerFrameSubmissionExporterTests
         Assert.Equal("revision:42:fixture", root.GetProperty("source").GetProperty("sourceRevisionId").GetString());
         Assert.Equal("profiles-observer", root.GetProperty("observer").GetProperty("observerId").GetString());
         Assert.Equal(9, root.GetProperty("observer").GetProperty("observerRevision").GetInt64());
+        Assert.Equal("world-right-handed", root.GetProperty("source").GetProperty("coordinateFrame").GetString());
+        Assert.Equal("meters", root.GetProperty("source").GetProperty("spatialUnit").GetString());
 
         var observer = root.GetProperty("view").GetProperty("observerPosition").EnumerateArray().Select(x => x.GetSingle()).ToArray();
         Assert.Equal(new[] { 1f, 2f, 3f }, observer);
@@ -110,6 +112,17 @@ public sealed class VisualizerFrameSubmissionExporterTests
 
         Assert.Contains("Draw command 0", error.Message);
         Assert.Contains("geometry", error.Message);
+    }
+
+    [Fact]
+    public void Provenance_RejectsIncompleteSpatialProvenance()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new VisualizerFrameProvenance("source", 1, coordinateFrame: "world"));
+        Assert.Throws<ArgumentException>(() =>
+            new VisualizerFrameProvenance("source", 1, spatialUnit: "meters"));
+        Assert.Throws<ArgumentException>(() =>
+            new VisualizerFrameProvenance(null, 0, coordinateFrame: "world", spatialUnit: "meters"));
     }
 
     [Fact]
