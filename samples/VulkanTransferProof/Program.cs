@@ -146,6 +146,58 @@ await using (var offscreenImage = await device.CreateOffscreenColorImageAsync(64
     Console.WriteLine($"INDEXED_INSTANCED_DRAW_PIXEL_PROOF={offscreenImage.Width}x{offscreenImage.Height}:LEFT_RED:RIGHT_GREEN:CORNER_BLACK");
     Console.WriteLine("INSTANCE_RANGE_PROOF=FIRST_INSTANCE_1:COUNT_3:80_BYTE_ROW_MAJOR:ONE_DRAW");
 
+    // Exercise the new frame-level packer and multi-draw Vulkan submission with two
+    // independently identified commands sharing one geometry resource.
+    var frameResources = new VisualizerResourceCatalog();
+    frameResources.SetGeometry(new VisualizerResourceId(101), geometry);
+    frameResources.SetMaterial(new VisualizerResourceId(201),
+        new VisualizerMaterial(1, new Vector4(1f, 0f, 0f, 1f)));
+    frameResources.SetMaterial(new VisualizerResourceId(202),
+        new VisualizerMaterial(1, new Vector4(0f, 1f, 0f, 1f)));
+    var multiDrawFrame = new VisualizerFrame(
+        new VisualizerView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+        [
+            new VisualizerDrawCommand(
+                new VisualizerResourceId(101), new VisualizerResourceId(201),
+                Matrix4x4.CreateTranslation(-0.35f, 0f, 0.2f), 3, 0, 0,
+                VisualizerRepresentation.Near, default, 1, 0,
+                new VisualizerEntityId(501), new VisualizerEntityPartId(1501)),
+            new VisualizerDrawCommand(
+                new VisualizerResourceId(101), new VisualizerResourceId(202),
+                Matrix4x4.CreateTranslation(0.35f, 0f, 0.2f), 3, 0, 0,
+                VisualizerRepresentation.Near, default, 1, 0,
+                new VisualizerEntityId(502), new VisualizerEntityPartId(1502))
+        ]);
+    var multiDrawPlan = VisualizerFrameResourcePlanner.Plan(multiDrawFrame, frameResources);
+    var multiDrawWorkload = VisualizerFrameWorkloadEncoder.Encode(multiDrawPlan);
+    if (multiDrawWorkload.Draws.Count != 2 ||
+        multiDrawWorkload.VertexCount != 3 ||
+        multiDrawWorkload.Draws[0].Entity.Value != 501 ||
+        multiDrawWorkload.Draws[1].Entity.Value != 502 ||
+        multiDrawWorkload.Draws[0].CommandIndex != 0 ||
+        multiDrawWorkload.Draws[1].CommandIndex != 1)
+        throw new InvalidOperationException("The two-command frame did not preserve shared geometry, identity, and order.");
+
+    await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
+    var multiDrawPixels = await device.RenderFrameAsync(
+        offscreenImage, multiDrawWorkload, vertexShader, fragmentShader);
+    if (!multiDrawPixels.AsSpan(leftCenterOffset, 4).SequenceEqual(expectedRed))
+        throw new InvalidOperationException(
+            $"Multi-draw left pixel mismatch: {string.Join(',', multiDrawPixels.AsSpan(leftCenterOffset, 4).ToArray())}.");
+    if (!multiDrawPixels.AsSpan(rightCenterOffset, 4).SequenceEqual(expectedGreen))
+        throw new InvalidOperationException(
+            $"Multi-draw right pixel mismatch: {string.Join(',', multiDrawPixels.AsSpan(rightCenterOffset, 4).ToArray())}.");
+    if (multiDrawPixels[cornerOffset] != 0 || multiDrawPixels[cornerOffset + 1] != 0 ||
+        multiDrawPixels[cornerOffset + 2] != 0 || multiDrawPixels[cornerOffset + 3] != 255)
+        throw new InvalidOperationException("Multi-draw background pixel was not opaque black.");
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "frame-multi-draw.rgba"), multiDrawPixels);
+    var multiDrawRgba = NormalizeRgba8(multiDrawPixels, offscreenImage.Format);
+    var multiDrawPng = EncodePngRgba8(multiDrawRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
+    ValidatePngRgba8(multiDrawPng, multiDrawRgba, checked((int)offscreenImage.Width), checked((int)offscreenImage.Height));
+    await File.WriteAllBytesAsync(Path.Combine(proofArtifactsDirectory, "frame-multi-draw.png"), multiDrawPng);
+    Console.WriteLine("FRAME_MULTI_DRAW_PIXEL_PROOF=64x64:LEFT_RED:RIGHT_GREEN:SHARED_GEOMETRY:2_ORDERED_DRAWS");
+
+
     // The compute stage rewrites the first selected instance tint in-place.
     // The following graphics draw must consume that same storage/vertex buffer.
     await device.TransitionOffscreenImageLayoutAsync(offscreenImage, Silk.NET.Vulkan.ImageLayout.ColorAttachmentOptimal);
