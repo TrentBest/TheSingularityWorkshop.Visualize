@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Numerics;
+using TheSingularityWorkshop.Visualize;
 
 namespace TheSingularityWorkshop.Visualize.GPU;
 
@@ -13,16 +14,21 @@ namespace TheSingularityWorkshop.Visualize.GPU;
 public sealed class VisualizerFrameWorkload
 {
     internal VisualizerFrameWorkload(
+        VisualizerView view,
         byte[] vertices,
         byte[] indices,
         byte[] instances,
         IReadOnlyList<VisualizerFrameDrawRange> draws)
     {
+        View = view;
         Vertices = vertices;
         Indices = indices;
         Instances = instances;
         Draws = draws;
     }
+
+    /// <summary>Gets the observer view carried by the source frame.</summary>
+    public VisualizerView View { get; }
 
     /// <summary>Gets packed position-only XYZ float32 vertices.</summary>
     public byte[] Vertices { get; }
@@ -154,6 +160,7 @@ public static class VisualizerFrameWorkloadEncoder
         }
 
         return new VisualizerFrameWorkload(
+            plan.View,
             vertices.WrittenSpan.ToArray(),
             indices.WrittenSpan.ToArray(),
             instances.WrittenSpan.ToArray(),
