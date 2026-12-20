@@ -256,7 +256,7 @@ public sealed class RendererFrameAdapterTests
     [Fact]
     public void AdaptedRendererFrame_PlansAndEncodesBackendWorkloadWithoutLosingSelectionOrIdentity()
     {
-        var vertices =
+        VisualizerVertex[] vertices =
         [
             new VisualizerVertex(Vector3.Zero, Vector3.UnitZ, Vector2.Zero, Vector4.One),
             new VisualizerVertex(Vector3.UnitX, Vector3.UnitZ, Vector2.UnitX, Vector4.One),
