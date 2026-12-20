@@ -227,3 +227,5 @@ The package is not ready for NuGet merely because its contracts compile. A selec
   </a>
 </p>
 
+
+The focused lighting/shadow resource-handoff regression is `tests/TheSingularityWorkshop.Visualize.Tests/LightingShadowBucketHandoffTests.cs`. It proves independent Lighting and Shadows cache publication and gates combined frame readiness on both current outputs; it is a CPU contract test, not a GPU lighting/shadow pixel proof.
