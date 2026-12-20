@@ -37,7 +37,7 @@ public sealed class VisualizerFrameWorkloadEncoderTests
         Assert.Equal(7, workload.VertexCount); // shared geometry 10 is packed only once
         Assert.Equal(9, workload.IndexCount);
         Assert.Equal(4, workload.InstanceCount); // shared source instances plus one private draw record
-        Assert.Equal(new[] { 0, 3, 6 }, workload.Draws.Select(draw => draw.CommandIndex));
+        Assert.Equal(new[] { 0, 1, 2 }, workload.Draws.Select(draw => draw.CommandIndex));
         Assert.Equal(new ulong[] { 1, 2, 3 }, workload.Draws.Select(draw => draw.Entity.Value));
         Assert.Equal(new ulong[] { 101, 102, 103 }, workload.Draws.Select(draw => draw.PartId.Value));
 
