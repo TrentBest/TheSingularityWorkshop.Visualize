@@ -10,16 +10,21 @@ namespace TheSingularityWorkshop.Visualize.GPU;
 public sealed class VisualizerFrameResourcePlan
 {
     internal VisualizerFrameResourcePlan(
+        VisualizerView view,
         IReadOnlyList<VisualizerPlannedGeometry> geometries,
         IReadOnlyList<VisualizerPlannedMaterial> materials,
         IReadOnlyList<VisualizerPlannedInstances> instances,
         IReadOnlyList<VisualizerPlannedDraw> draws)
     {
+        View = view;
         Geometries = geometries;
         Materials = materials;
         Instances = instances;
         Draws = draws;
     }
+
+    /// <summary>Gets the observer view supplied with the source frame.</summary>
+    public VisualizerView View { get; }
 
     /// <summary>Gets unique geometry snapshots in first-use order.</summary>
     public IReadOnlyList<VisualizerPlannedGeometry> Geometries { get; }
@@ -104,6 +109,7 @@ public static class VisualizerFrameResourcePlanner
         }
 
         return new VisualizerFrameResourcePlan(
+            frame.View,
             Array.AsReadOnly(geometries.ToArray()),
             Array.AsReadOnly(materials.ToArray()),
             Array.AsReadOnly(instances.ToArray()),
