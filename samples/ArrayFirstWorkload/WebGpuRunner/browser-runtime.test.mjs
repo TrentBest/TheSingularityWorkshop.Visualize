@@ -76,6 +76,7 @@ test("initializes a host-owned device and submits immutable frames through the o
   assert.deepEqual(h.backends[0].rendered, [7]);
   await h.runtime.dispose();
   assert.equal(h.backends[0].disposedCount, 1);
+  assert.equal(h.devices[0].destroyCount, 1);
   assert.equal(h.runtime.state, "disposed");
 });
 
@@ -98,12 +99,13 @@ test("recreates the device, backend, and frame controller after device loss", as
   const h = harness();
   await h.runtime.initialize();
   h.devices[0].lostControl.resolve({ message: "synthetic device loss" });
-  for (let attempt = 0; attempt < 20 && h.runtime.state !== "ready" || h.devices.length < 2; attempt++) {
+  for (let attempt = 0; attempt < 50 && h.devices.length < 2; attempt++) {
     await new Promise(resolve => setImmediate(resolve));
   }
   assert.equal(h.devices.length, 2);
   assert.equal(h.backends.length, 2);
   assert.equal(h.backends[0].disposedCount, 1);
+  assert.equal(h.devices[0].destroyCount, 1);
   assert.equal(h.runtime.state, "ready");
   const result = await h.runtime.submit({ revision: 8 });
   assert.equal(result.sourceRevision, 8);
