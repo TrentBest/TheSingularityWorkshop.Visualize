@@ -50,6 +50,15 @@ function revision(value, path) {
   if (!integer(value)) fail(path, "expected a non-negative safe integer revision.");
   return value;
 }
+function semanticIdentity(value, path) {
+  if (integer(value)) return value;
+  if (typeof value === "string" && /^(0|[1-9][0-9]*)$/.test(value)) {
+    try {
+      if (BigInt(value) <= 18446744073709551615n) return value;
+    } catch { /* rejected below */ }
+  }
+  fail(path, "expected a non-negative safe integer or canonical uint64 decimal string identity.");
+}
 function floats(value, length, path) {
   if (!vector(value, length)) fail(path, `expected ${length} finite float32 values.`);
   return value;
@@ -177,8 +186,8 @@ export function parseVisualizerBrowserSubmission(input) {
       if (command.instanceCount === 0 || command.firstInstance + command.instanceCount > resource.values.length)
         fail(path, "draw instance range is empty or exceeds the instance resource.");
     }
-    if (!integer(command.entityId) || !integer(command.partId))
-      fail(path, "entityId and partId must be non-negative safe integers.");
+    semanticIdentity(command.entityId, `${path}.entityId`);
+    semanticIdentity(command.partId, `${path}.partId`);
   });
 
   array(root.imageCompositions, "$.imageCompositions").forEach((image, index) => {
@@ -196,7 +205,10 @@ export function parseVisualizerBrowserSubmission(input) {
     source,
     observer,
     view,
-    commands: root.commands,
+    commands: root.commands.map(command => ({ ...command,
+      entityId: semanticIdentity(command.entityId, "$.commands[].entityId"),
+      partId: semanticIdentity(command.partId, "$.commands[].partId")
+    })),
     geometries: root.geometries,
     materials: root.materials,
     instances: root.instances,
