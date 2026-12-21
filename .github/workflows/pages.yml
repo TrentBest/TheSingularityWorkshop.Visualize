@@ -58,7 +58,8 @@ jobs:
         run: |
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs
-          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.test.mjs
+          node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-observer.mjs
+          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-observer.test.mjs
 
       - name: Validate Starbase geometry and host observer contract
         run: |
