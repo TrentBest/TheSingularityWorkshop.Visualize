@@ -20,7 +20,8 @@ The sample checks:
 - five visible rune anchors, two thread entities, and the manifestation sphere;
 - 11 ordered draw ranges with stable entity and part IDs;
 - one shared geometry snapshot per logical resource and one packed frame upload;
-- five distinct rune material colors in the returned pixel buffer.
+- five distinct rune material colors in the returned pixel buffer;
+- a browser-submission v1 envelope exported from that exact adapted frame and resource catalog, retaining source/observer/spatial provenance and ordered entity/part identities.
 
 ## Evidence boundary
 
@@ -29,7 +30,10 @@ CI selects Mesa lavapipe and labels the result SOFTWARE_VULKAN_ONLY. The readbac
 The proof emits:
 - academy-frame.rgba — raw backend-format readback;
 - academy-frame.ppm — normalized RGB image;
-- manifest.json — source/observer/backend identity, ordered semantic draw mapping, and SHA-256 evidence.
+- academy-frame-submission.json — the producer-backed browser transport envelope;
+- manifest.json — source/observer/backend identity, ordered semantic draw mapping, browser submission metadata, and SHA-256 evidence.
+
+The same CI job opens that envelope in headless Chromium WebGPU (SwiftShader software adapter), renders all 11 ordered commands, verifies source identity and aggregate index count, and captures the browser canvas PNG plus machine-readable browser evidence. This is a separate software-browser proof; it does not establish physical-GPU or Quest behavior.
 
 ## Reproduction
 
