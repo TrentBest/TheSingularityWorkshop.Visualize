@@ -7,6 +7,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Keep the nested shallow-water executable out of this proof project default compile glob. -->
+    <Compile Remove="ShallowWaterSnapshotProof/**/*.cs" />
     <ProjectReference Include="../TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
     <ProjectReference Include="../../GuiSvg/TheSingularityWorkshop.Visualize.GUI.SVG.csproj" />
   </ItemGroup>
