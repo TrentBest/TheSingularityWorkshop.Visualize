@@ -35,7 +35,7 @@ button:disabled{opacity:.5;cursor:wait}
 <button id="render" type="button" disabled>Render all commands</button>
 </div>
 <div id="status" role="status" aria-live="polite">Select an exporter-produced visualize.browser-submission.v1 JSON file. All ordered non-instanced commands will be drawn with a shared depth attachment.</div>
-<p class="note"><strong>DEVELOPMENT PREVIEW</strong> · Current slice: ordered multi-command composition, depth testing, alpha blending for transparent materials, geometry and instance revision reuse, and depth-texture resize. The backend accepts repeated render submissions; this sample UI still loads one immutable frame from a file rather than a live host frame stream. Retained-image pixels and a host-level live observer/session adapter remain future work. Browser/device pixel evidence must be captured separately; mocked-device CI is not pixel evidence.</p>
+<p class="note"><strong>DEVELOPMENT PREVIEW</strong> · Current slice: ordered multi-command composition, depth testing, alpha blending for transparent materials, geometry and instance revision reuse, and depth-texture resize. The backend accepts repeated render submissions, and the reusable <a href="../../../docs/BROWSER_LIVE_FRAME_HOST_V1.md">Visualize live-frame host controller</a> now validates and serializes successive immutable v1 submissions. This page remains a one-frame file runner; a live Renderer observer-to-frame producer and full host lifecycle integration remain future work. Browser/device pixel evidence must be captured separately; mocked-device CI is not pixel evidence.</p>
 </section>
 </main>
 <script type="module">
