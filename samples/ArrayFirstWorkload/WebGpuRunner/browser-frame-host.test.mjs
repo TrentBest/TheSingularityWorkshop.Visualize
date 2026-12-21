@@ -95,10 +95,21 @@ test("rejects malformed frames before backend submission", async () => {
 
 test("cancels queued frames without cancelling the frame already in backend execution", async () => {
   let releaseFirst;
+  let signalFirstStarted;
   const firstGate = new Promise(resolve => { releaseFirst = resolve; });
-  const backend = fakeBackend({ delay: revision => revision === 1 ? firstGate : Promise.resolve() });
+  const firstStarted = new Promise(resolve => { signalFirstStarted = resolve; });
+  const backend = fakeBackend({
+    delay: revision => {
+      if (revision === 1) {
+        signalFirstStarted();
+        return firstGate;
+      }
+      return Promise.resolve();
+    }
+  });
   const host = createVisualizerBrowserFrameHost({ backend });
   const first = host.submit(submission(1));
+  await firstStarted;
   const second = host.submit(submission(2));
   const third = host.submit(submission(3));
   host.cancelPending();
