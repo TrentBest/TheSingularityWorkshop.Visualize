@@ -43,7 +43,7 @@ export function createVisualizerBrowserFrameHost({
       if (disposed || acceptedGeneration !== generation) {
         return Object.freeze({ sequence: acceptedSequence, cancelled: true });
       }
-      const result = backend.render(snapshot);
+      const result = await backend.render(snapshot);
       return Object.freeze({
         sequence: acceptedSequence,
         cancelled: false,
