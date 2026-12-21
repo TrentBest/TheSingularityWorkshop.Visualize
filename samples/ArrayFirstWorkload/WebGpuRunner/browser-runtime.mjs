@@ -31,7 +31,6 @@ export function createVisualizerBrowserRuntime({
   let initPromise = null;
   let recoveryPromise = null;
   let disposalPromise = null;
-  let adapter = null;
   let device = null;
   let context = null;
   let backend = null;
@@ -57,38 +56,39 @@ export function createVisualizerBrowserRuntime({
     return Object.freeze({ width, height });
   }
 
-  async function releaseCurrent(expectedDevice = device) {
+  async function releaseCurrent(expectedDevice = null) {
+    if (expectedDevice && device !== expectedDevice) return;
     const oldHost = frameHost;
     const oldBackend = backend;
     const oldContext = context;
     const oldDevice = device;
-    if (expectedDevice && oldDevice !== expectedDevice) return;
     frameHost = null;
     backend = null;
     context = null;
     device = null;
-    adapter = null;
-    if (oldHost) {
-      await oldHost.dispose();
-    } else if (oldBackend) {
-      oldBackend.dispose();
-    }
-    try { oldContext?.unconfigure?.(); } catch { /* Context may already be lost. */ }
-    if (oldDevice && oldDevice !== expectedDevice) {
-      try { oldDevice.destroy?.(); } catch { /* Device may already be lost. */ }
+    try {
+      if (oldHost) await oldHost.dispose();
+      else oldBackend?.dispose?.();
+    } finally {
+      try { oldContext?.unconfigure?.(); } catch { /* Context may already be lost. */ }
+      try { oldDevice?.destroy?.(); } catch { /* Device may already be lost. */ }
     }
   }
 
-  async function initialize() {
+  async function initialize(recovering = false) {
     if (disposed) throw new Error("The Visualize browser runtime has been disposed.");
+    if (recoveryPromise && !recovering) {
+      await recoveryPromise;
+      if (frameHost && state === "ready") return runtime;
+    }
     if (frameHost && state === "ready") return runtime;
     if (initPromise) return initPromise;
 
     initPromise = (async () => {
       publish("initializing");
-      const nextAdapter = await gpu.requestAdapter();
-      if (!nextAdapter) throw new Error("The browser did not provide a compatible WebGPU adapter.");
-      const nextDevice = await nextAdapter.requestDevice();
+      const adapter = await gpu.requestAdapter();
+      if (!adapter) throw new Error("The browser did not provide a compatible WebGPU adapter.");
+      const nextDevice = await adapter.requestDevice();
       if (disposed) {
         nextDevice.destroy?.();
         throw new Error("The Visualize browser runtime was disposed during initialization.");
@@ -115,7 +115,6 @@ export function createVisualizerBrowserRuntime({
         nextDevice.destroy?.();
         throw error;
       }
-      adapter = nextAdapter;
       device = nextDevice;
       context = nextContext;
       backend = nextBackend;
@@ -125,7 +124,7 @@ export function createVisualizerBrowserRuntime({
       Promise.resolve(ownedDevice.lost).then(info => {
         if (disposed || device !== ownedDevice) return;
         lastLoss = info ?? Object.freeze({ message: "WebGPU device lost." });
-        recover(ownedDevice);
+        void recover(ownedDevice);
       }).catch(error => {
         if (!disposed && device === ownedDevice) {
           lastLoss = error;
@@ -148,20 +147,21 @@ export function createVisualizerBrowserRuntime({
   async function recover(lostDevice) {
     if (disposed || device !== lostDevice) return;
     if (recoveryPromise) return recoveryPromise;
-    recoveryPromise = (async () => {
+    const operation = (async () => {
       publish("recovering", lastLoss);
       await releaseCurrent(lostDevice);
       if (disposed) return;
       try {
-        await initialize();
+        await initialize(true);
       } catch (error) {
         if (!disposed) publish("unavailable", error);
       }
     })();
+    recoveryPromise = operation;
     try {
-      await recoveryPromise;
+      await operation;
     } finally {
-      recoveryPromise = null;
+      if (recoveryPromise === operation) recoveryPromise = null;
     }
   }
 
