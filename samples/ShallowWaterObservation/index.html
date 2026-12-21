@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shallow Water Observation | The Singularity Workshop</title>
+<style>
+:root{color-scheme:dark;--bg:#07121e;--panel:#102338;--line:#294761;--ink:#edf6ff;--muted:#a9bfd1;--mint:#7ee0bd;--gold:#ffcf86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#193b52,#07121e 60%);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:28px 18px 54px}.kicker{color:var(--mint);font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;margin:.4rem 0}p{color:var(--muted)}.lead{max-width:760px}
+.panel{border:1px solid var(--line);border-radius:16px;background:#0b1a29eF;overflow:hidden;box-shadow:0 22px 60px #0005}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:15px 18px;background:#122b40;border-bottom:1px solid var(--line)}.tag{color:var(--mint);border:1px solid #426b75;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:750}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}label{color:var(--muted);font-size:.9rem}select{margin-left:8px;background:#081725;color:var(--ink);border:1px solid #426078;border-radius:8px;padding:8px;font:inherit}
+.visual{padding:22px;display:grid;grid-template-columns:1fr 220px;gap:22px;align-items:center}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;aspect-ratio:3/2;max-height:540px}.cell{display:grid;place-items:center;align-content:center;gap:5px;border:1px solid #ffffff25;border-radius:9px;min-width:0;text-shadow:0 2px 8px #000b;font-variant-numeric:tabular-nums}.cell strong{font-size:clamp(1rem,2.5vw,1.6rem)}.cell small{font-size:.72rem;color:#f2f7fb}.legend{display:grid;gap:10px}.legend h2{margin:0;font-size:1.1rem}.scale{height:12px;border-radius:99px;background:linear-gradient(90deg,#173e68,#178b9a,#54c99d,#f5d27a)}.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}.stat{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#10263a}.stat b{display:block;color:var(--ink);font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:.78rem}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:0 18px 18px}.foot{padding:15px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}.foot code{color:#c7e7ed}
+@media(max-width:700px){.visual{grid-template-columns:1fr}.grid{min-height:240px}.legend{grid-template-columns:repeat(2,1fr)}.legend h2,.scale,.ends{grid-column:1/-1}.meta{grid-template-columns:repeat(2,1fr)}}@media(max-width:390px){.legend{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<div class="kicker">Physics → Visualize · Observation 001</div>
+<h1>A basin, captured.</h1>
+<p class="lead">This is a read-only view of one immutable shallow-water observation. Physics owns the numerical state; this page only maps captured cell values into a visible field. Change the field selector to inspect depth, bed, free surface, or velocity.</p>
+<section class="panel">
+<div class="top"><strong id="fieldTitle">Water depth</strong><span class="tag">Captured solver state · not a live simulation</span></div>
+<div class="controls"><label for="field">Observed field</label><select id="field"><option value="depthMeters">Water depth · m</option><option value="bedElevationMeters">Bed elevation · m</option><option value="freeSurfaceElevationMeters">Free surface · m</option><option value="velocityXMetersPerSecond">X velocity · m/s</option><option value="velocityYMetersPerSecond">Y velocity · m/s</option></select></div>
+<div class="visual"><div class="grid" id="grid" role="img" aria-label="Row-major two-dimensional scalar field"></div><aside class="legend"><h2>Field scale</h2><div class="scale"></div><div class="ends"><span id="min">min</span><span id="max">max</span></div><div class="stat"><span>Cells</span><b id="cells">—</b></div><div class="stat"><span>Water volume</span><b id="volume">—</b></div><div class="stat"><span>Solver step</span><b id="step">—</b></div></aside></div>
+<div class="meta"><div class="stat"><span>Grid</span><b id="dimensions">—</b></div><div class="stat"><span>Cell spacing</span><b id="spacing">—</b></div><div class="stat"><span>Simulation time</span><b id="time">—</b></div><div class="stat"><span>Model version</span><b id="model">—</b></div></div>
+<div class="foot" id="provenance">Loading captured observation…</div>
+</section>
+<p>Coordinates are basin-local cell centres. Values are stored row-major (index = y × width + x). No world origin, map projection, or vertical datum is implied. This is a scalar-field inspection surface, not a GPU renderer or a replacement for the Physics solver.</p>
+</main>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const names={depthMeters:"Water depth",bedElevationMeters:"Bed elevation",freeSurfaceElevationMeters:"Free-surface elevation",velocityXMetersPerSecond:"X velocity",velocityYMetersPerSecond:"Y velocity"};
+ const units={depthMeters:"m",bedElevationMeters:"m",freeSurfaceElevationMeters:"m",velocityXMetersPerSecond:"m/s",velocityYMetersPerSecond:"m/s"};
+ try{
+  const response=await fetch("./shallow-water-observation.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("Observation JSON returned HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="physics.hydrodynamics.bathymetric-shallow-water-snapshot-2d.v1"||data.gridOrder!=="row-major-y-then-x"||data.width*data.height!==data.depthMeters.length)throw new Error("Unsupported or inconsistent snapshot contract.");
+  $("cells").textContent=data.width+" × "+data.height;
+  $("volume").textContent=data.waterVolumeCubicMeters.toFixed(3)+" m³";
+  $("step").textContent=data.stepCount.toLocaleString();
+  $("dimensions").textContent=data.width+" × "+data.height+" cells";
+  $("spacing").textContent=data.cellWidthMeters+" × "+data.cellHeightMeters+" m";
+  $("time").textContent=data.simulationTimeSeconds.toFixed(3)+" s";
+  $("model").textContent=data.modelVersion;
+  $("provenance").textContent=data.modelIdentity+" · "+data.schema+" · "+data.coordinateFrame+" · "+data.gridOrder+" · captured at step "+data.stepCount+".";
+  function render(){
+   const key=$("field").value,values=data[key],lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
+   $("fieldTitle").textContent=names[key];$("min").textContent=lo.toFixed(4)+" "+units[key];$("max").textContent=hi.toFixed(4)+" "+units[key];
+   const frag=document.createDocumentFragment();
+   values.forEach((v,i)=>{
+    const t=(v-lo)/span,hue=208-158*t,light=25+30*t;
+    const cell=document.createElement("div");cell.className="cell";cell.style.background="hsl("+hue+" 68% "+light+"%)";
+    const x=i%data.width,y=Math.floor(i/data.width);
+    const value=document.createElement("strong");value.textContent=v.toFixed(3);
+    const coord=document.createElement("small");coord.textContent="cell ("+x+", "+y+")";
+    cell.append(value,coord);frag.appendChild(cell);
+   });
+   $("grid").style.gridTemplateColumns="repeat("+data.width+",minmax(0,1fr))";$("grid").replaceChildren(frag);
+  }
+  $("field").addEventListener("change",render);render();
+ }catch(error){$("provenance").textContent="Could not load observation: "+error.message;$("grid").textContent="Observation unavailable."}
+})();
+</script></body></html>
