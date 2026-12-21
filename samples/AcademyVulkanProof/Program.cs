@@ -129,6 +129,19 @@ if (expectedRuneColors.Count != 5)
 var artifactDirectory = Environment.GetEnvironmentVariable("ACADEMY_VULKAN_ARTIFACT_DIRECTORY")
     ?? "artifacts/academy-vulkan";
 Directory.CreateDirectory(artifactDirectory);
+var submissionPath = Path.Combine(artifactDirectory, "academy-frame-submission.json");
+var submission = VisualizerFrameSubmissionExporter.Export(
+    rendererFrame.Frame,
+    producer.ResourceCatalog,
+    new VisualizerFrameProvenance(
+        rendererFrame.SourceId,
+        rendererFrame.SourceRevision,
+        rendererFrame.SourceRevisionId,
+        rendererFrame.ObserverId,
+        rendererFrame.ObserverRevision,
+        rendererFrame.CoordinateFrame,
+        rendererFrame.SpatialUnit));
+await File.WriteAllTextAsync(submissionPath, submission + Environment.NewLine);
 var rawPath = Path.Combine(artifactDirectory, "academy-frame.rgba");
 var ppmPath = Path.Combine(artifactDirectory, "academy-frame.ppm");
 await File.WriteAllBytesAsync(rawPath, pixels);
@@ -225,6 +238,19 @@ var manifest = new
         uniqueInstanceRecords = workload.InstanceCount
     },
     draws = drawManifest,
+    browserSubmission = new
+    {
+        file = Path.GetFileName(submissionPath),
+        schema = VisualizerFrameSubmissionExporter.Schema,
+        sourceId = rendererFrame.SourceId,
+        sourceRevision = rendererFrame.SourceRevision,
+        observerId = rendererFrame.ObserverId,
+        observerRevision = rendererFrame.ObserverRevision,
+        coordinateFrame = rendererFrame.CoordinateFrame,
+        spatialUnit = rendererFrame.SpatialUnit,
+        commandCount = rendererFrame.Frame.Commands.Count,
+        totalIndices = rendererFrame.Frame.Commands.Sum(command => command.IndexCount)
+    },
     pixels = new
     {
         rawFile = Path.GetFileName(rawPath),
@@ -240,6 +266,7 @@ await File.WriteAllTextAsync(
 
 Console.WriteLine($"ACADEMY_RENDERER_TO_VISUALIZE_DRAWS={workload.Draws.Count}:ORDERED:ENTITY_PART_IDENTITY_PRESERVED");
 Console.WriteLine($"ACADEMY_RUNE_PIXEL_PROOF={expectedRuneColors.Count}:FIVE_DISTINCT_MATERIAL_COLORS");
+Console.WriteLine($"ACADEMY_BROWSER_SUBMISSION={submissionPath}:11_ORDERED_COMMANDS");
 Console.WriteLine($"ACADEMY_VULKAN_PIXEL_PROOF={width}x{height}:SOFTWARE_VULKAN_ONLY");
 Console.WriteLine($"ACADEMY_PIXEL_SHA256={rawHash}");
 Console.WriteLine($"ACADEMY_ARTIFACTS={artifactDirectory}");
