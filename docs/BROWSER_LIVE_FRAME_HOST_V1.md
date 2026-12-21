@@ -26,6 +26,9 @@ resizeObserverFactory?, getPixelRatio?, onStateChange? })`.
   not introduce a new renderer or transport schema.
 - Sizes the canvas in device pixels and can observe layout changes through an
   injected ResizeObserver factory.
+- Exposes `setObserverSample(sample)` / `observerSample` for validated,
+  immutable host observer state using the existing v1 observer/view fields.
+  Revisions cannot move backwards or change content without advancing.
 - Exposes `submit(envelope)`, which waits for initialization/recovery and
   delegates to the ordered immutable-frame controller.
 - Detects `GPUDevice.lost`, drains and disposes the old controller/backend,
@@ -36,8 +39,9 @@ resizeObserverFactory?, getPixelRatio?, onStateChange? })`.
   disconnects resize observation, drains queued work, unconfigures the context,
   and destroys the owned device.
 
-The runtime deliberately does not create or mutate observer state. The host
-supplies an observer sample, Renderer evaluates the exact source/observer pair,
+The runtime does not acquire or move a camera. The host supplies a sample through
+`setObserverSample`; Visualize validates and freezes it, then the host passes that
+exact sample into Renderer evaluation. Renderer evaluates the exact source/observer pair,
 and the resulting frame is exported through the existing
 `VisualizerFrameSubmissionExporter` before submission. A view-matrix change
 alone is not a substitute for a fresh Renderer evaluation.
@@ -71,7 +75,8 @@ queued cancellation, and disposal.
 
 `browser-runtime.test.mjs` covers device acquisition, ordered frame delivery,
 device-pixel resize, resize observation, device-loss recreation, teardown, and
-concurrent disposal.
+concurrent disposal. `browser-observer.test.mjs` covers finite camera data,
+immutable snapshots, monotonic revisions, and observer identity changes.
 
 These deterministic tests verify lifecycle and controller behavior. They are
 not physical-GPU performance evidence, Quest hardware evidence, or proof of a
