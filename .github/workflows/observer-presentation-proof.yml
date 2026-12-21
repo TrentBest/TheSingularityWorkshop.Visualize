@@ -85,6 +85,15 @@ jobs:
         env:
           WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
         run: dotnet run --project integrations/RendererAdapter/Proof/ShallowWaterSnapshotProof/ShallowWaterSnapshotProof.csproj --configuration Release --no-build -- ./artifacts/shallow-water-renderer-proof
+      - name: Upload Physics shallow-water diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visualize-physics-shallow-water-diagnostic
+          path: |
+            ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+            ./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json
+          if-no-files-found: warn
       - name: Verify Physics shallow-water presentation evidence
         shell: bash
         run: |
