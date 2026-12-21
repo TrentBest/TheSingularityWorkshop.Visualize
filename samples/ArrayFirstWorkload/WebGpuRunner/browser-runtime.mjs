@@ -99,20 +99,23 @@ export function createVisualizerBrowserRuntime({
         throw new Error("Could not acquire the canvas WebGPU context.");
       }
       const format = gpu.getPreferredCanvasFormat();
-      resize();
-      nextContext.configure({ device: nextDevice, format, alphaMode: "opaque" });
       let nextBackend;
       let nextHost;
       try {
+        resize();
+        nextContext.configure({ device: nextDevice, format, alphaMode: "opaque" });
         nextBackend = backendFactory({ device: nextDevice, context: nextContext, format });
         nextHost = createVisualizerBrowserFrameHost({
           backend: nextBackend,
           ...(parseSubmission ? { parseSubmission } : {})
         });
       } catch (error) {
-        try { nextBackend?.dispose?.(); } catch { /* Preserve initialization error. */ }
+        try {
+          if (nextHost) await nextHost.dispose();
+          else nextBackend?.dispose?.();
+        } catch { /* Preserve initialization error. */ }
         try { nextContext.unconfigure?.(); } catch { /* Preserve initialization error. */ }
-        nextDevice.destroy?.();
+        try { nextDevice.destroy?.(); } catch { /* Preserve initialization error. */ }
         throw error;
       }
       device = nextDevice;
@@ -200,7 +203,7 @@ export function createVisualizerBrowserRuntime({
   }
 
   const runtime = Object.freeze({
-    initialize,
+    initialize: () => initialize(),
     submit,
     resize,
     observeSize,
