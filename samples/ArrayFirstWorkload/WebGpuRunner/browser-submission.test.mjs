@@ -71,6 +71,20 @@ test("rejects missing resources, duplicate IDs, and unsafe integer IDs", () => {
   assert.throws(() => parseVisualizerBrowserSubmission(unsafe), /safe integer/);
 });
 
+test("preserves full-width uint64 entity and part identities without Number coercion", () => {
+  const value = fixture();
+  value.commands[0].entityId = "18446744073709551615";
+  value.commands[0].partId = "18446744073709551614";
+  const parsed = parseVisualizerBrowserSubmission(value);
+  assert.equal(parsed.commands[0].entityId, "18446744073709551615");
+  assert.equal(parsed.commands[0].partId, "18446744073709551614");
+  for (const invalid of ["01", "-1", "18446744073709551616", "1.0", ""]) {
+    const malformed = fixture();
+    malformed.commands[0].entityId = invalid;
+    assert.throws(() => parseVisualizerBrowserSubmission(malformed), /uint64 decimal string identity/);
+  }
+});
+
 test("rejects out-of-range indices, base vertices, and instance spans", () => {
   const badIndex = fixture(); badIndex.geometries[0].indices[2] = 99;
   assert.throws(() => parseVisualizerBrowserSubmission(badIndex), /outside the vertex array/);
