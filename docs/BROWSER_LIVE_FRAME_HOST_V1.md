@@ -1,61 +1,86 @@
-# Browser live-frame host controller — v1
+# Browser live-frame runtime — v1
 
 ## Status
 
-Implemented Visualize-owned submission controller over the existing
-`visualize.browser-submission.v1` validator and WebGPU backend.
+Visualize now provides two composable browser-host primitives over the existing
+`visualize.browser-submission.v1` transport and WebGPU backend:
 
-This is a reusable frame-delivery primitive, **not yet a complete live Renderer
-observer loop or a full browser scene host**. It does not create a GPU device,
-acquire a camera, select a Renderer frame, perform locomotion/collision, resolve
-spatial GUI hits, or authorize domain commands.
+- `createVisualizerBrowserFrameHost` validates immutable submissions, serializes
+  backend delivery, cancels queued work, and drains/disposes the backend.
+- `createVisualizerBrowserRuntime` owns the browser WebGPU device and canvas
+  context lifecycle around that controller.
 
-## Contract
+This is a reusable manifestation runtime, **not yet a complete live Renderer
+observer loop or a full FPS scene host**. It does not acquire a camera, select
+Renderer frames, perform locomotion/collision, resolve spatial GUI hits, or
+authorize domain commands.
+
+## Runtime contract
+
+`samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs` exports
+`createVisualizerBrowserRuntime({ canvas, gpu?, backendFactory?, parseSubmission?,
+resizeObserverFactory?, getPixelRatio?, onStateChange? })`.
+
+- Acquires a WebGPU adapter/device and configures the supplied canvas context.
+- Creates the existing Visualize backend and ordered frame controller; it does
+  not introduce a new renderer or transport schema.
+- Sizes the canvas in device pixels and can observe layout changes through an
+  injected ResizeObserver factory.
+- Exposes `submit(envelope)`, which waits for initialization/recovery and
+  delegates to the ordered immutable-frame controller.
+- Detects `GPUDevice.lost`, drains and disposes the old controller/backend,
+  releases the old context/device, then reacquires a device and rebuilds the
+  backend/controller. Failed recreation is reported as `unavailable`; a later
+  explicit initialize/submit can retry.
+- Shares concurrent initialization, recovery, and disposal work. Disposal
+  disconnects resize observation, drains queued work, unconfigures the context,
+  and destroys the owned device.
+
+The runtime deliberately does not create or mutate observer state. The host
+supplies an observer sample, Renderer evaluates the exact source/observer pair,
+and the resulting frame is exported through the existing
+`VisualizerFrameSubmissionExporter` before submission. A view-matrix change
+alone is not a substitute for a fresh Renderer evaluation.
+
+## Frame-controller contract
 
 `samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs` exports
 `createVisualizerBrowserFrameHost({ backend, parseSubmission? })`.
 
-- The caller creates and owns the WebGPU device, canvas context, and backend.
 - Each `submit(envelope)` validates and detaches the supplied object through
   the existing v1 parser before queueing it.
-- Validated snapshots are delivered to the existing backend in accepted order.
+- Validated snapshots are delivered to the backend in accepted order.
 - Each result reports the local accepted sequence plus the source and optional
   observer identity/revision carried by that exact immutable submission.
 - A rejected validation or backend render does not poison later submissions.
 - `cancelPending()` invalidates queued work that has not begun backend execution.
   It does not interrupt a frame already executing on the GPU backend.
 - `dispose()` stops new submissions, cancels queued work, waits for the queue,
-  and disposes the backend exactly once. The host-supplied device remains owned
-  by the caller.
+  and disposes the backend exactly once.
 
 The controller deliberately does not claim that source and observer revisions
 are a coherent generation merely because both are present. The Renderer/host
 producer must obtain and publish a frame selected for the same observer state;
 the current v1 envelope has no invented generation token.
 
-## Resize and device lifecycle
-
-The existing backend reads the current canvas texture dimensions on each render
-and recreates its depth attachment when those dimensions change. The outer host
-continues to own canvas sizing, WebGPU device acquisition, device-loss handling,
-and device recreation. A lost device requires the caller to replace the backend
-and create a new controller; this controller does not silently reuse a lost
-device.
-
 ## Verification
 
-`browser-frame-host.test.mjs` covers ordered successive submissions, observer
-provenance pass-through, validation rejection, asynchronous serialization,
-continued delivery after a backend error, cancellation, and idempotent disposal.
+`browser-frame-host.test.mjs` covers ordered submissions, provenance,
+validation rejection, asynchronous serialization, backend failure recovery,
+queued cancellation, and disposal.
 
-These tests prove controller behavior with a deterministic backend double.
-They are not browser pixel evidence, physical-GPU evidence, or proof of a live
-Renderer-to-host observer refresh loop.
+`browser-runtime.test.mjs` covers device acquisition, ordered frame delivery,
+device-pixel resize, resize observation, device-loss recreation, teardown, and
+concurrent disposal.
+
+These deterministic tests verify lifecycle and controller behavior. They are
+not physical-GPU performance evidence, Quest hardware evidence, or proof of a
+live Renderer-to-host observer refresh loop.
 
 ## Next integration seam
 
-The next producer must connect the authoritative host observer state to a fresh
-Renderer-selected frame, export that frame through the existing
-`VisualizerFrameSubmissionExporter`, and call this controller with the resulting
-immutable v1 envelope. The host must keep source and observer selection coherent
-and retain ownership of input, focus/capture/cancel, accessibility, and policy.
+The next consumer must connect its authoritative immutable scene snapshot and
+host observer state to Renderer evaluation, export the selected frame through
+the existing browser v1 path, and submit it through this runtime. The host and
+domain consumers retain ownership of input, focus/capture/cancel, accessibility,
+spatial hit testing, policy, and domain commands.
