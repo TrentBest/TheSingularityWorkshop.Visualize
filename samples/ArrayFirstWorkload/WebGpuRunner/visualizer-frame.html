@@ -40,39 +40,29 @@ button:disabled{opacity:.5;cursor:wait}
 </main>
 <script type="module">
 import { parseVisualizerBrowserSubmission } from "./browser-submission.mjs";
-import { createVisualizerWebGpuBackend } from "./browser-webgpu-backend.mjs";
+import { createVisualizerBrowserRuntime } from "./browser-runtime.mjs";
 
 const canvas = document.querySelector("#surface");
 const fileInput = document.querySelector("#submission");
 const renderButton = document.querySelector("#render");
 const status = document.querySelector("#status");
-let device = null;
-let context = null;
-let backend = null;
 let submission = null;
-let hostDisposed = false;
 
 function report(message) {
   status.textContent = message;
 }
 
-async function initializeHost() {
-  if (backend) return;
-  if (!navigator.gpu) throw new Error("WebGPU is unavailable. Use a compatible browser on localhost or HTTPS.");
-  const adapter = await navigator.gpu.requestAdapter();
-  if (!adapter) throw new Error("The browser did not provide a compatible WebGPU adapter.");
-  device = await adapter.requestDevice();
-  context = canvas.getContext("webgpu");
-  if (!context) throw new Error("Could not acquire the canvas WebGPU context.");
-  const format = navigator.gpu.getPreferredCanvasFormat();
-  context.configure({ device, format, alphaMode: "opaque" });
-  backend = createVisualizerWebGpuBackend({ device, context, format });
-  device.lost.then(info => {
-    backend?.dispose();
-    backend = null;
-    report("WebGPU device lost: " + info.message + ". Reload the page to create a new host device.");
-  });
-}
+const runtime = createVisualizerBrowserRuntime({
+  canvas,
+  onStateChange: ({ state, detail }) => {
+    if (state === "recovering") report("WebGPU device lost. Recreating the Visualize runtime…");
+    else if (state === "unavailable") report("Visualize runtime unavailable: " + (detail?.message ?? String(detail)));
+    else if (state === "ready" && status.textContent.startsWith("WebGPU device lost")) {
+      report("WebGPU runtime recovered. The next Renderer-selected frame can be submitted.");
+    }
+  }
+});
+runtime.observeSize();
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files?.[0];
@@ -83,7 +73,7 @@ fileInput.addEventListener("change", async () => {
     submission = parseVisualizerBrowserSubmission(await file.text());
     report("Validated " + submission.commands.length + " ordered command(s) from " +
       (submission.source.sourceId ?? "unattributed source") + " @ revision " + submission.source.sourceRevision +
-      ". Ordered indexed commands, including instanced draws, are ready.");
+      ". The reusable runtime will acquire the device and deliver the immutable frame.");
     renderButton.disabled = submission.commands.length === 0;
   } catch (error) {
     report("Submission rejected: " + (error?.message ?? String(error)));
@@ -94,15 +84,17 @@ renderButton.addEventListener("click", async () => {
   if (!submission) return;
   renderButton.disabled = true;
   try {
-    await initializeHost();
-    const result = backend.render(submission);
+    const delivery = await runtime.submit(submission);
+    const result = delivery.result;
     const drawSummary = result.draws.map(draw =>
       "#" + draw.commandIndex + " entity/part " + draw.entityId + "/" + draw.partId +
       " · " + draw.representation + " · geometry " + draw.geometryId + "@" + draw.geometryRevision +
       (draw.geometryUploaded ? " uploaded" : " reused") + " · material " + draw.materialId + "@" + draw.materialRevision
     ).join("\n");
-    report("SUBMITTED\n" +
-      "source: " + result.sourceId + " @ " + result.sourceRevision + "\n" +
+    report("SUBMITTED · frame " + delivery.sequence + "\n" +
+      "source: " + delivery.sourceId + " @ " + delivery.sourceRevision + "\n" +
+      "observer: " + (delivery.observerId ?? "not supplied") + " @ " +
+        (delivery.observerRevision ?? "not supplied") + "\n" +
       "ordered draw calls: " + result.drawCalls + "\n" +
       "total indices: " + result.indexCount + "\n" +
       "geometry uploads this frame: " + result.geometryUploadCount + "\n" +
@@ -114,17 +106,7 @@ renderButton.addEventListener("click", async () => {
   }
 });
 
-function disposeHost() {
-  if (hostDisposed) return;
-  hostDisposed = true;
-  backend?.dispose();
-  backend = null;
-  context?.unconfigure();
-  context = null;
-  device?.destroy();
-  device = null;
-}
-window.addEventListener("pagehide", disposeHost, { once: true });
+window.addEventListener("pagehide", () => { void runtime.dispose(); }, { once: true });
 </script>
 </body>
 </html>
