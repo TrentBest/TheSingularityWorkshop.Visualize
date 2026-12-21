@@ -17,6 +17,8 @@
   <ItemGroup>
     <!-- Renderer is built through its own project; do not compile the nested checkout into this adapter. -->
     <Compile Remove="RendererSource/**/*.cs" />
+    <!-- Physics is a sibling repository checkout; compile it only through its Physics project reference. -->
+    <Compile Remove="PhysicsSource/**/*.cs" />
     <!-- Experiences is checked out beside the adapter for integration builds; compile it only through its own project, never as loose adapter source. -->
     <Compile Remove="ExperiencesSource/**/*.cs" />
     <Compile Remove="**/ExperiencesSource/**/*.cs" />
