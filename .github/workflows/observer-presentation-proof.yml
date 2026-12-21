@@ -96,21 +96,24 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json").read_text())
-          assert report["backend"] == "CPU/SVG", report
-          assert report["gpuSubmission"] is False, report
-          source = report["authoritativeSource"]
-          assert source["modelIdentity"] == "physics.hydrodynamics.bathymetric-shallow-water-2d", report
-          assert source["schema"] == "physics.hydrodynamics.bathymetric-shallow-water-snapshot-2d.v1", report
-          assert source["width"] == 3 and source["height"] == 2, report
-          assert source["coordinateFrame"] == "basin-local-cell-centres", report
-          assert len(report["cellReports"]) == 6, report
-          assert report["provenance"]["sourceId"] == source["modelIdentity"], report
-          assert report["provenance"]["coordinateFrame"] == source["coordinateFrame"], report
-          assert report["provenance"]["spatialUnit"] == "m", report
-          assert report["provenance"]["observerId"] == "shallow-water-observation", report
-          assert [cell["rowMajorIndex"] for cell in report["cellReports"]] == list(range(6)), report
-          assert abs(source["waterVolumeCubicMeters"] - 6.3) < 1e-12, report
           print(json.dumps(report, indent=2))
+          def verify(condition, label):
+              if not condition:
+                  raise AssertionError(f"{label} failed; report={json.dumps(report, indent=2)}")
+          verify(report["backend"] == "CPU/SVG", "backend")
+          verify(report["gpuSubmission"] is False, "gpuSubmission")
+          source = report["authoritativeSource"]
+          verify(source["modelIdentity"] == "physics.hydrodynamics.bathymetric-shallow-water-2d", "modelIdentity")
+          verify(source["schema"] == "physics.hydrodynamics.bathymetric-shallow-water-snapshot-2d.v1", "schema")
+          verify(source["width"] == 3 and source["height"] == 2, "dimensions")
+          verify(source["coordinateFrame"] == "basin-local-cell-centres", "coordinateFrame")
+          verify(len(report["cellReports"]) == 6, "cellReports")
+          verify(report["provenance"]["sourceId"] == source["modelIdentity"], "source provenance")
+          verify(report["provenance"]["coordinateFrame"] == source["coordinateFrame"], "coordinate provenance")
+          verify(report["provenance"]["spatialUnit"] == "m", "spatial unit")
+          verify(report["provenance"]["observerId"] == "shallow-water-observation", "observer provenance")
+          verify([cell["rowMajorIndex"] for cell in report["cellReports"]] == list(range(6)), "row-major order")
+          verify(abs(source["waterVolumeCubicMeters"] - 6.3) < 1e-12, "water volume")
           PY
       - name: Verify observer-driven output and report
         shell: bash
