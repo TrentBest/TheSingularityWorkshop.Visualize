@@ -94,9 +94,9 @@ try {
     status: document.querySelector("#status").textContent
   }));
   assert.equal(evidence.webGpuAvailable, true);
-  assert.match(evidence.status, /source: visualize\.browser-frame-proof @ 2/);
-  assert.match(evidence.status, /ordered draw calls: 3/);
-  assert.match(evidence.status, /total indices: 9/);
+  assert.ok(evidence.status.includes("source: " + expectedSource), "Unexpected source provenance: " + evidence.status);
+  assert.ok(evidence.status.includes("ordered draw calls: " + expectedDrawCount), "Unexpected ordered draw count: " + evidence.status);
+  assert.ok(evidence.status.includes("total indices: " + expectedIndexCount), "Unexpected index count: " + evidence.status);
   await writeFile(resolve(outputDirectory, "browser-proof.json"), JSON.stringify({
     schema: "visualize.browser-webgpu-smoke.v1",
     fixture: fixture.split(/[\\/]/).at(-1),
