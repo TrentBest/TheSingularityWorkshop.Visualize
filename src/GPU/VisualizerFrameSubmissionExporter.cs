@@ -163,8 +163,8 @@ public static class VisualizerFrameSubmissionExporter
         command.Instances.IsValid ? command.Instances.Value : null,
         command.InstanceCount,
         command.FirstInstance,
-        command.Entity.Value,
-        command.PartId.Value);
+        SemanticIdentity(command.Entity.Value),
+        SemanticIdentity(command.PartId.Value));
 
     private static GeometryResource ToGeometry(ulong id, VisualizerGeometry geometry)
     {
@@ -186,6 +186,8 @@ public static class VisualizerFrameSubmissionExporter
     private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances) =>
         new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
             new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray());
+
+    private static object SemanticIdentity(ulong value) => value <= 9_007_199_254_740_991UL ? value : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static float[] Vector(Vector3 value) => [value.X, value.Y, value.Z];
     private static float[] Vector(Vector4 value) => [value.X, value.Y, value.Z, value.W];
@@ -225,8 +227,8 @@ public static class VisualizerFrameSubmissionExporter
         ulong? InstanceResourceId,
         int InstanceCount,
         int FirstInstance,
-        ulong EntityId,
-        ulong PartId);
+        object EntityId,
+        object PartId);
     private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, string IndexFormat, uint[] Indices);
     private sealed record MaterialResource(ulong Id, ulong Revision, float[] BaseColorLinear, bool IsDoubleSided);
     private sealed record InstanceResource(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values);
