@@ -218,8 +218,62 @@ jobs:
           assert hashlib.sha256(ppm).hexdigest() == pixels["ppmSha256"]
           assert len(pixels["expectedRuneColors"]) == 5
           assert all(count >= 8 for count in pixels["expectedRuneColors"].values())
-          print("Validated Academy source/observer provenance, semantic entity/part mapping, 11 ordered draws, five rune pixel colors, and software-Vulkan readback hashes.")
+          browser = manifest["browserSubmission"]
+          assert browser["schema"] == "visualize.browser-submission.v1"
+          assert browser["commandCount"] == 11
+          assert browser["sourceId"] == manifest["source"]["sourceId"]
+          assert browser["sourceRevision"] == manifest["source"]["revision"]
+          assert browser["observerId"] == manifest["source"]["observerId"]
+          assert browser["observerRevision"] == manifest["source"]["observerRevision"]
+          assert browser["coordinateFrame"] == manifest["source"]["coordinateFrame"]
+          assert browser["spatialUnit"] == manifest["source"]["spatialUnit"] == "meters"
+          envelope = json.loads((root / browser["file"]).read_text(encoding="utf-8"))
+          assert envelope["schema"] == browser["schema"]
+          assert envelope["source"]["sourceId"] == browser["sourceId"]
+          assert envelope["source"]["coordinateFrame"] == browser["coordinateFrame"]
+          assert envelope["source"]["spatialUnit"] == browser["spatialUnit"]
+          assert len(envelope["commands"]) == browser["commandCount"]
+          assert [item["entityId"] for item in envelope["commands"]] == [item["entityId"] for item in draws]
+          assert [item["partId"] for item in envelope["commands"]] == [item["partId"] for item in draws]
+          assert sum(item["indexCount"] for item in envelope["commands"]) == browser["totalIndices"]
+          print("Validated Academy source/observer/spatial provenance, 11 ordered browser commands, semantic entity/part mapping, five rune pixel colors, and software-Vulkan readback hashes.")
           PY
+      - name: Install headless Chromium for Academy browser WebGPU proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/visualize-academy-playwright" --no-save --no-package-lock playwright
+          "$RUNNER_TEMP/visualize-academy-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          sudo apt-get install --yes xvfb
+      - name: Execute Experience-owned Academy frame in browser WebGPU and capture pixels
+        shell: bash
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/visualize-academy-playwright/node_modules/playwright/index.mjs
+          VISUALIZER_FRAME_SUBMISSION: ./artifacts/academy-vulkan/academy-frame-submission.json
+          VISUALIZER_BROWSER_PROOF_DIR: ./artifacts/academy-browser-webgpu-proof
+        run: |
+          set -euo pipefail
+          eval "$(node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const manifest = JSON.parse(await readFile("./artifacts/academy-vulkan/manifest.json", "utf8"));
+          const browser = manifest.browserSubmission;
+          for (const [key, value] of Object.entries({
+            VISUALIZER_EXPECTED_SOURCE: browser.sourceId + " @ " + browser.sourceRevision,
+            VISUALIZER_EXPECTED_DRAW_COUNT: browser.commandCount,
+            VISUALIZER_EXPECTED_INDEX_COUNT: browser.totalIndices
+          })) {
+            process.stdout.write("export " + key + "=" + JSON.stringify(String(value)) + "\\n");
+          }
+          NODE
+          )"
+          xvfb-run -a node samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-smoke.mjs
+      - name: Upload Academy browser WebGPU pixel evidence
+        uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
+        with:
+          name: academy-browser-webgpu-pixel-proof
+          path: ./artifacts/academy-browser-webgpu-proof/*
+          if-no-files-found: error
+
       - name: Upload Academy Vulkan scene and pixel evidence
         uses: actions/upload-artifact@c2acdedd35a8824a1552c7137f8c18288c3ea469 # v7.0.2
         with:
