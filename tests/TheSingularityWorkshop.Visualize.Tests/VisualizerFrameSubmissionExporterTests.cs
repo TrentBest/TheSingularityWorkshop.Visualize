@@ -92,6 +92,31 @@ public sealed class VisualizerFrameSubmissionExporterTests
     }
 
     [Fact]
+    public void Export_PreservesFullWidthSemanticIdsAsExactDecimalStrings()
+    {
+        var catalog = CreateCatalog();
+        var command = new VisualizerDrawCommand(
+            new VisualizerResourceId(10),
+            new VisualizerResourceId(20),
+            Matrix4x4.Identity,
+            3, 0, 0,
+            VisualizerRepresentation.Interactive,
+            entity: new VisualizerEntityId(ulong.MaxValue),
+            partId: new VisualizerEntityPartId(ulong.MaxValue - 1));
+        var json = VisualizerFrameSubmissionExporter.Export(
+            new VisualizerFrame(View(), [command]),
+            catalog,
+            new VisualizerFrameProvenance("academy", 1));
+
+        using var document = JsonDocument.Parse(json);
+        var draw = document.RootElement.GetProperty("commands")[0];
+        Assert.Equal(ulong.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            draw.GetProperty("entityId").GetString());
+        Assert.Equal((ulong.MaxValue - 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            draw.GetProperty("partId").GetString());
+    }
+
+    [Fact]
     public void Export_RejectsMissingResourcesAndInvalidDrawRangesBeforeSerialization()
     {
         var catalog = CreateCatalog();
