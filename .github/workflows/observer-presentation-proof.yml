@@ -100,7 +100,7 @@ jobs:
           set -euo pipefail
           test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
           test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json
-          grep -q 'Physics shallow-water snapshot / Renderer -> Visualize -> GUI.SVG' ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+          grep -Fq 'Physics shallow-water snapshot / Renderer -&gt; Visualize -&gt; GUI.SVG' ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
           python - <<'PY'
           import json
           from pathlib import Path
