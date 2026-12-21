@@ -7,6 +7,11 @@ import { pathToFileURL } from "node:url";
 const root = resolve(process.cwd());
 const fixture = resolve(process.env.VISUALIZER_FRAME_SUBMISSION ?? "./artifacts/visualizer-frame-submission.json");
 const outputDirectory = resolve(process.env.VISUALIZER_BROWSER_PROOF_DIR ?? "./artifacts/browser-webgpu-proof");
+const expectedSource = process.env.VISUALIZER_EXPECTED_SOURCE ?? "visualize.browser-frame-proof @ 2";
+const expectedDrawCount = Number(process.env.VISUALIZER_EXPECTED_DRAW_COUNT ?? 3);
+const expectedIndexCount = Number(process.env.VISUALIZER_EXPECTED_INDEX_COUNT ?? 9);
+assert.ok(Number.isSafeInteger(expectedDrawCount) && expectedDrawCount > 0, "Expected draw count must be a positive safe integer.");
+assert.ok(Number.isSafeInteger(expectedIndexCount) && expectedIndexCount > 0, "Expected index count must be a positive safe integer.");
 const playwrightEntry = process.env.PLAYWRIGHT_MODULE_PATH;
 assert.ok(playwrightEntry, "PLAYWRIGHT_MODULE_PATH must point to the installed Playwright ESM entry.");
 const { chromium } = await import(pathToFileURL(playwrightEntry).href);
@@ -94,7 +99,10 @@ try {
   assert.match(evidence.status, /total indices: 9/);
   await writeFile(resolve(outputDirectory, "browser-proof.json"), JSON.stringify({
     schema: "visualize.browser-webgpu-smoke.v1",
-    fixture: "visualize.browser-frame-proof@1",
+    fixture: fixture.split(/[\\/]/).at(-1),
+    expectedSource,
+    expectedDrawCount,
+    expectedIndexCount,
     screenshot: "visualizer-frame-webgpu.png",
     screenshotBytes: screenshot.size,
     ...evidence
