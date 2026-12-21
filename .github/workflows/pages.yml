@@ -54,10 +54,11 @@ jobs:
       - name: Test cinematic beats, instrument routing, and visitor handoff
         run: node scripts/test_visualize_cinematic.cjs
 
-      - name: Test the ordered browser live-frame host controller
+      - name: Test the browser live-frame controller and WebGPU runtime lifecycle
         run: |
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs
-          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.test.mjs
+          node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs
+          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.test.mjs
 
       - name: Validate Starbase geometry and host observer contract
         run: |
