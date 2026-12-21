@@ -233,8 +233,8 @@ jobs:
           assert envelope["source"]["coordinateFrame"] == browser["coordinateFrame"]
           assert envelope["source"]["spatialUnit"] == browser["spatialUnit"]
           assert len(envelope["commands"]) == browser["commandCount"]
-          assert [item["entityId"] for item in envelope["commands"]] == [item["entityId"] for item in draws]
-          assert [item["partId"] for item in envelope["commands"]] == [item["partId"] for item in draws]
+          assert [str(item["entityId"]) for item in envelope["commands"]] == [str(item["entityId"]) for item in draws]
+          assert [str(item["partId"]) for item in envelope["commands"]] == [str(item["partId"]) for item in draws]
           assert sum(item["indexCount"] for item in envelope["commands"]) == browser["totalIndices"]
           print("Validated Academy source/observer/spatial provenance, 11 ordered browser commands, semantic entity/part mapping, five rune pixel colors, and software-Vulkan readback hashes.")
           PY
