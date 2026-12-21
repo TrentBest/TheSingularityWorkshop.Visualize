@@ -1,5 +1,6 @@
 import { createVisualizerWebGpuBackend } from "./browser-webgpu-backend.mjs";
 import { createVisualizerBrowserFrameHost } from "./browser-frame-host.mjs";
+import { createVisualizerBrowserObserver } from "./browser-observer.mjs";
 
 /**
  * Owns the browser WebGPU device/context lifecycle around Visualize's existing
@@ -37,6 +38,7 @@ export function createVisualizerBrowserRuntime({
   let frameHost = null;
   let resizeObserver = null;
   let lastLoss = null;
+  const observer = createVisualizerBrowserObserver();
 
   function publish(nextState, detail = null) {
     state = nextState;
@@ -168,6 +170,10 @@ export function createVisualizerBrowserRuntime({
     }
   }
 
+  function setObserverSample(sample) { return observer.set(sample); }
+
+  function clearObserverSample() { observer.clear(); }
+
   async function submit(envelope) {
     if (disposed) throw new Error("The Visualize browser runtime has been disposed.");
     if (!frameHost || state !== "ready") await initialize();
@@ -204,6 +210,9 @@ export function createVisualizerBrowserRuntime({
 
   const runtime = Object.freeze({
     initialize: () => initialize(),
+    setObserverSample,
+    clearObserverSample,
+    get observerSample() { return observer.current; },
     submit,
     resize,
     observeSize,
