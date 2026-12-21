@@ -148,6 +148,8 @@ test("rejects incomplete or unprovenanced observer metadata", () => {
   missingSource.source.sourceId = null;
   missingSource.source.sourceRevision = 0;
   missingSource.source.sourceRevisionId = null;
+  delete missingSource.source.coordinateFrame;
+  delete missingSource.source.spatialUnit;
   missingSource.observer = { observerId: "shop-visitor", observerRevision: 1 };
   assert.throws(() => parseVisualizerBrowserSubmission(missingSource), /observer provenance requires source provenance/);
 });
