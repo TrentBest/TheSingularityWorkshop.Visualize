@@ -39,7 +39,7 @@ export function createVisualizerBrowserFrameHost({
 
     const acceptedGeneration = generation;
     const acceptedSequence = ++sequence;
-    const operation = tail.then(() => {
+    const operation = tail.then(async () => {
       if (disposed || acceptedGeneration !== generation) {
         return Object.freeze({ sequence: acceptedSequence, cancelled: true });
       }
