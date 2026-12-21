@@ -71,6 +71,15 @@ test("initializes a host-owned device and submits immutable frames through the o
   assert.equal(h.runtime.state, "ready");
   assert.equal(h.devices.length, 1);
   assert.equal(h.configured[0].format, "rgba8unorm");
+  const identity = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  const observer = h.runtime.setObserverSample({
+    observerId: "minekeeper-operator", observerRevision: 3,
+    observerPosition: [0, 2, 5], viewMatrix: [...identity], projectionMatrix: [...identity]
+  });
+  assert.equal(h.runtime.observerSample, observer);
+  assert.equal(Object.isFrozen(observer), true);
+  h.runtime.clearObserverSample();
+  assert.equal(h.runtime.observerSample, null);
   const result = await h.runtime.submit({ revision: 7 });
   assert.equal(result.sourceRevision, 7);
   assert.deepEqual(h.backends[0].rendered, [7]);
