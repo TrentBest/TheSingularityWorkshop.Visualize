@@ -43,6 +43,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.Renderer
           ref: development
           path: integrations/RendererAdapter/RendererSource
+      - name: Checkout Physics source
+        uses: actions/checkout@v7
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Physics
+          ref: development
+          path: integrations/RendererAdapter/PhysicsSource
       - name: Checkout GUI source for GUI.SVG
         uses: actions/checkout@v7
         with:
@@ -67,6 +73,45 @@ jobs:
         env:
           WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
         run: dotnet run --project integrations/GuiSvg/ObserverFrameProof/ObserverFrameProof.csproj --configuration Release --no-build -- ./artifacts/observer-frame
+      - name: Restore Physics shallow-water presentation proof
+        env:
+          WorkshopGuiSvgProjectPath: ${{ github.workspace }}/integrations/GuiSvg/GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
+        run: dotnet restore integrations/RendererAdapter/Proof/ShallowWaterSnapshotProof/ShallowWaterSnapshotProof.csproj
+      - name: Build Physics shallow-water presentation proof
+        env:
+          WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
+        run: dotnet build integrations/RendererAdapter/Proof/ShallowWaterSnapshotProof/ShallowWaterSnapshotProof.csproj --configuration Release --no-restore -m:1
+      - name: Render Physics shallow-water snapshot through Renderer and Visualize
+        env:
+          WorkshopGuiSvgProjectPath: GuiSource/src/SVG/TheSingularityWorkshop.GUI.SVG.csproj
+        run: dotnet run --project integrations/RendererAdapter/Proof/ShallowWaterSnapshotProof/ShallowWaterSnapshotProof.csproj --configuration Release --no-build -- ./artifacts/shallow-water-renderer-proof
+      - name: Verify Physics shallow-water presentation evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+          test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json
+          grep -q 'Physics shallow-water snapshot / Renderer -> Visualize -> GUI.SVG' ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json").read_text())
+          assert report["backend"] == "CPU/SVG", report
+          assert report["gpuSubmission"] is False, report
+          source = report["authoritativeSource"]
+          assert source["modelIdentity"] == "physics.hydrodynamics.bathymetric-shallow-water-2d", report
+          assert source["schema"] == "physics.hydrodynamics.bathymetric-shallow-water-snapshot-2d.v1", report
+          assert source["width"] == 3 and source["height"] == 2, report
+          assert source["coordinateFrame"] == "basin-local-cell-centres", report
+          assert len(report["cellReports"]) == 6, report
+          assert report["provenance"]["sourceId"] == source["modelIdentity"], report
+          assert report["provenance"]["coordinateFrame"] == source["coordinateFrame"], report
+          assert report["provenance"]["spatialUnit"] == "m", report
+          assert report["provenance"]["observerId"] == "shallow-water-observation", report
+          assert [cell["rowMajorIndex"] for cell in report["cellReports"]] == list(range(6)), report
+          assert abs(source["waterVolumeCubicMeters"] - 6.3) < 1e-12, report
+          print(json.dumps(report, indent=2))
+          PY
       - name: Verify observer-driven output and report
         shell: bash
         run: |
