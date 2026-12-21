@@ -34,7 +34,10 @@ Require(snapshot.GridOrder == "row-major-y-then-x", "Snapshot row-major conventi
 Require(snapshot.CoordinateFrame == "basin-local-cell-centres", "Snapshot coordinate frame changed.");
 Require(snapshot.DepthMeters.SequenceEqual(depthMeters), "Physics depth values changed.");
 Require(snapshot.BedElevationMeters.SequenceEqual(bedElevationMeters), "Physics bed values changed.");
-Require(snapshot.FreeSurfaceElevationMeters.SequenceEqual(new[] { 0.3d, 0.3d, 0.3d, 0.3d, 0.3d, 0.3d }),
+var expectedFreeSurfaceMeters = new[] { 0.3d, 0.3d, 0.3d, 0.3d, 0.3d, 0.3d };
+Require(snapshot.FreeSurfaceElevationMeters.Count == expectedFreeSurfaceMeters.Length &&
+    snapshot.FreeSurfaceElevationMeters.Zip(expectedFreeSurfaceMeters)
+        .All(pair => Math.Abs(pair.First - pair.Second) < 1e-12),
     "Physics free-surface values changed.");
 Require(Math.Abs(snapshot.WaterVolumeCubicMeters - 6.3d) < 1e-12, "Physics water-volume accounting changed.");
 
