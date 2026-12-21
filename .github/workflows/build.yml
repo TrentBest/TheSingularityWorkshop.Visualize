@@ -262,7 +262,7 @@ jobs:
             VISUALIZER_EXPECTED_DRAW_COUNT: browser.commandCount,
             VISUALIZER_EXPECTED_INDEX_COUNT: browser.totalIndices
           })) {
-            process.stdout.write("export " + key + "=" + JSON.stringify(String(value)) + "\\n");
+            process.stdout.write("export " + key + "=" + JSON.stringify(String(value)) + "\n");
           }
           NODE
           )"
