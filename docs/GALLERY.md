@@ -97,6 +97,14 @@ The [Tactical Map Authoring Proof](../samples/TacticalMapProof/README.md) demons
 
 **Evidence boundary:** this is deterministic CPU-side SVG generation from a typed C# source model. It is not an interactive editor, authoritative game state, or GPU rendering.
 
+## 10 — Physics shallow water: two real solver snapshots
+
+The shallow-water slice now captures an initial Physics state, applies a cell-aligned `RainfallRateField2D` through the Physics API, advances the solver once, and captures the next state. Both immutable snapshots become independent Renderer frames and GUI.SVG outputs. The machine-readable report keeps step/time, water volume, depth/free-surface fields, cell identities, and source/observer/spatial provenance together.
+
+**See:** [Physics shallow-water proof and evidence boundary](../integrations/RendererAdapter/Proof/ShallowWaterSnapshotProof/README.md) · [proof source](../integrations/RendererAdapter/Proof/ShallowWaterSnapshotProof/Program.cs) · [tracking issue #38](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/38) · [observer presentation workflow](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/observer-presentation-proof.yml).
+
+**Evidence boundary:** the two snapshots are produced by the real Physics solver and rendered through Renderer → Visualize → GUI.SVG, but the presentation backend is CPU/SVG. This is not a browser-hosted simulation, GPU submission, or physical-world water model.
+
 ## What “alive” means here
 
 SVG animation can make a picture feel alive, but animation alone is not a live simulation. A genuinely living Visualize proof must show a real input changing the frame or submitted work, with reproducible measurements and explicit backend status. See [Performance and benchmark rules](PERFORMANCE.md) and the [SVG living-documentation guide](SVG_LIVING_DOCUMENTATION.md).
