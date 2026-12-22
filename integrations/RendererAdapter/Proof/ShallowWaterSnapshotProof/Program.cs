@@ -138,9 +138,95 @@ await using (var visualizer = new Visualizer(
         "GUI.SVG did not receive every Physics cell draw command.");
 }
 
+// Force one real basin cell, then advance the Physics solver. The second capture must
+// reflect the solver's committed step, not a browser-side animation or synthetic field.
+var rainfall = new RainfallRateField2D(width, height,
+    [0.01d, 0d, 0d, 0d, 0d, 0d]);
+basin.ApplyRainfall(rainfall, durationSeconds: 1d);
+basin.Advance();
+var nextSnapshot = basin.CaptureSnapshot();
+Require(nextSnapshot.StepCount == snapshot.StepCount + 1,
+    "Second Physics capture did not advance exactly one solver step.");
+Require(nextSnapshot.SimulationTimeSeconds > snapshot.SimulationTimeSeconds,
+    "Second Physics capture did not advance simulation time.");
+Require(nextSnapshot.DepthMeters.Where((value, index) =>
+        Math.Abs(value - snapshot.DepthMeters[index]) > 1e-12).Any(),
+    "Second Physics capture did not contain a changed depth field.");
+Require(Math.Abs(nextSnapshot.WaterVolumeCubicMeters - snapshot.WaterVolumeCubicMeters) > 1e-9,
+    "Rainfall forcing did not change the authoritative water volume.");
+
+var nextCommands = new List<RenderDrawCommand>();
+var nextCellReports = new List<CellReport>();
+var nextMaxDepth = nextSnapshot.DepthMeters.Max();
+for (var y = 0; y < nextSnapshot.Height; y++)
+{
+    for (var x = 0; x < nextSnapshot.Width; x++)
+    {
+        var index = y * nextSnapshot.Width + x;
+        var depth = nextSnapshot.DepthMeters[index];
+        var normalized = nextMaxDepth <= 0d ? 0d : depth / nextMaxDepth;
+        var color = new Vector4(
+            0.04f + (float)(0.08d * normalized),
+            0.35f + (float)(0.45d * normalized),
+            0.62f + (float)(0.32d * normalized),
+            1f);
+        var materialId = new RenderResourceId((ulong)(10 + index));
+        catalog.SetMaterial(new VisualizerResourceId(materialId.Value), new VisualizerMaterial(1, color));
+        var centerX = (x - (nextSnapshot.Width - 1) / 2f) * 0.48f;
+        var centerY = ((nextSnapshot.Height - 1) / 2f - y) * 0.72f;
+        var transform = Matrix4x4.CreateScale(0.44f, 0.66f, 1f)
+            * Matrix4x4.CreateTranslation(centerX, centerY, 0f);
+        var entityId = new RenderEntityId((ulong)(1000 + index));
+        nextCommands.Add(new RenderDrawCommand(
+            geometryId, materialId, transform,
+            indexCount: 6, firstIndex: 0, baseVertex: 0,
+            RendererRepresentation.Interactive, entity: entityId));
+        nextCellReports.Add(new CellReport(
+            x, y, index, entityId.Value, depth,
+            nextSnapshot.BedElevationMeters[index],
+            nextSnapshot.FreeSurfaceElevationMeters[index],
+            nextSnapshot.VelocityXMetersPerSecond[index],
+            nextSnapshot.VelocityYMetersPerSecond[index]));
+    }
+}
+
+var nextRendererFrame = new RenderFrame(
+    new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+    nextCommands,
+    nextSnapshot.ModelIdentity,
+    captureRevision: 2,
+    Array.Empty<RenderImageComposition>(),
+    observerId,
+    observerRevision,
+    nextSnapshot.CoordinateFrame,
+    "m",
+    $"{nextSnapshot.Schema}:step-{nextSnapshot.StepCount}");
+var nextAdapted = adapter.AdaptWithProvenance(nextRendererFrame);
+Require(nextAdapted.Frame.Commands.Count == nextSnapshot.Width * nextSnapshot.Height,
+    "Second Renderer-to-Visualize frame changed the cell draw count.");
+Require(nextAdapted.HasSourceProvenance && nextAdapted.SourceId == nextSnapshot.ModelIdentity,
+    "Second Renderer-to-Visualize frame lost Physics model provenance.");
+Require(nextAdapted.HasObserverProvenance && nextAdapted.ObserverId == observerId,
+    "Second Renderer-to-Visualize frame lost observer provenance.");
+
+var nextSvgPath = Path.Combine(outputDirectory, "physics-shallow-water-step-1.svg");
+await using (var nextVisualizer = new Visualizer(
+    new GuiSvgVisualizerBackend(
+        nextSvgPath,
+        backgroundColor: "#071421",
+        gridColor: "#18344a",
+        sceneLabel: "Physics shallow-water step 1 / Renderer -> Visualize -> GUI.SVG",
+        drawGrid: true),
+    catalog))
+{
+    var result = await nextVisualizer.RenderAsync(nextAdapted.Frame);
+    Require(result.SubmittedDrawCount == nextSnapshot.Width * nextSnapshot.Height,
+        "GUI.SVG did not receive every cell from the second Physics snapshot.");
+}
+
 var report = new
 {
-    evidence = "Physics CaptureSnapshot -> Renderer RenderFrame -> RendererFrameAdapter -> Visualizer -> GUI.SVG",
+    evidence = "Two real Physics captures -> Renderer RenderFrame -> RendererFrameAdapter -> Visualizer -> GUI.SVG",
     backend = "CPU/SVG",
     gpuSubmission = false,
     authoritativeSource = new
@@ -148,9 +234,6 @@ var report = new
         snapshot.ModelIdentity,
         snapshot.ModelVersion,
         snapshot.Schema,
-        snapshot.StepCount,
-        snapshot.SimulationTimeSeconds,
-        snapshot.WaterVolumeCubicMeters,
         snapshot.Width,
         snapshot.Height,
         snapshot.CellWidthMeters,
@@ -158,6 +241,41 @@ var report = new
         snapshot.TimeStepSeconds,
         snapshot.GridOrder,
         snapshot.CoordinateFrame
+    },
+    temporalEvidence = new
+    {
+        forcing = "RainfallRateField2D applied to row-major cell 0 for one second, followed by one Physics Advance()",
+        captures = new[]
+        {
+            new
+            {
+                step = snapshot.StepCount,
+                simulationTimeSeconds = snapshot.SimulationTimeSeconds,
+                waterVolumeCubicMeters = snapshot.WaterVolumeCubicMeters,
+                depthMeters = snapshot.DepthMeters,
+                freeSurfaceElevationMeters = snapshot.FreeSurfaceElevationMeters
+            },
+            new
+            {
+                step = nextSnapshot.StepCount,
+                simulationTimeSeconds = nextSnapshot.SimulationTimeSeconds,
+                waterVolumeCubicMeters = nextSnapshot.WaterVolumeCubicMeters,
+                depthMeters = nextSnapshot.DepthMeters,
+                freeSurfaceElevationMeters = nextSnapshot.FreeSurfaceElevationMeters
+            }
+        },
+        secondFrameProvenance = new
+        {
+            nextAdapted.SourceId,
+            nextAdapted.SourceRevision,
+            nextAdapted.SourceRevisionId,
+            nextAdapted.ObserverId,
+            nextAdapted.ObserverRevision,
+            nextAdapted.CoordinateFrame,
+            nextAdapted.SpatialUnit
+        },
+        secondCellReports = nextCellReports,
+        secondOutput = Path.GetFileName(nextSvgPath)
     },
     provenance = new
     {
@@ -179,13 +297,14 @@ var report = new
     },
     cellReports,
     output = Path.GetFileName(svgPath),
-    boundary = "The Physics solver owns the numerical state. This deterministic CPU/SVG proof visualizes one immutable snapshot; it does not advance the solver, submit GPU work, infer a world origin or vertical datum, or claim a live browser simulation."
+    boundary = "Physics owns the solver and advances the state. Both captures are immutable Physics snapshots rendered as deterministic CPU/SVG frames; no GPU submission, live browser simulation, world origin, or vertical datum is claimed."
 };
 var reportPath = Path.Combine(outputDirectory, "physics-shallow-water-report.json");
 await File.WriteAllTextAsync(reportPath, JsonSerializer.Serialize(report,
     new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
-Console.WriteLine($"Rendered {commands.Count} Physics cells through Renderer -> Visualize -> GUI.SVG.");
-Console.WriteLine($"SVG -> {svgPath}");
+Console.WriteLine($"Rendered {commands.Count} initial and {nextCommands.Count} advanced Physics cells through Renderer -> Visualize -> GUI.SVG.");
+Console.WriteLine($"SVG step 0 -> {svgPath}");
+Console.WriteLine($"SVG step 1 -> {nextSvgPath}");
 Console.WriteLine($"Report -> {reportPath}");
 
 static void Require(bool condition, string message)
