@@ -92,6 +92,7 @@ jobs:
           name: visualize-physics-shallow-water-diagnostic
           path: |
             ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+            ./artifacts/shallow-water-renderer-proof/physics-shallow-water-step-1.svg
             ./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json
           if-no-files-found: warn
       - name: Verify Physics shallow-water presentation evidence
@@ -99,8 +100,10 @@ jobs:
         run: |
           set -euo pipefail
           test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+          test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water-step-1.svg
           test -s ./artifacts/shallow-water-renderer-proof/physics-shallow-water-report.json
           grep -Fq 'Physics shallow-water snapshot / Renderer -&gt; Visualize -&gt; GUI.SVG' ./artifacts/shallow-water-renderer-proof/physics-shallow-water.svg
+          grep -Fq 'Physics shallow-water step 1 / Renderer -&gt; Visualize -&gt; GUI.SVG' ./artifacts/shallow-water-renderer-proof/physics-shallow-water-step-1.svg
           python - <<'PY'
           import json
           from pathlib import Path
@@ -123,6 +126,16 @@ jobs:
           verify(report["provenance"]["observerId"] == "shallow-water-observation", "observer provenance")
           verify([cell["rowMajorIndex"] for cell in report["cellReports"]] == list(range(6)), "row-major order")
           verify(abs(source["waterVolumeCubicMeters"] - 6.3) < 1e-12, "water volume")
+          temporal = report["temporalEvidence"]
+          first, second = temporal["captures"]
+          verify(second["step"] == first["step"] + 1, "successive Physics step")
+          verify(second["simulationTimeSeconds"] > first["simulationTimeSeconds"], "successive simulation time")
+          verify(abs(second["waterVolumeCubicMeters"] - first["waterVolumeCubicMeters"]) > 1e-9, "rainfall changed Physics volume")
+          verify(any(abs(a - b) > 1e-12 for a, b in zip(first["depthMeters"], second["depthMeters"])), "successive depth field")
+          verify(len(temporal["secondCellReports"]) == 6, "second frame cells")
+          verify(temporal["secondFrameProvenance"]["sourceId"] == source["modelIdentity"], "second source provenance")
+          verify(temporal["secondFrameProvenance"]["observerId"] == "shallow-water-observation", "second observer provenance")
+          verify(temporal["secondOutput"] == "physics-shallow-water-step-1.svg", "second SVG identity")
           PY
       - name: Verify observer-driven output and report
         shell: bash
