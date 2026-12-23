@@ -1,3 +1,20 @@
+## Message 035 — 2026-12-22 — diagnose the Vulkan borrowed-device constructor regression
+
+**TO:** Visualize GPU engineering / Renderer integration / Visualize maintainers  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Correct the Vulkan device constructor call after exact-head build failure  
+**STATUS:** Failure localized; corrected call is now present on `development`; fresh exact-head validation required
+
+The push-triggered Build and test run [#2465](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51258273580) and the Vulkan software-transfer proof both failed against `development` commit `103a9cb7c5338542ee7f2f66d633ee87a27779be`. Both failures came from the same positional-argument alignment defect in `src/GPU/Vulkan/VulkanGpuDevice.cs`: the owned-device construction call passed the command pool where the queue-synchronization gate belongs and supplied the gate after the device-info argument. The resulting four compiler diagnostics were all CS1503 argument-type mismatches.
+
+The current `development` source has the constructor arguments in the declared order: queue synchronization gate, command pool, queue-family index, selected queue capabilities, and device info. The source diff since the failed checkpoint is limited to this Vulkan file. This entry records the diagnosis and observed correction; it does not claim the current source has passed a fresh build.
+
+The independent Drone Construction frame/provenance proof, GUI.SVG package-only consumer proof, Renderer-to-Visualize Capsule Clinic proof, and observer-driven presentation proof passed on the failed checkpoint. The two failing lanes must be rerun against one exact current head before this correction is considered verified.
+
+Sith Policy correctly failed because the repository currently has four branches: `development`, `master`, `architecture/visualize-microbundle-delivery`, and `experience/visualize-cinematic-arrival`. Leave branch deletion to the repository owner; do not delete or merge either extra branch as part of this repair. No NuGet publication, `master` mutation, or Pages deployment is authorized or claimed.
+
+---
+
 ## Message 034 — 2026-12-22 — close the Renderer observer-provenance verification gap
 
 **TO:** Renderer engineering / Visualize engineering / downstream scene consumers  
