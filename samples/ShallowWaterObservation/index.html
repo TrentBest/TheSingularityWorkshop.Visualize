@@ -16,10 +16,10 @@ main{max-width:1100px;margin:auto;padding:28px 18px 54px}.kicker{color:var(--min
 <body><main>
 <div class="kicker">Physics → Visualize · Observation 001</div>
 <h1>A basin, captured.</h1>
-<p class="lead">This is a read-only view of one immutable shallow-water observation. Physics owns the numerical state; this page only maps captured cell values into a visible field. Change the field selector to inspect depth, bed, free surface, or velocity.</p>
+<p class="lead">Compare two immutable shallow-water captures produced by the Physics solver. The second follows rainfall forcing and one solver advance. Physics owns the numerical state; this page only maps captured cell values into a visible field.</p>
 <section class="panel">
 <div class="top"><strong id="fieldTitle">Water depth</strong><span class="tag">Captured solver state · not a live simulation</span></div>
-<div class="controls"><label for="field">Observed field</label><select id="field"><option value="depthMeters">Water depth · m</option><option value="bedElevationMeters">Bed elevation · m</option><option value="freeSurfaceElevationMeters">Free surface · m</option><option value="velocityXMetersPerSecond">X velocity · m/s</option><option value="velocityYMetersPerSecond">Y velocity · m/s</option></select></div>
+<div class="controls"><label for="capture">Solver capture</label><select id="capture"><option value="0">Step 0 · initial</option><option value="1">Step 1 · after rainfall + advance</option></select><label for="field">Observed field</label><select id="field"><option value="depthMeters">Water depth · m</option><option value="bedElevationMeters">Bed elevation · m</option><option value="freeSurfaceElevationMeters">Free surface · m</option><option value="velocityXMetersPerSecond">X velocity · m/s</option><option value="velocityYMetersPerSecond">Y velocity · m/s</option></select></div>
 <div class="visual"><div class="grid" id="grid" role="img" aria-label="Row-major two-dimensional scalar field"></div><aside class="legend"><h2>Field scale</h2><div class="scale"></div><div class="ends"><span id="min">min</span><span id="max">max</span></div><div class="stat"><span>Cells</span><b id="cells">—</b></div><div class="stat"><span>Water volume</span><b id="volume">—</b></div><div class="stat"><span>Solver step</span><b id="step">—</b></div></aside></div>
 <div class="meta"><div class="stat"><span>Grid</span><b id="dimensions">—</b></div><div class="stat"><span>Cell spacing</span><b id="spacing">—</b></div><div class="stat"><span>Simulation time</span><b id="time">—</b></div><div class="stat"><span>Model version</span><b id="model">—</b></div></div>
 <div class="foot" id="provenance">Loading captured observation…</div>
@@ -35,17 +35,18 @@ main{max-width:1100px;margin:auto;padding:28px 18px 54px}.kicker{color:var(--min
   const response=await fetch("./shallow-water-observation.json",{cache:"no-store"});
   if(!response.ok)throw new Error("Observation JSON returned HTTP "+response.status);
   const data=await response.json();
-  if(data.schema!=="physics.hydrodynamics.bathymetric-shallow-water-snapshot-2d.v1"||data.gridOrder!=="row-major-y-then-x"||data.width*data.height!==data.depthMeters.length)throw new Error("Unsupported or inconsistent snapshot contract.");
+  if(data.schema!=="physics.hydrodynamics.bathymetric-shallow-water-snapshot-2d.v1"||data.gridOrder!=="row-major-y-then-x"||!Array.isArray(data.captures)||data.captures.length!==2||data.captures.some(s=>data.width*data.height!==s.depthMeters.length))throw new Error("Unsupported or inconsistent snapshot contract.");
   $("cells").textContent=data.width+" × "+data.height;
-  $("volume").textContent=data.waterVolumeCubicMeters.toFixed(3)+" m³";
-  $("step").textContent=data.stepCount.toLocaleString();
   $("dimensions").textContent=data.width+" × "+data.height+" cells";
   $("spacing").textContent=data.cellWidthMeters+" × "+data.cellHeightMeters+" m";
-  $("time").textContent=data.simulationTimeSeconds.toFixed(3)+" s";
   $("model").textContent=data.modelVersion;
-  $("provenance").textContent=data.modelIdentity+" · "+data.schema+" · "+data.coordinateFrame+" · "+data.gridOrder+" · captured at step "+data.stepCount+".";
   function render(){
-   const key=$("field").value,values=data[key],lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
+   const snapshot=data.captures[Number($("capture").value)];
+   $("volume").textContent=snapshot.waterVolumeCubicMeters.toFixed(3)+" m³";
+   $("step").textContent=snapshot.stepCount.toLocaleString();
+   $("time").textContent=snapshot.simulationTimeSeconds.toFixed(3)+" s";
+   $("provenance").textContent=data.modelIdentity+" · "+data.schema+" · "+data.coordinateFrame+" · "+data.gridOrder+" · source revision "+snapshot.sourceRevision+" · "+snapshot.sourceRevisionId+". <a href=\""+data.evidence.workflowRun+"\" target=\"_blank\" rel=\"noreferrer\">Verified Physics-to-SVG workflow</a>.";
+   const key=$("field").value,values=snapshot[key],lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
    $("fieldTitle").textContent=names[key];$("min").textContent=lo.toFixed(4)+" "+units[key];$("max").textContent=hi.toFixed(4)+" "+units[key];
    const frag=document.createDocumentFragment();
    values.forEach((v,i)=>{
@@ -58,7 +59,7 @@ main{max-width:1100px;margin:auto;padding:28px 18px 54px}.kicker{color:var(--min
    });
    $("grid").style.gridTemplateColumns="repeat("+data.width+",minmax(0,1fr))";$("grid").replaceChildren(frag);
   }
-  $("field").addEventListener("change",render);render();
+  $("field").addEventListener("change",render);$("capture").addEventListener("change",render);render();
  }catch(error){$("provenance").textContent="Could not load observation: "+error.message;$("grid").textContent="Observation unavailable."}
 })();
 </script></body></html>
