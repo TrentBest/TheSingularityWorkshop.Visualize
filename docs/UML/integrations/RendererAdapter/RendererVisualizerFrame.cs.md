@@ -13,7 +13,10 @@ classDiagram
     +string SourceId
     +long SourceRevision
     +bool HasSourceProvenance
-    -RendererVisualizerFrame(frame, sourceId, sourceRevision)
+    +string ObserverId
+    +long ObserverRevision
+    +bool HasObserverProvenance
+    -RendererVisualizerFrame(frame, sourceId, sourceRevision, observerId, observerRevision)
   }
   RendererVisualizerFrame --> VisualizerFrame
 ```
@@ -21,9 +24,11 @@ classDiagram
 ## Observed contract
 
 - Construction is internal; `RendererFrameAdapter.AdaptWithProvenance` is the public creation path.
-- Rejects a null frame, negative revision, whitespace source identifier, and a non-zero revision without a source identifier.
+- Rejects a null frame, negative source/observer revisions, whitespace identifiers, and non-zero revisions without their corresponding identifiers.
+- Observer provenance requires source provenance; legacy source-only frames remain valid and explicitly observer-unprovenanced.
 - A null source identifier with revision zero represents an unprovenanced frame.
-- Exposes immutable frame, source identifier, source revision, and a derived provenance-presence flag.
+- Exposes immutable frame, source identity/revision/token, optional observer identity/revision, and derived provenance-presence flags.
+- Observer fields are correlation metadata only; they do not establish freshness, authority, completeness, or global acceptance.
 
 ## Dependencies and boundary
 
@@ -31,7 +36,7 @@ Depends only on Visualize's `VisualizerFrame`; the containing adapter assembly s
 
 ## Evidence and constraints
 
-The Renderer adapter proof and tests cover frame adaptation and source provenance. Provenance identifies the source snapshot; it is not a content hash, freshness guarantee, or resource-lifetime lease.
+The Renderer adapter tests cover source provenance with and without observer provenance. Provenance identifies the source and observer context; it is not a content hash, freshness guarantee, global acceptance decision, or resource-lifetime lease.
 
 ## Source
 
