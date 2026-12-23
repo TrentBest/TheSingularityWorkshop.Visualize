@@ -21,6 +21,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
     private readonly PhysicalDevice _physicalDevice;
     private readonly Device _device;
     private readonly Queue _graphicsQueue;
+    private readonly object _queueSynchronization;
     private readonly CommandPool _commandPool;
     private readonly bool _ownsVulkanApi;
     private readonly bool _ownsInstance;
@@ -33,6 +34,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         PhysicalDevice physicalDevice,
         Device device,
         Queue graphicsQueue,
+        object queueSynchronization,
         CommandPool commandPool,
         uint queueFamilyIndex,
         QueueFlags selectedQueueCapabilities,
@@ -46,6 +48,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         _physicalDevice = physicalDevice;
         _device = device;
         _graphicsQueue = graphicsQueue;
+        _queueSynchronization = queueSynchronization;
         _commandPool = commandPool;
         _ownsVulkanApi = ownsVulkanApi;
         _ownsInstance = ownsInstance;
@@ -368,7 +371,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
 
             var device = new VulkanGpuDevice(
                 vk, context.Instance, context.PhysicalDevice, context.Device,
-                context.GraphicsQueue, commandPool, context.QueueFamilyIndex,
+                context.GraphicsQueue, context.QueueSynchronization, commandPool, context.QueueFamilyIndex,
                 selectedCapabilities, info, ownsVulkanApi: false,
                 ownsInstance: false, ownsDevice: false);
             commandPoolCreated = false;
@@ -518,7 +521,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
 
             var result = new VulkanGpuDevice(
                 vk, instance, selected, device, graphicsQueue, commandPool,
-                selectedQueueFamily, selectedQueueCapabilities, info,
+                selectedQueueFamily, selectedQueueCapabilities, info, new object(),
                 ownsVulkanApi: true, ownsInstance: true, ownsDevice: true);
 
             vk = null;
@@ -857,7 +860,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 CommandBufferCount = 1,
                 PCommandBuffers = &commandBuffer
             };
-            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            var submitResult = SubmitQueue(1, &submitInfo, fence);
             if (submitResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan transfer queue submission failed: {submitResult}.");
             submitted = true;
@@ -1102,7 +1105,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             if (fenceResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan image-clear fence creation failed: {fenceResult}.");
             var submitInfo = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &commandBuffer };
-            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            var submitResult = SubmitQueue(1, &submitInfo, fence);
             if (submitResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan image-clear queue submission failed: {submitResult}.");
             submitted = true;
@@ -1202,7 +1205,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             if (fenceResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan image-readback fence creation failed: {fenceResult}.");
             var submitInfo = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &commandBuffer };
-            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            var submitResult = SubmitQueue(1, &submitInfo, fence);
             if (submitResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan image-readback queue submission failed: {submitResult}.");
             submitted = true;
@@ -1296,7 +1299,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 CommandBufferCount = 1,
                 PCommandBuffers = &commandBuffer
             };
-            var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+            var submitResult = SubmitQueue(1, &submitInfo, fence);
             if (submitResult != Result.Success)
                 throw new InvalidOperationException($"Vulkan image-transition queue submission failed: {submitResult}.");
             submitted = true;
@@ -1370,6 +1373,17 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 throw new InvalidOperationException($"Vulkan device idle wait failed during disposal: {idleResult}.");
             return ValueTask.CompletedTask;
         }
+    }
+
+    /// <summary>Submits work while honoring the host's shared external-synchronization gate.</summary>
+    /// <remarks>
+    /// Borrowed contexts must pass the same gate used by every host component that submits to this
+    /// VkQueue. Owned contexts use a private gate because their queue is private to this device.
+    /// </remarks>
+    private Result SubmitQueue(uint submitCount, SubmitInfo* submitInfos, Fence fence)
+    {
+        lock (_queueSynchronization)
+            return _vk.QueueSubmit(_graphicsQueue, submitCount, submitInfos, fence);
     }
 
     private static string ReadDeviceName(PhysicalDeviceProperties* properties)
