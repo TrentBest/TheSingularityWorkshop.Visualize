@@ -14,7 +14,8 @@ public sealed class VulkanBorrowedDeviceContextTests
             default,
             default,
             default,
-            QueueFamilyIndex: 0);
+            QueueFamilyIndex: 0,
+            QueueSynchronization: new object());
 
         Assert.Throws<ArgumentNullException>(context.Validate);
     }
