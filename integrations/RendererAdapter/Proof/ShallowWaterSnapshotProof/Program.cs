@@ -194,7 +194,7 @@ var nextRendererFrame = new RenderFrame(
     new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
     nextCommands,
     nextSnapshot.ModelIdentity,
-    captureRevision: 2,
+    2,
     Array.Empty<RenderImageComposition>(),
     observerId,
     observerRevision,
