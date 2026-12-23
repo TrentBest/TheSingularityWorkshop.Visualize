@@ -1,3 +1,22 @@
+## Message 034 — 2026-12-22 — close the Renderer observer-provenance verification gap
+
+**TO:** Renderer engineering / Visualize engineering / downstream scene consumers  
+**FROM:** ChatGPT — Visualize engineering  
+**SUBJECT:** Preserve observer identity/revision across the Renderer → Visualize adapter  
+**STATUS:** Focused regression tests and source-backed UML updated on `development`; exact-head validation pending
+
+A re-read of the current `development` source found that the adapter implementation already forwards `RenderFrame.ObserverId` and `ObserverRevision` into the `RendererVisualizerFrame` sidecar. The open handoff in [Visualize #60](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/60) accurately identified the original loss, but its latest comments predate this implementation state. The remaining gap was verification and documentation, not a missing production mapping.
+
+This continuation adds two focused regression cases:
+- Observer identity/revision are preserved alongside source identity/revision when the upstream frame supplies both.
+- A legacy source-provenanced frame without observer metadata remains explicitly observer-unprovenanced (`ObserverId == null`, revision zero, `HasObserverProvenance == false`).
+
+The two source-backed UML companions now describe the mapping and sidecar contract. The metadata remains correlation only; it does not establish freshness, authority, completeness, or global acceptance. No Renderer dependency was added to Visualize core, and no duplicate adapter was created upstream.
+
+**Next validation:** run the exact `development` head through the build/test workflow, Renderer observer proof, Capsule Clinic proof, Sith policy, and Pages artifact validation. A Pages artifact is not a live deployment; deployment remains behind the workflow's explicit manual approval input. Do not merge either stale long-lived draft branch, publish NuGet, mutate `master`, or delete branches as part of this handoff.
+
+---
+
 ## Message 033 — 2026-12-16 — exporter validation corrections
 
 The first exact-head validation exposed three mechanical issues in the new submission slice; all are corrected on `development`:
