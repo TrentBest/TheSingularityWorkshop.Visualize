@@ -520,8 +520,8 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 IsSoftware: selectedProperties.DeviceType == PhysicalDeviceType.Cpu);
 
             var result = new VulkanGpuDevice(
-                vk, instance, selected, device, graphicsQueue, commandPool,
-                selectedQueueFamily, selectedQueueCapabilities, info, new object(),
+                vk, instance, selected, device, graphicsQueue, new object(), commandPool,
+                selectedQueueFamily, selectedQueueCapabilities, info,
                 ownsVulkanApi: true, ownsInstance: true, ownsDevice: true);
 
             vk = null;
