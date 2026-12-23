@@ -239,6 +239,7 @@ var report = new
         snapshot.CellWidthMeters,
         snapshot.CellHeightMeters,
         snapshot.TimeStepSeconds,
+        snapshot.WaterVolumeCubicMeters,
         snapshot.GridOrder,
         snapshot.CoordinateFrame
     },
