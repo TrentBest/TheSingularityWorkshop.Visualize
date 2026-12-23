@@ -29,13 +29,16 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 
 ## Borrowed host-owned Vulkan context
 
-`VulkanGpuDevice.CreateBorrowedAsync(VulkanBorrowedDeviceContext)` wraps an already-created Vulkan context for hosts such as MyVR's OpenXR Android adapter. The descriptor supplies the Vulkan dispatch object, instance, physical device, logical device, graphics queue, queue-family index, and queue index. The factory validates non-zero handles, confirms the selected family supports graphics, and verifies that the supplied queue matches the device queue at the declared family/index.
+`VulkanGpuDevice.CreateBorrowedAsync(VulkanBorrowedDeviceContext)` wraps an already-created Vulkan context for hosts such as MyVR's OpenXR Android adapter. The descriptor supplies the Vulkan dispatch object, instance, physical device, logical device, graphics queue, queue-family index, queue index, and a host-owned `QueueSynchronization` gate.
+
+The factory validates non-zero handles, confirms the selected family supports graphics, and verifies that the supplied queue matches the device queue at the declared family/index. The host-owned synchronization gate must be shared by every application component that submits work to this same `VkQueue`; Visualize locks that exact object around each `vkQueueSubmit`. A Visualize-private lock alone cannot satisfy Vulkan's external-synchronization requirement when the queue is shared.
 
 Ownership is deliberately split:
 
 - The host retains ownership of the Vulkan dispatch object, instance, physical device, logical device, and graphics queue. The host must keep them alive until the borrowed Visualize device and all its children are disposed.
 - Visualize creates and owns its command pool, buffers, images, and other child resources.
 - Disposing the borrowed wrapper destroys only Visualize-owned children and its command pool. It does not call device-idle on or destroy the host's logical device, instance, or dispatch object. Visualize's current operations complete their own queue submissions with fences before returning.
+- On an exceptional fence-wait failure after submission, Visualize does not issue a device-wide idle wait against a borrowed device; host-owned device-loss/recovery coordination remains the host's responsibility.
 - The standalone `CreateAsync` / `CreateGraphicsComputeAsync` factories remain the owned-device path.
 
 This is only the borrowed-device foundation. It does **not** yet import OpenXR swapchain images, define cross-owner image-layout transitions/semaphore handoff, render a Visualize frame into an external target, or provide per-eye presentation completion. MyVR continues to own OpenXR frame pacing, swapchain acquire/wait/release, projection layers, and session teardown. No Quest rendering claim follows from this factory alone.
