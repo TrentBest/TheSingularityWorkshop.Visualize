@@ -45,7 +45,7 @@ main{max-width:1100px;margin:auto;padding:28px 18px 54px}.kicker{color:var(--min
    $("volume").textContent=snapshot.waterVolumeCubicMeters.toFixed(3)+" m³";
    $("step").textContent=snapshot.stepCount.toLocaleString();
    $("time").textContent=snapshot.simulationTimeSeconds.toFixed(3)+" s";
-   $("provenance").textContent=data.modelIdentity+" · "+data.schema+" · "+data.coordinateFrame+" · "+data.gridOrder+" · source revision "+snapshot.sourceRevision+" · "+snapshot.sourceRevisionId+". <a href=\""+data.evidence.workflowRun+"\" target=\"_blank\" rel=\"noreferrer\">Verified Physics-to-SVG workflow</a>.";
+   const provenance=$("provenance");provenance.replaceChildren(document.createTextNode(data.modelIdentity+" · "+data.schema+" · "+data.coordinateFrame+" · "+data.gridOrder+" · source revision "+snapshot.sourceRevision+" · "+snapshot.sourceRevisionId+" · "));const evidenceLink=document.createElement("a");evidenceLink.href=data.evidence.workflowRun;evidenceLink.target="_blank";evidenceLink.rel="noreferrer";evidenceLink.textContent="verified Physics-to-SVG workflow";provenance.append(evidenceLink,".");
    const key=$("field").value,values=snapshot[key],lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
    $("fieldTitle").textContent=names[key];$("min").textContent=lo.toFixed(4)+" "+units[key];$("max").textContent=hi.toFixed(4)+" "+units[key];
    const frag=document.createDocumentFragment();
