@@ -22,6 +22,9 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
     private readonly Device _device;
     private readonly Queue _graphicsQueue;
     private readonly CommandPool _commandPool;
+    private readonly bool _ownsVulkanApi;
+    private readonly bool _ownsInstance;
+    private readonly bool _ownsDevice;
     private volatile bool _disposed;
 
     private VulkanGpuDevice(
@@ -33,7 +36,10 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         CommandPool commandPool,
         uint queueFamilyIndex,
         QueueFlags selectedQueueCapabilities,
-        GpuDeviceInfo info)
+        GpuDeviceInfo info,
+        bool ownsVulkanApi,
+        bool ownsInstance,
+        bool ownsDevice)
     {
         _vk = vk;
         _instance = instance;
@@ -41,6 +47,9 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         _device = device;
         _graphicsQueue = graphicsQueue;
         _commandPool = commandPool;
+        _ownsVulkanApi = ownsVulkanApi;
+        _ownsInstance = ownsInstance;
+        _ownsDevice = ownsDevice;
         QueueFamilyIndex = queueFamilyIndex;
         SelectedQueueCapabilities = selectedQueueCapabilities;
         Info = info;
@@ -302,6 +311,76 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         CancellationToken cancellationToken = default) =>
         CreateAsync(adapterId, QueueFlags.GraphicsBit | QueueFlags.ComputeBit, cancellationToken);
 
+    /// <summary>Creates a Visualize device wrapper over a host-owned Vulkan context.</summary>
+    /// <remarks>
+    /// The supplied instance, physical device, logical device, queue, and dispatch object remain
+    /// host-owned. Visualize creates and owns only its command pool and child resources. The host
+    /// must keep the context alive until this wrapper and all its resources have been disposed.
+    /// </remarks>
+    public static ValueTask<VulkanGpuDevice> CreateBorrowedAsync(
+        VulkanBorrowedDeviceContext context,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        context.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var vk = context.Api;
+        uint queueFamilyCount = 0;
+        vk.GetPhysicalDeviceQueueFamilyProperties(context.PhysicalDevice, &queueFamilyCount, null);
+        if (queueFamilyCount == 0 || context.QueueFamilyIndex >= queueFamilyCount)
+            throw new ArgumentOutOfRangeException(nameof(context), "The borrowed queue-family index is not exposed by the physical device.");
+
+        var queueFamilies = stackalloc QueueFamilyProperties[checked((int)queueFamilyCount)];
+        vk.GetPhysicalDeviceQueueFamilyProperties(context.PhysicalDevice, &queueFamilyCount, queueFamilies);
+        var selectedCapabilities = queueFamilies[checked((int)context.QueueFamilyIndex)].QueueFlags;
+        if ((selectedCapabilities & QueueFlags.GraphicsBit) == 0)
+            throw new NotSupportedException("The borrowed Vulkan queue family does not support graphics commands.");
+
+        vk.GetDeviceQueue(context.Device, context.QueueFamilyIndex, context.QueueIndex, out var expectedQueue);
+        if (expectedQueue.Handle != context.GraphicsQueue.Handle)
+            throw new ArgumentException("The supplied queue handle does not match the device queue at the declared family and index.", nameof(context));
+
+        vk.GetPhysicalDeviceProperties(context.PhysicalDevice, out var properties);
+        var name = ReadDeviceName(&properties);
+        var info = new GpuDeviceInfo(
+            string.IsNullOrWhiteSpace(name) ? "Borrowed Vulkan device" : name,
+            "Vulkan",
+            properties.VendorID,
+            properties.DeviceID,
+            IsSoftware: properties.DeviceType == PhysicalDeviceType.Cpu);
+
+        CommandPool commandPool = default;
+        var commandPoolCreated = false;
+        try
+        {
+            var poolInfo = new CommandPoolCreateInfo
+            {
+                SType = StructureType.CommandPoolCreateInfo,
+                Flags = CommandPoolCreateFlags.ResetCommandBufferBit,
+                QueueFamilyIndex = context.QueueFamilyIndex
+            };
+            var result = vk.CreateCommandPool(context.Device, &poolInfo, null, out commandPool);
+            if (result != Result.Success)
+                throw new InvalidOperationException($"Borrowed Vulkan command-pool creation failed: {result}.");
+            commandPoolCreated = true;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var device = new VulkanGpuDevice(
+                vk, context.Instance, context.PhysicalDevice, context.Device,
+                context.GraphicsQueue, commandPool, context.QueueFamilyIndex,
+                selectedCapabilities, info, ownsVulkanApi: false,
+                ownsInstance: false, ownsDevice: false);
+            commandPoolCreated = false;
+            return ValueTask.FromResult(device);
+        }
+        finally
+        {
+            if (commandPoolCreated)
+                vk.DestroyCommandPool(context.Device, commandPool, null);
+        }
+    }
+
     private static ValueTask<VulkanGpuDevice> CreateAsync(
         string adapterId,
         QueueFlags requiredQueueCapabilities,
@@ -439,7 +518,8 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
 
             var result = new VulkanGpuDevice(
                 vk, instance, selected, device, graphicsQueue, commandPool,
-                selectedQueueFamily, selectedQueueCapabilities, info);
+                selectedQueueFamily, selectedQueueCapabilities, info,
+                ownsVulkanApi: true, ownsInstance: true, ownsDevice: true);
 
             vk = null;
             instanceCreated = false;
@@ -1269,7 +1349,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             if (_disposed)
                 return ValueTask.CompletedTask;
 
-            var idleResult = _vk.DeviceWaitIdle(_device);
+            var idleResult = _ownsDevice ? _vk.DeviceWaitIdle(_device) : Result.Success;
             foreach (var image in _images)
                 image.DestroyNative(_vk, _device);
             _images.Clear();
@@ -1278,9 +1358,12 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             _buffers.Clear();
 
             _vk.DestroyCommandPool(_device, _commandPool, null);
-            _vk.DestroyDevice(_device, null);
-            _vk.DestroyInstance(_instance, null);
-            _vk.Dispose();
+            if (_ownsDevice)
+                _vk.DestroyDevice(_device, null);
+            if (_ownsInstance)
+                _vk.DestroyInstance(_instance, null);
+            if (_ownsVulkanApi)
+                _vk.Dispose();
             _disposed = true;
 
             if (idleResult != Result.Success)
