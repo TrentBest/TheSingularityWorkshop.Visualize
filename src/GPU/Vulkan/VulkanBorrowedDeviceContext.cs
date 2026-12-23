@@ -17,12 +17,14 @@ public sealed record VulkanBorrowedDeviceContext(
     Device Device,
     Queue GraphicsQueue,
     uint QueueFamilyIndex,
+    object QueueSynchronization,
     uint QueueIndex = 0)
 {
     /// <summary>Rejects incomplete handles before any Vulkan operation is attempted.</summary>
     public void Validate()
     {
         ArgumentNullException.ThrowIfNull(Api);
+        ArgumentNullException.ThrowIfNull(QueueSynchronization);
         if (Instance.Handle == 0)
             throw new ArgumentException("A borrowed Vulkan instance handle is required.", nameof(Instance));
         if (PhysicalDevice.Handle == 0)
