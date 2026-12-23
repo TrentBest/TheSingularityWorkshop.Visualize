@@ -26,4 +26,20 @@ public sealed class VulkanBorrowedDeviceContextTests
         Assert.Throws<ArgumentNullException>(() =>
             VulkanGpuDevice.CreateBorrowedAsync(null!));
     }
+
+    [Fact]
+    public void Context_PreservesTheHostQueueSynchronizationGate()
+    {
+        var gate = new object();
+        var context = new VulkanBorrowedDeviceContext(
+            null!,
+            default,
+            default,
+            default,
+            default,
+            QueueFamilyIndex: 0,
+            QueueSynchronization: gate);
+
+        Assert.Same(gate, context.QueueSynchronization);
+    }
 }
