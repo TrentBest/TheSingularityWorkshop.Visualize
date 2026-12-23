@@ -874,11 +874,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         finally
         {
             if (submitted && !completed)
-            {
-                // A failed fence wait is exceptional (normally device loss); make a best-effort
-                // idle wait before releasing objects referenced by the submission.
-                _vk.DeviceWaitIdle(_device);
-            }
+                BestEffortWaitForDeviceIdle();
 
             if (fence.Handle != 0)
                 _vk.DestroyFence(_device, fence, null);
@@ -1117,7 +1113,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         finally
         {
             if (submitted && !completed)
-                _vk.DeviceWaitIdle(_device);
+                BestEffortWaitForDeviceIdle();
             if (fence.Handle != 0)
                 _vk.DestroyFence(_device, fence, null);
             if (commandAllocated)
@@ -1217,7 +1213,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         finally
         {
             if (submitted && !completed)
-                _vk.DeviceWaitIdle(_device);
+                BestEffortWaitForDeviceIdle();
             if (fence.Handle != 0)
                 _vk.DestroyFence(_device, fence, null);
             if (commandAllocated)
@@ -1312,7 +1308,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
         finally
         {
             if (submitted && !completed)
-                _vk.DeviceWaitIdle(_device);
+                BestEffortWaitForDeviceIdle();
             if (fence.Handle != 0)
                 _vk.DestroyFence(_device, fence, null);
             if (commandAllocated)
@@ -1373,6 +1369,17 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
                 throw new InvalidOperationException($"Vulkan device idle wait failed during disposal: {idleResult}.");
             return ValueTask.CompletedTask;
         }
+    }
+
+    /// <summary>Waits for idle only when this wrapper owns the logical device.</summary>
+    /// <remarks>
+    /// A borrowed host device may be shared with OpenXR and other host components; Visualize must
+    /// never impose a device-wide idle wait on that host-owned device.
+    /// </remarks>
+    private void BestEffortWaitForDeviceIdle()
+    {
+        if (_ownsDevice)
+            _vk.DeviceWaitIdle(_device);
     }
 
     /// <summary>Submits work while honoring the host's shared external-synchronization gate.</summary>
