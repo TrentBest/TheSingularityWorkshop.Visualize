@@ -190,3 +190,18 @@ Development source `d6c2c84f323e04675077e1edf73d420dd2d5280f` passed exact-head 
 ## Exact-head revalidation — 2026-12-08
 
 The current `development` source head `47001a982715d121356b43cdcd8e23595fbfd56a` passed [Build and test run #47998043811](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47998043811). All four jobs passed: core build/test, GUI.SVG package consumer proof, Drone Construction Renderer → Visualize → GUI.SVG frame proof, and the Mesa lavapipe Vulkan software transfer/render proof. This confirms that the documented software-Vulkan path and cross-repository CPU/SVG proofs remain green at the current source head. It does not replace the separately inspected Laboratories artifact-retention checkpoint from run #1864, nor expand any evidence boundary: no physical-GPU benchmark, live Renderer-driven Vulkan scene, or AnyApp/WPF host presentation is established.
+
+
+## Borrowed host-owned Vulkan context — first foundation (2026-12-23)
+
+The Vulkan adapter now has an additive borrowed-context factory for hosts that already own a Vulkan instance/device/queue, including the OpenXR Vulkan-enable2 path required by MyVR.
+
+- Source contract: [`VulkanBorrowedDeviceContext`](../src/GPU/Vulkan/VulkanBorrowedDeviceContext.cs).
+- Factory and ownership behavior: [`VulkanGpuDevice.CreateBorrowedAsync`](../src/GPU/Vulkan/VulkanGpuDevice.cs).
+- Adapter-specific lifecycle notes: [Vulkan adapter README](../src/GPU/Vulkan/README.md).
+
+The factory accepts the host's Vulkan dispatch object, instance, physical device, logical device, graphics queue, queue-family index, and queue index. It rejects missing handles, verifies the selected physical-device queue family supports graphics, and compares the supplied queue handle with the logical device's queue at the declared family/index.
+
+The borrowed wrapper creates a Visualize-owned command pool and owns only its own child allocations. It does not destroy or device-wait-idle the host's logical device, instance, or dispatch object. The host must keep every borrowed handle alive until the wrapper and its resources have been disposed. Existing standalone owned-device factories remain separate.
+
+**Evidence boundary:** this foundation does not yet import OpenXR swapchain images, define external-image layout/semaphore handoff, render into an eye target, or report per-eye completion. It is not a Quest presentation proof. MyVR still owns OpenXR frame pacing, swapchain acquire/wait/release, projection-layer submission, and session teardown. The exact-head build and conformance workflows are linked from [Visualize issue #39](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/39) once their results complete.
