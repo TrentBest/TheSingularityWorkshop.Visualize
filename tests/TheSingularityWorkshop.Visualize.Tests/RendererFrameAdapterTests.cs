@@ -194,6 +194,56 @@ public sealed class RendererFrameAdapterTests
     }
 
     [Fact]
+    public void AdaptWithProvenance_PreservesObserverIdentityAndRevisionBesideSourceProvenance()
+    {
+        var source = new RenderFrame(
+            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+            [
+                new RenderDrawCommand(
+                    new RenderResourceId(1),
+                    new RenderResourceId(2),
+                    Matrix4x4.Identity,
+                    3,
+                    0,
+                    0,
+                    RendererRepresentation.Near)
+            ],
+            "retail-scene",
+            17,
+            "aisle-observer",
+            29,
+            "retail-scene-revision:17");
+
+        var actual = new RendererFrameAdapter().AdaptWithProvenance(source);
+
+        Assert.True(actual.HasSourceProvenance);
+        Assert.Equal("retail-scene", actual.SourceId);
+        Assert.Equal(17, actual.SourceRevision);
+        Assert.Equal("retail-scene-revision:17", actual.SourceRevisionId);
+        Assert.True(actual.HasObserverProvenance);
+        Assert.Equal("aisle-observer", actual.ObserverId);
+        Assert.Equal(29, actual.ObserverRevision);
+    }
+
+    [Fact]
+    public void AdaptWithProvenance_LeavesObserverProvenanceAbsentForLegacySourceFrames()
+    {
+        var actual = new RendererFrameAdapter().AdaptWithProvenance(
+            new RenderFrame(
+                new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
+                [],
+                "legacy-source",
+                3));
+
+        Assert.True(actual.HasSourceProvenance);
+        Assert.Equal("legacy-source", actual.SourceId);
+        Assert.Equal(3, actual.SourceRevision);
+        Assert.False(actual.HasObserverProvenance);
+        Assert.Null(actual.ObserverId);
+        Assert.Equal(0, actual.ObserverRevision);
+    }
+
+    [Fact]
     public void Adapt_PreservesPartIdentityAndRetainedImageProvenanceWithIndependentImageMapping()
     {
         var source = new RenderFrame(
