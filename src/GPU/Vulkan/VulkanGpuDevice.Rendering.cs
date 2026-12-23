@@ -685,7 +685,7 @@ public sealed unsafe partial class VulkanGpuDevice
                     CommandBufferCount = 1,
                     PCommandBuffers = &commandBuffer
                 };
-                var submitResult = _vk.QueueSubmit(_graphicsQueue, 1, &submitInfo, fence);
+                var submitResult = SubmitQueue(1, &submitInfo, fence);
                 if (submitResult != Result.Success)
                     throw new InvalidOperationException($"Vulkan indexed-draw queue submission failed: {submitResult}.");
                 submitted = true;
@@ -700,7 +700,7 @@ public sealed unsafe partial class VulkanGpuDevice
             finally
             {
                 if (submitted && !completed)
-                    _vk.DeviceWaitIdle(_device);
+                    BestEffortWaitForDeviceIdle();
                 if (fence.Handle != 0)
                     _vk.DestroyFence(_device, fence, null);
                 if (commandAllocated)
