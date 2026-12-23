@@ -194,14 +194,14 @@ The current `development` source head `47001a982715d121356b43cdcd8e23595fbfd56a`
 
 ## Borrowed host-owned Vulkan context — first foundation (2026-12-23)
 
-The Vulkan adapter now has an additive borrowed-context factory for hosts that already own a Vulkan instance/device/queue, including the OpenXR Vulkan-enable2 path required by MyVR.
+The Vulkan adapter has an additive borrowed-context factory for hosts that already own a Vulkan instance/device/queue, including the OpenXR Vulkan-enable2 path required by MyVR.
 
 - Source contract: [`VulkanBorrowedDeviceContext`](../src/GPU/Vulkan/VulkanBorrowedDeviceContext.cs).
 - Factory and ownership behavior: [`VulkanGpuDevice.CreateBorrowedAsync`](../src/GPU/Vulkan/VulkanGpuDevice.cs).
 - Adapter-specific lifecycle notes: [Vulkan adapter README](../src/GPU/Vulkan/README.md).
 
-The factory accepts the host's Vulkan dispatch object, instance, physical device, logical device, graphics queue, queue-family index, and queue index. It rejects missing handles, verifies the selected physical-device queue family supports graphics, and compares the supplied queue handle with the logical device's queue at the declared family/index.
+The factory accepts the host's Vulkan dispatch object, instance, physical device, logical device, graphics queue, queue-family index, queue index, and a host-owned queue-synchronization gate. It rejects missing handles, verifies the selected physical-device queue family supports graphics, and compares the supplied queue handle with the logical device's queue at the declared family/index. Every Visualize queue submission locks the exact supplied gate; all application components submitting to the shared queue must use the same gate.
 
-The borrowed wrapper creates a Visualize-owned command pool and owns only its own child allocations. It does not destroy or device-wait-idle the host's logical device, instance, or dispatch object. The host must keep every borrowed handle alive until the wrapper and its resources have been disposed. Existing standalone owned-device factories remain separate.
+The borrowed wrapper creates a Visualize-owned command pool and owns only its own child allocations. It does not destroy or device-wait-idle the host's logical device, instance, or dispatch object. On exceptional fence-wait failure, it does not impose a device-wide idle wait on the borrowed device; host-owned device-loss/recovery coordination remains the host's responsibility. The host must keep every borrowed handle alive until the wrapper and its resources have been disposed. Existing standalone owned-device factories remain separate.
 
 **Evidence boundary:** this foundation does not yet import OpenXR swapchain images, define external-image layout/semaphore handoff, render into an eye target, or report per-eye completion. It is not a Quest presentation proof. MyVR still owns OpenXR frame pacing, swapchain acquire/wait/release, projection-layer submission, and session teardown. The exact-head build and conformance workflows are linked from [Visualize issue #39](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/39) once their results complete.
