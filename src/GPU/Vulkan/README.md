@@ -27,6 +27,19 @@ This optional adapter package implements `IGpuAdapterProvider` using Silk.NET.Vu
 
 **Implemented and pixel-verified on software Vulkan:** the Vulkan renderer consumes the encoded 80-byte instance stream, binds it at instance rate, and submits one indexed-instanced draw. The fixture selects source instances with `FirstInstance=1` and `InstanceCount=3`: a red near surface, a green translated instance, and a blue far surface. A sentinel at source index zero verifies that the encoder excludes the unrequested range. The deliberately non-symmetric red transform checks matrix convention. The follow-up depth proof submits the overlapping near/far pair in both orders and requires the nearer red surface to win. Actions run [47624684832](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), Vulkan job `146003369827`, passed on Mesa lavapipe and emitted `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT` alongside the indexed-instancing and clear-pixel markers. This establishes deterministic software-Vulkan indexed-instancing, depth occlusion, and pixel readback—not physical-GPU performance evidence.
 
+## Borrowed host-owned Vulkan context
+
+`VulkanGpuDevice.CreateBorrowedAsync(VulkanBorrowedDeviceContext)` wraps an already-created Vulkan context for hosts such as MyVR's OpenXR Android adapter. The descriptor supplies the Vulkan dispatch object, instance, physical device, logical device, graphics queue, queue-family index, and queue index. The factory validates non-zero handles, confirms the selected family supports graphics, and verifies that the supplied queue matches the device queue at the declared family/index.
+
+Ownership is deliberately split:
+
+- The host retains ownership of the Vulkan dispatch object, instance, physical device, logical device, and graphics queue. The host must keep them alive until the borrowed Visualize device and all its children are disposed.
+- Visualize creates and owns its command pool, buffers, images, and other child resources.
+- Disposing the borrowed wrapper destroys only Visualize-owned children and its command pool. It does not call device-idle on or destroy the host's logical device, instance, or dispatch object. Visualize's current operations complete their own queue submissions with fences before returning.
+- The standalone `CreateAsync` / `CreateGraphicsComputeAsync` factories remain the owned-device path.
+
+This is only the borrowed-device foundation. It does **not** yet import OpenXR swapchain images, define cross-owner image-layout transitions/semaphore handoff, render a Visualize frame into an external target, or provide per-eye presentation completion. MyVR continues to own OpenXR frame pacing, swapchain acquire/wait/release, projection layers, and session teardown. No Quest rendering claim follows from this factory alone.
+
 ## Deliberate first-pass limits
 
 - Each buffer has a dedicated allocation; memory pooling/suballocation is deferred until profiling justifies it.
