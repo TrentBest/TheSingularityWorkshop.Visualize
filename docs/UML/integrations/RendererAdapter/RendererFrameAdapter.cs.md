@@ -37,7 +37,7 @@ classDiagram
 - Resource IDs and retained-image IDs remain separate namespaces; both mappings are explicit and independently replaceable.
 - Maps geometry, material, and optional instance resource IDs through the configured resource mapper and rejects invalid mapped IDs. The retained-image mapper independently rejects invalid image identities.
 - Maps all five known representation values explicitly; unknown values throw instead of being coerced.
-- `AdaptWithProvenance` returns the adapted frame with Renderer source identifier and revision in a sidecar object.
+- `AdaptWithProvenance` returns the adapted frame with Renderer source identifier/revision and optional observer identifier/revision in a sidecar object. Observer metadata is forwarded only when supplied by the source frame; legacy frames remain explicitly observer-unprovenanced.
 
 ## Dependencies and ownership
 
