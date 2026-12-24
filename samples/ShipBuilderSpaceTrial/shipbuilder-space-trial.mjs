@@ -97,8 +97,8 @@ export function parseShipBuilderSpaceTrialReplay(input) {
       .map((component, index) => {
         const path = `$.vessel.components[${index}]`;
         object(component, path);
-        if (component.geometryStatus !== "not-provided" && component.geometryStatus !== "provided")
-          fail(path + ".geometryStatus", "unsupported geometry status.");
+        if (component.geometryStatus !== "not-provided")
+          fail(path + ".geometryStatus", "v1 component identities must remain explicitly geometry-not-provided.");
         return Object.freeze({
           slotId: text(component.slotId, path + ".slotId"),
           definitionId: text(component.definitionId, path + ".definitionId"),
@@ -109,6 +109,51 @@ export function parseShipBuilderSpaceTrialReplay(input) {
   });
   if (vesselRecord.id !== sourcePins.vesselDesignId || vesselRecord.revision !== sourcePins.vesselDesignRevision)
     fail("$.vessel", "vessel identity/revision does not match source pins.");
+  const propulsion = object(root.propulsion, "$.propulsion");
+  const propulsionRevision = integer(propulsion.revision, "$.propulsion.revision", 1);
+  if (propulsionRevision !== sourcePins.propulsionModelRevision)
+    fail("$.propulsion.revision", "propulsion revision does not match source pins.");
+  if (!Array.isArray(propulsion.includedUnitIds) || propulsion.includedUnitIds.length === 0)
+    fail("$.propulsion.includedUnitIds", "expected at least one selected propulsion unit.");
+  const includedUnitIds = Object.freeze(propulsion.includedUnitIds.map((id, index) => text(id, `$.propulsion.includedUnitIds[${index}]`)));
+  if (new Set(includedUnitIds).size !== includedUnitIds.length)
+    fail("$.propulsion.includedUnitIds", "selected propulsion unit IDs must be unique.");
+  const thrustAxisBody = vector(propulsion.thrustAxisBody, "$.propulsion.thrustAxisBody");
+  if (Math.abs(Math.hypot(thrustAxisBody.x, thrustAxisBody.y, thrustAxisBody.z) - 1) > 1e-5)
+    fail("$.propulsion.thrustAxisBody", "body thrust axis must be normalized.");
+  const propulsionRecord = Object.freeze({
+    revision: propulsionRevision,
+    includedUnitIds,
+    thrustAxisBody,
+    thrustAxisFrameId: text(propulsion.thrustAxisFrameId, "$.propulsion.thrustAxisFrameId"),
+    selectedMaximumThrustNewtons: scalar(propulsion.selectedMaximumThrustNewtons, "$.propulsion.selectedMaximumThrustNewtons", 0)
+  });
+  const environment = object(root.environment, "$.environment");
+  const gravityMode = text(environment.gravityMode, "$.environment.gravityMode");
+  if (!["zeroGravity", "uniformAcceleration", "pointMassSources"].includes(gravityMode))
+    fail("$.environment.gravityMode", "unsupported gravity mode.");
+  if (!Array.isArray(environment.pointMassSources))
+    fail("$.environment.pointMassSources", "expected an array.");
+  const pointMassSources = Object.freeze(environment.pointMassSources.map((source, index) => {
+    const path = `$.environment.pointMassSources[${index}]`;
+    object(source, path);
+    return Object.freeze({
+      bodyId: text(source.bodyId, path + ".bodyId"),
+      massKilograms: scalar(source.massKilograms, path + ".massKilograms", Number.MIN_VALUE),
+      positionWorldMeters: vector(source.positionWorldMeters, path + ".positionWorldMeters")
+    });
+  }));
+  const environmentRecord = Object.freeze({
+    worldFrameId: text(environment.worldFrameId, "$.environment.worldFrameId"),
+    gravityMode,
+    uniformAccelerationWorldMetersPerSecondSquared: vector(environment.uniformAccelerationWorldMetersPerSecondSquared, "$.environment.uniformAccelerationWorldMetersPerSecondSquared"),
+    pointMassSources,
+    gravitationalConstantCubicMetersPerKilogramSecondSquared: scalar(environment.gravitationalConstantCubicMetersPerKilogramSecondSquared, "$.environment.gravitationalConstantCubicMetersPerKilogramSecondSquared", 0),
+    atmosphericDensityKilogramsPerCubicMeter: scalar(environment.atmosphericDensityKilogramsPerCubicMeter, "$.environment.atmosphericDensityKilogramsPerCubicMeter", 0),
+    windVelocityWorldMetersPerSecond: vector(environment.windVelocityWorldMetersPerSecond, "$.environment.windVelocityWorldMetersPerSecond")
+  });
+  if (gravityMode === "pointMassSources" && pointMassSources.length === 0)
+    fail("$.environment.pointMassSources", "point-mass gravity requires at least one source.");
   const initialState = state(root.initialState, "$.initialState", fixedTimeStepSeconds);
   if (initialState.stepIndex !== 0) fail("$.initialState.stepIndex", "initial state must be step zero.");
   if (!Array.isArray(root.steps) || root.steps.length === 0 || root.steps.length > 100000)
@@ -131,6 +176,8 @@ export function parseShipBuilderSpaceTrialReplay(input) {
     throttle,
     fixedTimeStepSeconds,
     vessel: vesselRecord,
+    propulsion: propulsionRecord,
+    environment: environmentRecord,
     initialState,
     achievedState,
     steps: Object.freeze(steps)

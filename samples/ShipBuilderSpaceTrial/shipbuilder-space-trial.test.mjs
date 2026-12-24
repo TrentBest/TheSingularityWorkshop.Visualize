@@ -52,8 +52,12 @@ test("rejects unknown schema, stale vessel pins, and invalid numeric state", () 
   assert.throws(()=>parseShipBuilderSpaceTrialReplay(wrong),/schema/);
   const stale=fixture(); stale.vessel.revision=4;
   assert.throws(()=>parseShipBuilderSpaceTrialReplay(stale),/source pins/);
+  const stalePropulsion=fixture(); stalePropulsion.propulsion.revision=4;
+  assert.throws(()=>parseShipBuilderSpaceTrialReplay(stalePropulsion),/propulsion revision/);
   const invalid=fixture(); invalid.steps[0].state.bodyOriginPositionWorldMeters.x=Infinity;
   assert.throws(()=>parseShipBuilderSpaceTrialReplay(invalid),/finite number/);
+  const invalidEnvironment=fixture(); invalidEnvironment.environment.gravityMode="invented";
+  assert.throws(()=>parseShipBuilderSpaceTrialReplay(invalidEnvironment),/gravity mode/);
 });
 
 test("rejects gaps in the achieved-state sequence and non-normalized orientation", () => {
