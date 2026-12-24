@@ -119,7 +119,7 @@ public static class VisualizerFrameSequenceExporter
                 throw new ArgumentException($"Frame {i} overlaps or precedes the preceding presentation interval.", nameof(inputs));
         }
 
-        using var backend = new SvgVisualizerBackend(_ => { }, width, height, background);
+        var backend = new SvgVisualizerBackend(_ => { }, width, height, background);
         var frames = new List<VisualizerFrameSequenceFrame>(ordered.Length);
         foreach (var input in ordered)
         {
