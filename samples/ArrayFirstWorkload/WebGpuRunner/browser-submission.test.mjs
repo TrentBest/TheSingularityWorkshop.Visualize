@@ -101,6 +101,25 @@ test("rejects finite JavaScript numbers that overflow the declared float32 layou
   assert.throws(() => parseVisualizerBrowserSubmission(badMatrix), /finite float32/);
 });
 
+test("validates optional per-instance semantic identity sidecars", () => {
+  const value = fixture();
+  value.instances[0].identityMap = [
+    { entityId: "18446744073709551615", partId: 8, representation: "near" }
+  ];
+  const parsed = parseVisualizerBrowserSubmission(value);
+  assert.equal(parsed.instances[0].identityMap[0].entityId, "18446744073709551615");
+  assert.ok(Object.isFrozen(parsed.instances[0].identityMap[0]));
+
+  const wrongLength = fixture();
+  wrongLength.instances[0].identityMap = [];
+  assert.throws(() => parseVisualizerBrowserSubmission(wrongLength), /identity map length/);
+  const badRepresentation = fixture();
+  badRepresentation.instances[0].identityMap = [
+    { entityId: 7, partId: 8, representation: "physics" }
+  ];
+  assert.throws(() => parseVisualizerBrowserSubmission(badRepresentation), /representation/);
+});
+
 test("rejects non-finite transforms and unsupported representation/layout values", () => {
   const badTransform = fixture(); badTransform.commands[0].worldTransform[0] = Infinity;
   assert.throws(() => parseVisualizerBrowserSubmission(badTransform), /finite float/);
