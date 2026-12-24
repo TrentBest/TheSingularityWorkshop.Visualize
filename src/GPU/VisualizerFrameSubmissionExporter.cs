@@ -187,14 +187,14 @@ public static class VisualizerFrameSubmissionExporter
         new(id, material.Revision, Vector(material.BaseColor), material.IsDoubleSided);
 
     private static InstanceIdentity[]? BuildIdentityMap(
-        VisualizerResourceId resourceId,
+        ulong resourceId,
         int instanceCount,
         IReadOnlyList<VisualizerDrawCommand> commands)
     {
         var identities = new InstanceIdentity?[instanceCount];
         foreach (var command in commands)
         {
-            if (!command.Instances.IsValid || command.Instances.Value != resourceId.Value)
+            if (!command.Instances.IsValid || command.Instances.Value != resourceId)
                 continue;
 
             // A grouped draw's command identity does not identify each member instance.
