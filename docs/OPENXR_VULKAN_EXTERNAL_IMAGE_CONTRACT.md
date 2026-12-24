@@ -96,3 +96,14 @@ The lease interface, descriptor validation, and `VulkanGpuDevice.CreateBorrowedI
 ## Explicit non-claims
 
 This document does not implement an OpenXR render loop, framebuffer creation, external-target rendering, eye rendering, projection-layer submission, or physical Quest presentation. Existing owned offscreen Vulkan rendering and borrowed-device synchronization remain separate validated paths until the acceptance gates above pass.
+
+
+## Development verification checkpoint — 2026-12-24
+
+The following CI proofs passed on development commit `8b8acdd4c2b2fc0825a1761aa7de6fced2257ef7`:
+
+- [Visualize build and test](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51493403511).
+- [Observer-driven Renderer-to-Visualize presentation proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51493403517).
+- [Capsule Clinic Renderer-to-Visualize proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51493403564).
+
+These results validate the current Visualize build and the named observer/presentation and capsule-clinic paths. They do **not** satisfy the external-image acceptance gates above and do not change any explicit non-claims. The branch-policy workflow remains red because the repository currently has four branches rather than exactly `development` and `master`; no branch was modified as part of this checkpoint.
