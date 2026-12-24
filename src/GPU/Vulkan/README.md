@@ -66,3 +66,9 @@ A returned adapter is **discovered**, not initialized. A successfully returned `
 ## OpenXR runtime-owned image boundary
 
 The next integration step is specified in [OpenXR Vulkan External Swapchain Image Contract](../../../docs/OPENXR_VULKAN_EXTERNAL_IMAGE_CONTRACT.md). This is a design contract, not an implementation claim. It preserves MyVR ownership of OpenXR session/swapchain/frame lifecycle and runtime-provided `VkImage` handles; Visualize may own only its wrapper objects. External image rendering remains unimplemented until the documented lifetime, queue synchronization, image-layout, completion-fence, recreation, and failure gates pass.
+
+### First descriptor implementation (not yet a render path)
+
+`VulkanBorrowedImageTarget` is now present in the Vulkan adapter as a non-owning description of one runtime-owned image. It carries the native image handle, exact format/extent, aspect and mip/layer range, swapchain-generation identity, image index, opaque acquisition-lease token, graphics queue-family index, and declared runtime layout. Its pure validation rejects invalid descriptor facts before native Vulkan calls, and `ValidateFor` checks queue-family agreement with the borrowed device context.
+
+The acquisition-lease token is intentionally opaque: descriptor validation alone does not prove that the image is currently acquired and successfully waited. MyVR must validate that live lease state immediately before use. The descriptor does not create an image view or framebuffer, submit rendering, transition layouts, or destroy/free the runtime image. Those operations remain future implementation gates. Focused descriptor tests are running in the exact-head Actions validation for the current `development` commit.
