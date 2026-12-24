@@ -513,7 +513,7 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(202UL, command.Material.Value);
         Assert.Equal(7001UL, command.Entity.Value);
         Assert.Equal(4UL, command.PartId.Value);
-        Assert.Equal(RendererRepresentation.Interactive, entity.Representation);
+        Assert.Equal(VisualizerRepresentation.Interactive, command.Representation);
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
