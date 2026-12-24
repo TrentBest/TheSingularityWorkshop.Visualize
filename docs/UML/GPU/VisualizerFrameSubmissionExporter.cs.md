@@ -12,6 +12,8 @@ Validate and serialize one immutable backend-neutral Visualizer frame, the logic
 - Calls `VisualizerFrameResolver.Resolve` before producing output.
 - Preserves draw-command order and semantic entity/part IDs.
 - Emits each referenced geometry, material, and instance resource once per logical ID, including its caller-managed revision.
+- Emits an optional per-instance identity sidecar (`entityId`, `partId`, `representation`) only when frame commands cover every instance exactly once with one instance per command. Grouped commands, overlapping ranges, or incomplete coverage omit the sidecar rather than inventing per-instance identity.
+- Preserves full-width semantic IDs as exact decimal strings when they exceed JavaScript's safe integer range; smaller IDs remain JSON numbers.
 - Encodes geometry as position-only XYZ float32 and uint32 indices.
 - Encodes material base color in linear RGBA and retains the double-sided flag.
 - Encodes instance transforms as 16 row-major float32 values followed by linear RGBA.
