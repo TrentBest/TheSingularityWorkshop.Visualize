@@ -50,6 +50,24 @@ public sealed record VulkanBorrowedImageTarget(
             throw new ArgumentException("The host must declare a runtime-compatible current image layout.", nameof(RuntimeLayout));
     }
 
+    /// <summary>
+    /// Validates the explicit image-state contract required by Visualize's color render pass.
+    /// </summary>
+    /// <remarks>
+    /// This is a fail-closed descriptor check, not a substitute for querying Vulkan format
+    /// features or proving queue ownership. The host must supply those guarantees separately.
+    /// </remarks>
+    public void ValidateForColorAttachment()
+    {
+        Validate();
+        if (Aspect != ImageAspectFlags.ColorBit)
+            throw new ArgumentException("A color render target must select only the color aspect.", nameof(Aspect));
+        if (RuntimeLayout != ImageLayout.ColorAttachmentOptimal)
+            throw new ArgumentException(
+                "The host must prove ColorAttachmentOptimal before Visualize records a color render pass.",
+                nameof(RuntimeLayout));
+    }
+
     /// <summary>Validates that the target is compatible with the borrowed device queue family.</summary>
     public void ValidateFor(VulkanBorrowedDeviceContext context)
     {
