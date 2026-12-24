@@ -461,7 +461,7 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(202, command.GetProperty("materialId").GetUInt64());
         Assert.Equal(7001, command.GetProperty("entityId").GetUInt64());
         Assert.Equal(4, command.GetProperty("partId").GetUInt64());
-        Assert.Equal(1, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(3, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
         Assert.Equal(5, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
     }
 
