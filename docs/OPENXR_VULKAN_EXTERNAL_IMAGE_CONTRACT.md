@@ -91,12 +91,12 @@ public sealed record VulkanBorrowedImageTarget(
     uint LayerCount,
     object SwapchainGeneration,
     uint ImageIndex,
-    object AcquisitionLease);
+    IVulkanBorrowedImageLease AcquisitionLease);
 ```
 
-The host lease is opaque to Visualize; the host validates that it represents the current acquired-and-waited image. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
+`IVulkanBorrowedImageLease` is implemented and owned by the host. Its `IsUsableFor(generation, imageIndex)` method must return true only while that exact image is currently acquired, successfully waited, and unreleased; Visualize calls it during descriptor validation immediately before any future native use. A false result rejects the descriptor. This is a host assertion boundary, not an OpenXR call or a substitute for the host's serialized frame lifecycle. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
 
-The exact public names, lease validation callback, target format support, depth attachment strategy, and whether the adapter creates image views lazily or during generation preparation remain implementation decisions. They require focused API review and tests before becoming stable public contracts.
+The lease interface and descriptor are now the first implemented API slice. Target format/usage support, depth attachment strategy, native image-view creation, and whether views are created lazily or during generation preparation remain implementation decisions. They require focused API review and tests before becoming stable public contracts.
 
 ## Acceptance gates
 
