@@ -1,0 +1,76 @@
+using Silk.NET.Vulkan;
+using TheSingularityWorkshop.Visualize.GPU.Vulkan;
+using Xunit;
+
+namespace TheSingularityWorkshop.Visualize.Tests;
+
+public sealed class VulkanBorrowedImageTargetTests
+{
+    [Fact]
+    public void Validate_AcceptsACompleteRuntimeOwnedImageDescriptor()
+    {
+        var target = CreateTarget();
+
+        target.Validate();
+
+        Assert.Equal(128u, target.Extent.Width);
+        Assert.Equal(2u, target.QueueFamilyIndex);
+    }
+
+    [Fact]
+    public void Validate_RejectsNullImageHandle()
+    {
+        var target = CreateTarget() with { Image = default };
+
+        Assert.Throws<ArgumentException>(target.Validate);
+    }
+
+    [Fact]
+    public void Validate_RejectsUndefinedFormatAndZeroExtent()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            (CreateTarget() with { Format = Format.Undefined }).Validate());
+        Assert.Throws<ArgumentException>(() =>
+            (CreateTarget() with { Extent = new Extent2D(0, 128) }).Validate());
+    }
+
+    [Fact]
+    public void Validate_RejectsEmptyOrOverflowingSubresourceRanges()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            (CreateTarget() with { LevelCount = 0 }).Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            (CreateTarget() with { BaseMipLevel = uint.MaxValue, LevelCount = 2 }).Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            (CreateTarget() with { LayerCount = 0 }).Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            (CreateTarget() with { BaseArrayLayer = uint.MaxValue, LayerCount = 2 }).Validate());
+    }
+
+    [Fact]
+    public void Validate_RejectsMissingLeaseGenerationAndUndefinedRuntimeLayout()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            (CreateTarget() with { SwapchainGeneration = null! }).Validate());
+        Assert.Throws<ArgumentNullException>(() =>
+            (CreateTarget() with { AcquisitionLease = null! }).Validate());
+        Assert.Throws<ArgumentException>(() =>
+            (CreateTarget() with { RuntimeLayout = ImageLayout.Undefined }).Validate());
+    }
+
+    private static VulkanBorrowedImageTarget CreateTarget() =>
+        new(
+            new Image { Handle = 1 },
+            Format.R8G8B8A8Unorm,
+            new Extent2D(128, 128),
+            ImageAspectFlags.ColorBit,
+            BaseMipLevel: 0,
+            LevelCount: 1,
+            BaseArrayLayer: 0,
+            LayerCount: 1,
+            SwapchainGeneration: new object(),
+            ImageIndex: 0,
+            AcquisitionLease: new object(),
+            QueueFamilyIndex: 2,
+            RuntimeLayout: ImageLayout.ColorAttachmentOptimal);
+}
