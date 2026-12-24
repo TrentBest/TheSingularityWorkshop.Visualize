@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TheSingularityWorkshop.Visualize;
 
@@ -152,7 +153,8 @@ public static class VisualizerFrameSequenceExporter
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
     /// <summary>Renders and finalizes an ordered sequence; no artifact is returned after partial failure.</summary>
@@ -317,7 +319,7 @@ public static class VisualizerFrameSequenceExporter
         string BackendName,
         string BackendApi,
         IReadOnlyList<FrameManifest> Frames,
-        string SequenceSha256 = "");
+        string? SequenceSha256 = null);
 
     private sealed record FrameManifest(
         int FrameIndex,
