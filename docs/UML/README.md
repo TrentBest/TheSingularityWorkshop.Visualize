@@ -18,7 +18,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `VisualizerCapabilities.cs` | [VisualizerCapabilities](VisualizerCapabilities.cs.md) | Documented |
 | `VisualizerExecution.cs` | [VisualizerExecution](VisualizerExecution.cs.md) | Documented |
 | `VisualizerFrame.cs` | [VisualizerFrame](VisualizerFrame.cs.md) | Documented |
-| `VisualizerFrameResult.cs` | [VisualizerFrameResult](VisualizerFrameResult.cs.md) | Documented |
+| `VisualizerFrameResult.cs` | [VisualizerFrameResult](VisualizerFrameResult.cs.md) | Documented |\n| `VisualizerFrameSequenceExporter.cs` | [VisualizerFrameSequenceExporter](VisualizerFrameSequenceExporter.cs.md) | Documented |
 | `VisualizerGeometry.cs` | [VisualizerGeometry](VisualizerGeometry.cs.md) | Documented |
 | `VisualizerImageFrameResourcePlanner.cs` | [VisualizerImageFrameResourcePlanner](VisualizerImageFrameResourcePlanner.cs.md) | Documented |
 | `VisualizerInstanceBuffer.cs` | [VisualizerInstanceBuffer](VisualizerInstanceBuffer.cs.md) | Documented |
