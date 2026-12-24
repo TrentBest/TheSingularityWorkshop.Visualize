@@ -77,6 +77,17 @@ jobs:
         run: |
           node --check samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.mjs
           node --check samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("samples/ShipBuilderSpaceTrial/index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit("ShipBuilder visitor page has no inline module script.")
+          Path("/tmp/shipbuilder-space-trial-page.mjs").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/shipbuilder-space-trial-page.mjs
           node --check docs/experience/visualize-cinematic.js
           node --check docs/experience/visualize-lab-console.js
 
