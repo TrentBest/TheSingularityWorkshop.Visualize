@@ -457,12 +457,12 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(23, observerJson.GetProperty("observerRevision").GetInt64());
 
         var command = root.GetProperty("commands")[0];
-        Assert.Equal(101, command.GetProperty("geometryId").GetUInt64());
-        Assert.Equal(202, command.GetProperty("materialId").GetUInt64());
-        Assert.Equal(7001, command.GetProperty("entityId").GetUInt64());
-        Assert.Equal(4, command.GetProperty("partId").GetUInt64());
-        Assert.Equal(3, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
-        Assert.Equal(5, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(101UL, command.GetProperty("geometryId").GetUInt64());
+        Assert.Equal(202UL, command.GetProperty("materialId").GetUInt64());
+        Assert.Equal(7001UL, command.GetProperty("entityId").GetUInt64());
+        Assert.Equal(4UL, command.GetProperty("partId").GetUInt64());
+        Assert.Equal(3UL, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(5UL, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
     }
 
 
@@ -538,9 +538,9 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(snapshot.SourceRevision, root.GetProperty("source").GetProperty("sourceRevision").GetInt64());
         Assert.Equal("shipbuilder.observer/chase", root.GetProperty("observer").GetProperty("observerId").GetString());
         Assert.Equal(23, root.GetProperty("observer").GetProperty("observerRevision").GetInt64());
-        Assert.Equal(18, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
-        Assert.Equal(19, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
-        Assert.Equal(7001, root.GetProperty("commands")[0].GetProperty("entityId").GetUInt64());
+        Assert.Equal(18UL, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(19UL, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(7001UL, root.GetProperty("commands")[0].GetProperty("entityId").GetUInt64());
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
