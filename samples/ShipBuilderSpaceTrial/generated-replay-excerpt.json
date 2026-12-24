@@ -1,0 +1,115 @@
+{
+  "schema": "singularity.shipbuilder.space-trial-replay.v1",
+  "sourcePins": {
+    "trialProfileId": "d1f3c2a0-4e18-4f5d-9a01-000000000002",
+    "trialProfileRevision": 1,
+    "vesselDesignId": "d1f3c2a0-4e18-4f5d-9a01-000000000001",
+    "vesselDesignRevision": 1,
+    "propulsionModelRevision": 1,
+    "physicsSourceRevision": "d97b09d96b12a8b4ec4398e0dca21ed6f0d5f120"
+  },
+  "vessel": {
+    "name": "Fighter Mk.0 — illustrative visual blockout",
+    "id": "d1f3c2a0-4e18-4f5d-9a01-000000000001",
+    "revision": 1,
+    "components": [
+      {
+        "slotId": "hull",
+        "definitionId": "fighter-hull-placeholder",
+        "name": "Fighter hull placeholder",
+        "category": "structure",
+        "quantity": 1,
+        "geometryStatus": "not-provided"
+      }
+    ]
+  },
+  "propulsion": {
+    "revision": 1,
+    "includedUnitIds": ["main-left", "main-right"],
+    "thrustAxisBody": {
+      "x": 1, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 1
+    },
+    "thrustAxisFrameId": "fighter.body",
+    "selectedMaximumThrustNewtons": 20000
+  },
+  "environment": {
+    "worldFrameId": "fighter-trial.world",
+    "gravityMode": "zeroGravity",
+    "uniformAccelerationWorldMetersPerSecondSquared": {
+      "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+    },
+    "pointMassSources": [],
+    "gravitationalConstantCubicMetersPerKilogramSecondSquared": 6.6743e-11,
+    "atmosphericDensityKilogramsPerCubicMeter": 0,
+    "windVelocityWorldMetersPerSecond": {
+      "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+    }
+  },
+  "runId": "d1f3c2a0-4e18-4f5d-9a01-000000000003",
+  "throttle": 1,
+  "fixedTimeStepSeconds": 0.02,
+  "initialState": {
+    "stepIndex": 0,
+    "elapsedTimeSeconds": 0,
+    "bodyOriginPositionWorldMeters": {
+      "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+    },
+    "orientationBodyToWorld": {"x": 0, "y": 0, "z": 0, "w": 1, "isFinite": true},
+    "bodyOriginLinearVelocityWorldMetersPerSecond": {
+      "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+    },
+    "angularVelocityWorldRadiansPerSecond": {
+      "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+    }
+  },
+  "achievedState": {
+    "stepIndex": 1,
+    "elapsedTimeSeconds": 0.02,
+    "bodyOriginPositionWorldMeters": {
+      "x": 0.0016, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 2.56e-06
+    },
+    "orientationBodyToWorld": {"x": 0, "y": 0, "z": 0, "w": 1, "isFinite": true},
+    "bodyOriginLinearVelocityWorldMetersPerSecond": {
+      "x": 0.08, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0.0064
+    },
+    "angularVelocityWorldRadiansPerSecond": {
+      "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+    }
+  },
+  "steps": [
+    {
+      "state": {
+        "stepIndex": 1,
+        "elapsedTimeSeconds": 0.02,
+        "bodyOriginPositionWorldMeters": {
+          "x": 0.0016, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 2.56e-06
+        },
+        "orientationBodyToWorld": {"x": 0, "y": 0, "z": 0, "w": 1, "isFinite": true},
+        "bodyOriginLinearVelocityWorldMetersPerSecond": {
+          "x": 0.08, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0.0064
+        },
+        "angularVelocityWorldRadiansPerSecond": {
+          "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+        }
+      },
+      "thrustForceWorldNewtons": {
+        "x": 20000, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 400000000
+      },
+      "aerodynamicDragForceWorldNewtons": {
+        "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+      },
+      "gravityForceWorldNewtons": {
+        "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+      },
+      "netForceWorldNewtons": {
+        "x": 20000, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 400000000
+      },
+      "appliedTorqueBodyNewtonMeters": {
+        "x": 0, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 0
+      },
+      "linearAccelerationWorldMetersPerSecondSquared": {
+        "x": 4, "y": 0, "z": 0, "isFinite": true, "magnitudeSquared": 16
+      }
+    }
+  ]
+}
