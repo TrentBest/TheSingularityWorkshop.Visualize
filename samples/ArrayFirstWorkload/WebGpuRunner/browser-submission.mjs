@@ -154,6 +154,17 @@ export function parseVisualizerBrowserSubmission(input) {
       floats(item.worldTransform, 16, `${path}.values[${index}].worldTransform`);
       floats(item.colorLinear, 4, `${path}.values[${index}].colorLinear`);
     });
+    if (resource.identityMap !== undefined) {
+      array(resource.identityMap, `${path}.identityMap`).forEach((identity, index) => {
+        const item = record(identity, `${path}.identityMap[${index}]`);
+        semanticIdentity(item.entityId, `${path}.identityMap[${index}].entityId`);
+        semanticIdentity(item.partId, `${path}.identityMap[${index}].partId`);
+        if (!REPRESENTATIONS.has(item.representation))
+          fail(`${path}.identityMap[${index}].representation`, "unsupported representation.");
+      });
+      if (resource.identityMap.length !== resource.values.length)
+        fail(`${path}.identityMap`, "identity map length must match the instance values length.");
+    }
   });
 
   array(root.commands, "$.commands").forEach((command, index) => {
