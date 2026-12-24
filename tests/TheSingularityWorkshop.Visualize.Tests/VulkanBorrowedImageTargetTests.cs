@@ -18,6 +18,23 @@ public sealed class VulkanBorrowedImageTargetTests
     }
 
     [Fact]
+    public void ValidateForColorAttachment_AcceptsOnlyTheDeclaredColorAttachmentState()
+    {
+        var target = CreateTarget();
+
+        target.ValidateForColorAttachment();
+
+        Assert.Throws<ArgumentException>(() =>
+            (target with { Aspect = ImageAspectFlags.DepthBit }).ValidateForColorAttachment());
+        Assert.Throws<ArgumentException>(() =>
+            (target with { Aspect = ImageAspectFlags.ColorBit | ImageAspectFlags.DepthBit }).ValidateForColorAttachment());
+        Assert.Throws<ArgumentException>(() =>
+            (target with { RuntimeLayout = ImageLayout.General }).ValidateForColorAttachment());
+        Assert.Throws<ArgumentException>(() =>
+            (target with { RuntimeLayout = ImageLayout.TransferSrcOptimal }).ValidateForColorAttachment());
+    }
+
+    [Fact]
     public void Validate_RejectsNullImageHandle()
     {
         var target = CreateTarget() with { Image = default };
