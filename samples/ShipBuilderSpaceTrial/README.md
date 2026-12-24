@@ -26,32 +26,41 @@ node --test samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs
 
 The same test is included in the existing Visualize build workflow. `generated-replay-excerpt.json` is the first recorded step retained from the actual 250-step ShipBuilder CI artifact (run [51493628352](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352), artifact `vessel-space-trial-replay`, SHA-256 `4f9eb83bed509d88833e3cc4371e280579964e95cb5f7afcdcd099999ff21cf4`). The excerpt keeps the original source pins, vessel identity, propulsion selection, environment, initial state, and an unchanged achieved step; it is not a hand-authored motion fixture.
 
+## Fighter visitor page
+
+Open the **Fighter Space Trial** instrument from the Visualize Pages landing
+console, or open `index.html` directly. The page has a **Load bundled proof
+replay** action so the generated fixture can be viewed immediately; it also
+accepts a full ShipBuilder replay JSON upload. The bundled excerpt is one
+recorded step (for a fast smoke proof), while the linked
+[ShipBuilder CI artifact](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352)
+contains the complete 250-step run.
+
+The visitor uses the existing `createVisualizerBrowserRuntime` and Visualize
+WebGPU backend. It displays an authored fighter blockout, orbital-station ring,
+and distant planet; the exterior chase and cockpit cameras follow the recorded
+body-origin pose. The HUD reads elapsed time, speed, acceleration, and net
+force from the replay. Space toggles playback, Left/Right step through recorded
+frames, C selects chase, and V selects cockpit when the viewport has focus.
+No browser-side flight solver is involved.
+
+The browser bridge builds a versioned Visualize v1 submission envelope from
+the validated replay and explicitly authored preview geometry. It carries the
+vessel/profile/propulsion/Physics pins, run and step identity, world-frame
+identity, and monotonic frame/observer revisions. It does **not yet** create
+the frame through the C# `RendererFrameAdapter`; that source-side Renderer
+frame production and provenance bridge remain the next integration step.
+Component identity records are not treated as mesh geometry.
+
 ## Scope boundary
 
-This is not yet the rendered fighter visitor scene. It does not synthesize
-vessel geometry from ShipBuilder component identities (those records may say
-`geometryStatus: not-provided`), produce Renderer frames, acquire a camera,
-or submit GPU work. The next vertical slice must bind recorded achieved
-transforms to explicitly authored visual blockout geometry, preserve vessel
-and Physics source pins, create the scene through the Workshop Renderer
-contract, adapt that frame through `RendererFrameAdapter`, and consume it
-through Visualize's existing WebGPU runtime/backend and observer host.
+This is a working browser-side WebGPU visitor and replay consumer, not yet the
+complete Renderer-owned world path. It does not synthesize CAD geometry from
+ShipBuilder component identities (those records may say
+`geometryStatus: not-provided`), and it does not claim a full shipyard,
+production cockpit controls, or an authoritative physical simulation inside
+Visualize. Renderer frame creation, adapter provenance, observer-host lifecycle
+and richer scene assets remain the next vertical slices.
 
 Tracking: [Visualize issue #70](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/70)
 and [ShipBuilder issue #11](https://github.com/TrentBest/SingularityShipBuilder/issues/11).
-
-
-## Fighter visitor page
-
-Open `index.html` from the Visualize Pages deployment. The page links directly to the generated `vessel-space-trial-replay` Actions artifact in [ShipBuilder run #319](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352); download the JSON from that run and load it in the visitor page. It uses the existing
-`createVisualizerBrowserRuntime` and Visualize WebGPU backend. The viewer
-accepts a generated ShipBuilder replay JSON file, validates its source pins
-and fixed-step state sequence, and then submits authored blockout geometry
-using each recorded body-origin pose. Exterior chase and cockpit observer
-modes share the same authoritative replay state.
-
-The current browser bridge builds a valid Visualize v1 submission envelope
-from the replay and explicitly authored preview geometry. It does **not yet**
-create the frame through the C# `RendererFrameAdapter`; that source-side
-Renderer frame production and provenance bridge remain the next integration
-step. It also does not infer a mesh from the component identity records.
