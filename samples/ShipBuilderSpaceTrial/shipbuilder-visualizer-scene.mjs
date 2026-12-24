@@ -50,8 +50,8 @@ function rotate(q,v){
  const u=[q.x,q.y,q.z],uv=cross(u,v),uuv=cross(u,uv);
  return v.map((x,i)=>x+2*(q.w*uv[i]+uuv[i]));
 }
-function makeCommand(g,m,transform,entity){
- return {geometryId:g,materialId:m,worldTransform:transform,indexCount:PARTS[g-1].indices.length,firstIndex:0,baseVertex:0,representation:"interactive",instanceResourceId:null,instanceCount:1,firstInstance:0,entityId:entity,partId:1};
+function makeCommand(g,m,transform,entity,indexCount=PARTS[g-1]?.indices.length){
+ return {geometryId:g,materialId:m,worldTransform:transform,indexCount,firstIndex:0,baseVertex:0,representation:"interactive",instanceResourceId:null,instanceCount:1,firstInstance:0,entityId:entity,partId:1};
 }
 function backgroundGeometry(){
  const positions=[],indices=[],lat=12,lon=20,radius=650;
@@ -73,7 +73,10 @@ export function createShipBuilderVisualizerSubmission({state,source,observerMode
   ? p.map((v,i)=>v+rotate(q,[0,.48,-.3])[i])
   : p.map((v,i)=>v- forward[i]*22+up[i]*8);
  const target=observerMode==="cockpit"?eye.map((v,i)=>v+forward[i]*120):p.map((v,i)=>v+forward[i]*15);
+ const planetPosition=p.map((v,i)=>v+forward[i]*1800-up[i]*420);
+ const planetTransform=[1,0,0,0,0,1,0,0,0,0,1,0,planetPosition[0],planetPosition[1],planetPosition[2],1];
  const commands=[
+  makeCommand(5,15,planetTransform,9001,PLANET.indices.length),
   makeCommand(1,11,rotation,1001),makeCommand(2,12,rotation,1002),
   makeCommand(3,13,rotation,1003),makeCommand(4,14,rotation,1004)
  ];
@@ -104,9 +107,13 @@ export function createShipBuilderFlightPreview({canvas,onState=()=>{}}){
  }
  function tick(now){
   if(disposed)return;
-  if(last&&replay&&playback.current.playing&&now-last>=replay.fixedTimeStepSeconds*1000){
-   const current=playback.advance();last=now;
-   if(current.stepIndex%2===0||!current.playing)submitCurrent();
+  if(replay&&playback.current.playing){
+   if(!last) last=now;
+   else if(now-last>=replay.fixedTimeStepSeconds*1000){
+    const current=playback.advance();last=now;
+    if(current.stepIndex%2===0||!current.playing)submitCurrent();
+    status({state:"playback-frame",detail:current});
+   }
   }
   raf=requestAnimationFrame(tick);
  }

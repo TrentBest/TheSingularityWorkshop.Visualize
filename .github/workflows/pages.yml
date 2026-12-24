@@ -75,6 +75,8 @@ jobs:
 
       - name: Validate cinematic and instrument-console JavaScript
         run: |
+          node --check samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.mjs
+          node --check samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs
           node --check docs/experience/visualize-cinematic.js
           node --check docs/experience/visualize-lab-console.js
 
@@ -86,7 +88,7 @@ jobs:
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-observer.mjs
-          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-observer.test.mjs
+          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-runtime.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-observer.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.test.mjs
 
       - name: Validate Starbase geometry and host observer contract
         run: |
@@ -139,6 +141,9 @@ jobs:
               "samples/Starbase01/WebGpuRunner/starbase-arrival-camera.mjs",
               "samples/Starbase01/WebGpuRunner/starbase-observer.mjs",
               "samples/Starbase01/WebGpuRunner/starbase-walkabout.mjs",
+              "samples/ShipBuilderSpaceTrial/index.html",
+              "samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.mjs",
+              "samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs",
               "samples/NormalLightingLab/index.html",
               "samples/VulkanTransferProof/README.md",
           ]
@@ -154,6 +159,7 @@ jobs:
           for destination in (
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/",
+              "samples/ShipBuilderSpaceTrial/",
               "samples/SoldierField/WebGpuRunner/",
               "samples/NormalLightingLab/",
           ):

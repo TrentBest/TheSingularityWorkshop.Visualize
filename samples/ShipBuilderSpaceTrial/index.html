@@ -33,7 +33,10 @@ dt{color:#86a6b7}dd{margin:0 0 10px;font:12px ui-monospace,monospace;overflow-wr
 import {createShipBuilderFlightPreview} from "./shipbuilder-visualizer-scene.mjs";
 const canvas=document.querySelector("#surface"),status=document.querySelector("#status");
 const load=document.querySelector("#load"),play=document.querySelector("#play"),pause=document.querySelector("#pause"),seek=document.querySelector("#seek");
-const scene=createShipBuilderFlightPreview({canvas,onState:({state,detail})=>{if(state==="unavailable")status.textContent="WEBGPU UNAVAILABLE: "+(detail?.message??detail);}});
+const scene=createShipBuilderFlightPreview({canvas,onState:({state,detail})=>{
+ if(state==="unavailable")status.textContent="WEBGPU UNAVAILABLE: "+(detail?.message??detail);
+ if(state==="playback-frame"){seek.value=String(detail.stepIndex);document.querySelector("#step").textContent=detail.stepIndex+" / "+scene.playback.stepCount;}
+}});
 try{await scene.initialize();status.textContent="VISUALIZE RUNTIME READY. Load the generated ShipBuilder replay artifact."; }catch(e){status.textContent="INITIALIZATION FAILED: "+(e?.message??e);}
 load.addEventListener("click",async()=>{const file=document.querySelector("#replay").files?.[0];if(!file){status.textContent="Choose a replay JSON file first.";return;}try{const replay=await scene.loadReplay(await file.text());seek.max=String(scene.playback.stepCount);seek.value="0";seek.disabled=false;play.disabled=false;pause.disabled=false;document.querySelector("#pins").textContent=replay.sourcePins.vesselDesignId+" @ "+replay.sourcePins.vesselDesignRevision+" / Physics "+replay.sourcePins.physicsSourceRevision;document.querySelector("#step").textContent="0 / "+scene.playback.stepCount;status.textContent="VALIDATED · "+replay.runId+" · "+replay.steps.length+" recorded Physics steps";}catch(e){status.textContent="REPLAY REJECTED: "+(e?.message??e);}});
 play.addEventListener("click",()=>scene.play());pause.addEventListener("click",()=>scene.pause());
