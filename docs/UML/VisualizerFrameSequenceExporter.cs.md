@@ -28,6 +28,7 @@ classDiagram
         +Height
         +Frames
         +ManifestJson
+        +UnsignedManifestBytes
         +SequenceSha256
     }
     class SvgVisualizerBackend
@@ -51,7 +52,7 @@ classDiagram
 
 `VisualizerFrameSequenceInput` carries frame index, immutable `VisualizerFrame`, resource provider, scene/session/source revision, presentation timestamp and duration in .NET ticks, and renderer revision.
 
-`VisualizerFrameSequenceArtifact` carries the output frames, manifest and digest. The representation is explicitly `frame-sequence/animatic-not-video`; each frame media type is `image/svg+xml`.
+`VisualizerFrameSequenceArtifact` carries the output frames, signed manifest, exact defensive-copy `UnsignedManifestBytes` used as the digest prefix, and digest. CreatorNetwork can independently recompute the sequence digest without attempting to reconstruct or reserialize the producer's JSON. The representation is explicitly `frame-sequence/animatic-not-video`; each frame media type is `image/svg+xml`.
 
 ## Dependencies and constraints
 
