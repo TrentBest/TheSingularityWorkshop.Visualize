@@ -84,6 +84,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `integrations/RendererAdapter/IRendererImageIdMapper.cs` | [IRendererImageIdMapper](integrations/RendererAdapter/IRendererImageIdMapper.cs.md) |
 | `integrations/RendererAdapter/RendererFrameAdapter.cs` | [RendererFrameAdapter](integrations/RendererAdapter/RendererFrameAdapter.cs.md) |
 | `integrations/RendererAdapter/RendererVisualizerFrame.cs` | [RendererVisualizerFrame](integrations/RendererAdapter/RendererVisualizerFrame.cs.md) |
+| `integrations/RendererAdapter/RendererFrameSubmissionExporter.cs` | [RendererFrameSubmissionExporter](integrations/RendererAdapter/RendererFrameSubmissionExporter.cs.md) |
 
 The gate intentionally selects only top-level implementation files in these adapter folders. Nested `Proof/**` programs are executable evidence harnesses, not production adapter contracts; they are tracked separately with sample/proof documentation.
 
