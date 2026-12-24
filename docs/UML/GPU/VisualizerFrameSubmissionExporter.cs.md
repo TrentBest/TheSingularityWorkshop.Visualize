@@ -20,6 +20,14 @@ Validate and serialize one immutable backend-neutral Visualizer frame, the logic
 - Preserves retained-image composition identity and revision metadata without pretending to include the retained pixel payload.
 - Keeps source provenance outside the backend-neutral frame contract.
 
+## Per-instance identity sidecar
+
+For an instanced resource, the exporter derives an optional `identityMap` from the frame's draw commands. It emits the map only when each buffer slot is covered by exactly one command and each such command describes exactly one instance. The sidecar carries the command's semantic entity ID, part ID, and Renderer-selected representation at the corresponding `firstInstance` slot. Grouped draws, overlapping slots, and uncovered slots make the mapping ambiguous, so the exporter omits the property entirely; it does not emit a partial map or infer identities from transforms.
+
+The sidecar is additive to schema v1. Existing submissions without it remain valid. The browser validator checks that a supplied map has exactly the same length as the instance values and validates every semantic identity and representation. The WebGPU backend may use the sidecar as proof when coalescing adjacent compatible one-instance commands, retaining their source command indices and ordered identities in diagnostics.
+
+Tests cover complete mapping, exact uint64 decimal-string preservation, grouped-draw omission, overlapping-range omission, and incomplete-coverage omission.
+
 ## Wire convention
 
 Matrices are serialized in System.Numerics row-major `M11..M44` order. A WebGPU consumer that uploads these values as a WGSL column-major `mat4x4` and uses column-vector multiplication obtains the transpose needed to preserve System.Numerics row-vector semantics. The wire contract names the vertex, index, and instance layouts explicitly.
