@@ -76,23 +76,7 @@ A cached view is keyed by the host's swapchain-generation identity plus image in
 
 ## Implemented v1 descriptor and image-view slice
 
-The eventual API belongs only in `TheSingularityWorkshop.Visualize.GPU.Vulkan` and should look conceptually like:
-
-```csharp
-// Illustrative shape only; not a committed API.
-public sealed record VulkanBorrowedImageTarget(
-    Image Image,
-    Format Format,
-    Extent2D Extent,
-    ImageAspectFlags Aspect,
-    uint BaseMipLevel,
-    uint LevelCount,
-    uint BaseArrayLayer,
-    uint LayerCount,
-    object SwapchainGeneration,
-    uint ImageIndex,
-    IVulkanBorrowedImageLease AcquisitionLease);
-```
+The public API lives only in `TheSingularityWorkshop.Visualize.GPU.Vulkan`; it does not leak Vulkan handles into Renderer or MyVR.Core.
 
 `IVulkanBorrowedImageLease` is implemented and owned by the host. Its `IsUsableFor(generation, imageIndex)` method must return true only while that exact image is currently acquired, successfully waited, and unreleased; Visualize calls it during descriptor validation immediately before any future native use. A false result rejects the descriptor. This is a host assertion boundary, not an OpenXR call or a substitute for the host's serialized frame lifecycle. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
 
