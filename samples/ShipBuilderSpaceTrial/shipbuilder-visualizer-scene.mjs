@@ -29,8 +29,11 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(v=>v/n);};
-function viewMatrix(eye,target){
- const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);
+function viewMatrix(eye,target,upHint=[0,1,0]){
+ const z=norm(sub(eye,target));
+ let right=cross(upHint,z);
+ if(Math.hypot(...right)<1e-6)right=cross([0,0,1],z);
+ const x=norm(right),y=norm(cross(z,x));
  return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
 }
 function projectionMatrix(aspect){
@@ -124,13 +127,13 @@ export function createShipBuilderVisualizerSubmission({state,source,observerMode
   schema:SCHEMA,
   source:{sourceId,sourceRevision:frameRevision,sourceRevisionId,coordinateFrame:source?.environment?.worldFrameId??"ShipBuilder.world",spatialUnit:"meters"},
   observer:{observerId:sourceId+"/"+observerMode,observerRevision},
-  view:{observerPosition:eye,viewMatrix:viewMatrix(eye,target),projectionMatrix:projectionMatrix(width/height)},
+  view:{observerPosition:eye,viewMatrix:viewMatrix(eye,target,up),projectionMatrix:projectionMatrix(width/height)},
   commands,geometries:geometryList,materials:[...MATERIALS,material(15,[.08,.22,.31,1]),material(16,[.55,.66,.72,1])],
   instances:[],imageCompositions:[]
  };
 }
 export function createShipBuilderFlightPreview({canvas,onState=()=>{},onFrame=()=>{}}){
- let runtime=null,replay=null,playback=null,observerMode="chase",raf=0,last=0,frameRevision=0,observerRevision=0,disposed=false;
+ let runtime=null,replay=null,playback=null,observerMode="chase",raf=0,last=0,accumulatedMilliseconds=0,frameRevision=0,observerRevision=0,disposed=false;
  const status=detail=>onState(Object.freeze(detail));
  async function initialize(){
   const {createVisualizerBrowserRuntime}=await import("../ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs");
@@ -153,26 +156,38 @@ export function createShipBuilderFlightPreview({canvas,onState=()=>{},onFrame=()
  function tick(now){
   if(disposed)return;
   if(replay&&playback.current.playing){
-   if(!last) last=now;
-   else if(now-last>=replay.fixedTimeStepSeconds*1000){
-    const current=playback.advance();last=now;
-    if(current.stepIndex%2===0||!current.playing)submitCurrent();
-    status({state:"playback-frame",detail:current});
+   if(!last)last=now;
+   else{
+    accumulatedMilliseconds+=Math.min(250,Math.max(0,now-last));
+    last=now;
+    const stepMilliseconds=replay.fixedTimeStepSeconds*1000;
+    let advanced=0,current=null;
+    while(accumulatedMilliseconds>=stepMilliseconds&&playback.current.playing&&advanced<8){
+     current=playback.advance();
+     accumulatedMilliseconds-=stepMilliseconds;
+     advanced++;
+    }
+    if(current){
+     if(current.stepIndex%2===0||!current.playing)submitCurrent();
+     status({state:"playback-frame",detail:current});
+    }
+    if(!playback.current.playing){last=0;accumulatedMilliseconds=0;}
    }
-  }
+  }else{last=0;accumulatedMilliseconds=0;}
   raf=requestAnimationFrame(tick);
  }
  async function loadReplay(input){
   replay=parseShipBuilderSpaceTrialReplay(input);
   playback=createSpaceTrialPlayback(replay);
   playback.seek(0);
+  last=0;accumulatedMilliseconds=0;
   submitCurrent();
   status({state:"replay-ready",detail:{runId:replay.runId,steps:playback.stepCount,sourcePins:replay.sourcePins}});
   return replay;
  }
- function play(){if(!playback)throw new Error("Load a ShipBuilder replay first.");playback.play();last=0;return playback.current;}
- function pause(){return playback?.pause()??null;}
- function seek(index){if(!playback)throw new Error("Load a ShipBuilder replay first.");const frame=playback.seek(index);submitCurrent();return frame;}
+ function play(){if(!playback)throw new Error("Load a ShipBuilder replay first.");playback.play();last=0;accumulatedMilliseconds=0;return playback.current;}
+ function pause(){last=0;accumulatedMilliseconds=0;return playback?.pause()??null;}
+ function seek(index){if(!playback)throw new Error("Load a ShipBuilder replay first.");playback.pause();last=0;accumulatedMilliseconds=0;const frame=playback.seek(index);submitCurrent();return frame;}
  function setObserver(mode){if(!["chase","cockpit"].includes(mode))throw new RangeError("Observer must be chase or cockpit.");observerMode=mode;submitCurrent();}
  async function dispose(){disposed=true;cancelAnimationFrame(raf);await runtime?.dispose();}
  return Object.freeze({initialize,loadReplay,play,pause,seek,setObserver,dispose,get replay(){return replay;},get playback(){return playback;}});
