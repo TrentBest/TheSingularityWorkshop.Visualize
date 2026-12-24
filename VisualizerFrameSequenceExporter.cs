@@ -58,7 +58,7 @@ public sealed record VisualizerFrameSequenceFrame(
     long DurationTicks,
     string MediaType,
     string Sha256,
-    byte[] Content);
+    ReadOnlyMemory<byte> Content);
 
 /// <summary>A finalized, deterministic SVG frame sequence. This is an animatic, not encoded video.</summary>
 public sealed record VisualizerFrameSequenceArtifact(
@@ -170,7 +170,7 @@ public static class VisualizerFrameSequenceExporter
             cancellationToken.ThrowIfCancellationRequested();
             BinaryPrimitives.WriteInt32LittleEndian(length, frame.Content.Length);
             hash.AppendData(length);
-            hash.AppendData(frame.Content);
+            hash.AppendData(frame.Content.Span);
         }
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
