@@ -118,7 +118,10 @@ public static class VisualizerFrameSubmissionExporter
             if (materialIds.Add(command.Material.Value))
                 materials.Add(ToMaterial(command.Material.Value, draw.Material));
             if (draw.Instances is not null && instanceIds.Add(command.Instances.Value))
-                instances.Add(ToInstances(command.Instances.Value, draw.Instances));
+            {
+                var identityMap = BuildIdentityMap(command.Instances.Value, draw.Instances.Instances.Count, frame.Commands);
+                instances.Add(ToInstances(command.Instances.Value, draw.Instances, identityMap));
+            }
         }
 
         var envelope = new SubmissionEnvelope(
@@ -183,9 +186,42 @@ public static class VisualizerFrameSubmissionExporter
     private static MaterialResource ToMaterial(ulong id, VisualizerMaterial material) =>
         new(id, material.Revision, Vector(material.BaseColor), material.IsDoubleSided);
 
-    private static InstanceResource ToInstances(ulong id, VisualizerInstanceBuffer instances) =>
+    private static InstanceIdentity[]? BuildIdentityMap(
+        VisualizerResourceId resourceId,
+        int instanceCount,
+        IReadOnlyList<VisualizerDrawCommand> commands)
+    {
+        var identities = new InstanceIdentity?[instanceCount];
+        foreach (var command in commands)
+        {
+            if (!command.Instances.IsValid || command.Instances.Value != resourceId.Value)
+                continue;
+
+            // A grouped draw's command identity does not identify each member instance.
+            // Likewise, overlapping ranges are ambiguous and must not be guessed.
+            if (command.InstanceCount != 1 || command.FirstInstance < 0 || command.FirstInstance >= instanceCount)
+                return null;
+            if (identities[command.FirstInstance] is not null)
+                return null;
+
+            identities[command.FirstInstance] = new InstanceIdentity(
+                SemanticIdentity(command.Entity.Value),
+                SemanticIdentity(command.PartId.Value),
+                command.Representation);
+        }
+
+        if (identities.Any(identity => identity is null))
+            return null;
+
+        return identities.Select(identity => identity!).ToArray();
+    }
+
+    private static InstanceResource ToInstances(
+        ulong id,
+        VisualizerInstanceBuffer instances,
+        InstanceIdentity[]? identityMap) =>
         new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
-            new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray());
+            new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray(), identityMap);
 
     private static object SemanticIdentity(ulong value) => value <= 9_007_199_254_740_991UL ? value : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -231,7 +267,13 @@ public static class VisualizerFrameSubmissionExporter
         object PartId);
     private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, string IndexFormat, uint[] Indices);
     private sealed record MaterialResource(ulong Id, ulong Revision, float[] BaseColorLinear, bool IsDoubleSided);
-    private sealed record InstanceResource(ulong Id, ulong Revision, string InstanceLayout, Instance[] Values);
+    private sealed record InstanceResource(
+        ulong Id,
+        ulong Revision,
+        string InstanceLayout,
+        Instance[] Values,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstanceIdentity[]? IdentityMap = null);
+    private sealed record InstanceIdentity(object EntityId, object PartId, VisualizerRepresentation Representation);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
     private sealed record ImageComposition(
         ulong ImageId,
