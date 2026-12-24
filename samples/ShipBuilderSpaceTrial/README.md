@@ -39,3 +39,19 @@ through Visualize's existing WebGPU runtime/backend and observer host.
 
 Tracking: [Visualize issue #70](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/70)
 and [ShipBuilder issue #11](https://github.com/TrentBest/SingularityShipBuilder/issues/11).
+
+
+## Fighter visitor page
+
+Open `index.html` from the Visualize Pages deployment. It uses the existing
+`createVisualizerBrowserRuntime` and Visualize WebGPU backend. The viewer
+accepts a generated ShipBuilder replay JSON file, validates its source pins
+and fixed-step state sequence, and then submits authored blockout geometry
+using each recorded body-origin pose. Exterior chase and cockpit observer
+modes share the same authoritative replay state.
+
+The current browser bridge builds a valid Visualize v1 submission envelope
+from the replay and explicitly authored preview geometry. It does **not yet**
+create the frame through the C# `RendererFrameAdapter`; that source-side
+Renderer frame production and provenance bridge remain the next integration
+step. It also does not infer a mesh from the component identity records.

@@ -97,7 +97,7 @@ export function createShipBuilderFlightPreview({canvas,onState=()=>{}}){
  async function initialize(){
   const {createVisualizerBrowserRuntime}=await import("../ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs");
   runtime=createVisualizerBrowserRuntime({canvas,onStateChange:status});
-  runtime.observeSize();await runtime.initialize();
+  runtime.observeSize();await runtime.initialize();raf=requestAnimationFrame(tick);
  }
  function submitCurrent(){
   if(!runtime||!playback&&!replay)return;
