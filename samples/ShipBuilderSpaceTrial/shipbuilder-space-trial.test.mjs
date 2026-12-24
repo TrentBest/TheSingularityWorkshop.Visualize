@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { parseShipBuilderSpaceTrialReplay, createSpaceTrialPlayback } from "./shipbuilder-space-trial.mjs";
 
@@ -77,4 +78,28 @@ test("playback seeks and advances only through recorded states", () => {
   assert.equal(playback.advance().playing,false);
   assert.equal(playback.current.stepIndex,2);
   assert.throws(()=>playback.seek(3),/outside/);
+});
+
+test("consumes the generated ShipBuilder CI replay excerpt without synthesizing trial state", async () => {
+  const json = await readFile(new URL("./generated-replay-excerpt.json", import.meta.url), "utf8");
+  const replay = parseShipBuilderSpaceTrialReplay(json);
+
+  assert.equal(replay.sourcePins.physicsSourceRevision, "d97b09d96b12a8b4ec4398e0dca21ed6f0d5f120");
+  assert.equal(replay.sourcePins.vesselDesignId, replay.vessel.id);
+  assert.equal(replay.vessel.name, "Fighter Mk.0 — illustrative visual blockout");
+  assert.equal(replay.vessel.components[0].geometryStatus, "not-provided");
+  assert.deepEqual(replay.propulsion.includedUnitIds, ["main-left", "main-right"]);
+  assert.equal(replay.propulsion.selectedMaximumThrustNewtons, 20000);
+  assert.equal(replay.environment.gravityMode, "zeroGravity");
+  assert.equal(replay.steps.length, 1);
+  assert.equal(replay.steps[0].state.bodyOriginPositionWorldMeters.x, 0.0016);
+  assert.equal(replay.steps[0].thrustForceWorldNewtons.x, 20000);
+
+  const playback = createSpaceTrialPlayback(replay);
+  assert.equal(playback.play().playing, true);
+  const frame = playback.advance();
+  assert.equal(frame.stepIndex, 1);
+  assert.equal(frame.state.bodyOriginLinearVelocityWorldMetersPerSecond.x, 0.08);
+  assert.equal(frame.evidence.thrustForceWorldNewtons.x, 20000);
+  assert.equal(frame.playing, false);
 });
