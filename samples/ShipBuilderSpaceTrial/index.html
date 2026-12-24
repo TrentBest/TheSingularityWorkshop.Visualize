@@ -8,7 +8,7 @@ main{width:min(1440px,100% - 32px);margin:auto;padding:28px 0 40px}
 .kicker{font:11px ui-monospace,monospace;letter-spacing:.24em;color:#8fb7c7;text-transform:uppercase}
 h1{font-size:clamp(30px,5vw,58px);font-weight:500;letter-spacing:.06em;margin:8px 0}
 p{color:#a9bdc9;max-width:85ch}.frame{border:1px solid #315064;background:#06121dcc;box-shadow:0 24px 90px #0009;padding:12px}
-canvas{display:block;width:100%;aspect-ratio:16/9;background:#02070d;border:1px solid #294759}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#02070d;border:1px solid #294759}canvas:focus-visible{outline:3px solid #80d9e5;outline-offset:3px}
 .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 2px}
 button,input{font:inherit;color:inherit;background:#0b1b28;border:1px solid #456779;padding:10px 12px}
 button{cursor:pointer;background:#173447}button:disabled{opacity:.45}
@@ -22,26 +22,94 @@ dt{color:#86a6b7}dd{margin:0 0 10px;font:12px ui-monospace,monospace;overflow-wr
 <div class="kicker">Singularity Workshop / ShipBuilder / Visualize</div>
 <h1>FIGHTER SPACE TRIAL</h1>
 <p>Board the flight record. The exterior and cockpit views follow the recorded ShipBuilder body-origin transforms. Flight motion is supplied by the Physics-backed replay; the fighter blockout is authored visualization geometry, not geometry inferred from component IDs.</p>
-<div class="frame"><canvas id="surface" width="1280" height="720" aria-label="Visualize WebGPU fighter space trial"></canvas>
-<div class="controls"><input id="replay" type="file" accept=".json,application/json" aria-label="Load Physics-backed ShipBuilder replay"><button id="load">Load replay</button><button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><button id="chase">Exterior chase</button><button id="cockpit">Cockpit</button></div>
-<div class="controls"><input id="seek" type="range" min="0" max="0" value="0" step="1" disabled><span id="step">No replay loaded</span></div>
+<div class="frame"><canvas id="surface" width="1280" height="720" tabindex="0" aria-keyshortcuts="Space ArrowLeft ArrowRight C V" aria-label="Visualize WebGPU fighter space trial. Focus this view for keyboard shortcuts."></canvas>
+<div class="controls"><input id="replay" type="file" accept=".json,application/json" aria-label="Load Physics-backed ShipBuilder replay"><button id="load">Load replay</button><button id="load-fixture">Load bundled proof replay</button><button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><button id="chase">Exterior chase</button><button id="cockpit">Cockpit</button></div>
+<div class="controls"><input id="seek" type="range" min="0" max="0" value="0" step="1" disabled><span id="step">No replay loaded</span></div><p>Keyboard: focus the viewport, then Space to play/pause, ← / → to step, C for chase, V for cockpit. The bundled excerpt proves one recorded step; <a href="https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352" target="_blank" rel="noopener">download the full 250-step Physics replay artifact</a> for playback.</p>
 <div id="status" role="status">INITIALIZING VISUALIZE WEBGPU RUNTIME… Select a ShipBuilder vessel-space-trial JSON replay to begin.</div></div>
 <div class="grid"><section><h2>Flight record</h2><p>Replay frames are validated against the pinned vessel/propulsion revisions and fixed-step sequence. Play advances through recorded Physics states; this viewer does not integrate forces or invent a flight path.</p></section>
-<aside class="readout"><dl><dt>RENDER PATH</dt><dd>Visualize browser runtime → ordered WebGPU backend</dd><dt>GEOMETRY</dt><dd>Authored fighter blockout / preview only</dd><dt>FLIGHT DATA</dt><dd id="pins">Awaiting replay</dd><dt>OBSERVER</dt><dd id="observer">EXTERIOR CHASE</dd></dl></aside></div>
+<aside class="readout"><dl><dt>RENDER PATH</dt><dd>Visualize browser runtime → ordered WebGPU backend</dd><dt>GEOMETRY</dt><dd>Authored fighter blockout / preview only</dd><dt>FLIGHT DATA</dt><dd id="pins">Awaiting replay</dd><dt>ELAPSED</dt><dd id="elapsed">—</dd><dt>SPEED</dt><dd id="speed">—</dd><dt>ACCELERATION</dt><dd id="acceleration">—</dd><dt>NET FORCE</dt><dd id="net-force">—</dd><dt>OBSERVER</dt><dd id="observer">EXTERIOR CHASE</dd></dl></aside></div>
 </main>
 <script type="module">
 import {createShipBuilderFlightPreview} from "./shipbuilder-visualizer-scene.mjs";
 const canvas=document.querySelector("#surface"),status=document.querySelector("#status");
-const load=document.querySelector("#load"),play=document.querySelector("#play"),pause=document.querySelector("#pause"),seek=document.querySelector("#seek");
-const scene=createShipBuilderFlightPreview({canvas,onState:({state,detail})=>{
- if(state==="unavailable")status.textContent="WEBGPU UNAVAILABLE: "+(detail?.message??detail);
- if(state==="playback-frame"){seek.value=String(detail.stepIndex);document.querySelector("#step").textContent=detail.stepIndex+" / "+scene.playback.stepCount;}
-}});
-try{await scene.initialize();status.textContent="VISUALIZE RUNTIME READY. Load the generated ShipBuilder replay artifact."; }catch(e){status.textContent="INITIALIZATION FAILED: "+(e?.message??e);}
-load.addEventListener("click",async()=>{const file=document.querySelector("#replay").files?.[0];if(!file){status.textContent="Choose a replay JSON file first.";return;}try{const replay=await scene.loadReplay(await file.text());seek.max=String(scene.playback.stepCount);seek.value="0";seek.disabled=false;play.disabled=false;pause.disabled=false;document.querySelector("#pins").textContent=replay.sourcePins.vesselDesignId+" @ "+replay.sourcePins.vesselDesignRevision+" / Physics "+replay.sourcePins.physicsSourceRevision;document.querySelector("#step").textContent="0 / "+scene.playback.stepCount;status.textContent="VALIDATED · "+replay.runId+" · "+replay.steps.length+" recorded Physics steps";}catch(e){status.textContent="REPLAY REJECTED: "+(e?.message??e);}});
-play.addEventListener("click",()=>scene.play());pause.addEventListener("click",()=>scene.pause());
-seek.addEventListener("input",()=>{const frame=scene.seek(Number(seek.value));document.querySelector("#step").textContent=frame.stepIndex+" / "+scene.playback.stepCount;});
-document.querySelector("#chase").addEventListener("click",()=>{scene.setObserver("chase");document.querySelector("#observer").textContent="EXTERIOR CHASE";});
-document.querySelector("#cockpit").addEventListener("click",()=>{scene.setObserver("cockpit");document.querySelector("#observer").textContent="COCKPIT";});
+const load=document.querySelector("#load"),loadFixture=document.querySelector("#load-fixture");
+const play=document.querySelector("#play"),pause=document.querySelector("#pause"),seek=document.querySelector("#seek");
+const stepLabel=document.querySelector("#step");
+const magnitude=v=>Math.hypot(v.x,v.y,v.z);
+const scene=createShipBuilderFlightPreview({
+ canvas,
+ onState:({state,detail})=>{
+  if(state==="unavailable")status.textContent="WEBGPU UNAVAILABLE: "+(detail?.message??detail);
+  if(state==="playback-frame"){
+   seek.value=String(detail.stepIndex);
+   stepLabel.textContent=detail.stepIndex+" / "+scene.playback.stepCount;
+  }
+ },
+ onFrame:({state,evidence})=>{
+  document.querySelector("#elapsed").textContent=state.elapsedTimeSeconds.toFixed(2)+" s";
+  document.querySelector("#speed").textContent=magnitude(state.bodyOriginLinearVelocityWorldMetersPerSecond).toFixed(2)+" m/s";
+  document.querySelector("#acceleration").textContent=evidence?magnitude(evidence.linearAccelerationWorldMetersPerSecondSquared).toFixed(2)+" m/s²":"—";
+  document.querySelector("#net-force").textContent=evidence?magnitude(evidence.netForceWorldNewtons).toFixed(0)+" N":"—";
+ }
+});
+try{
+ await scene.initialize();
+ status.textContent="VISUALIZE RUNTIME READY. Load the bundled proof replay or a full ShipBuilder replay.";
+}catch(e){status.textContent="INITIALIZATION FAILED: "+(e?.message??e);}
+async function acceptReplay(json){
+ const replay=await scene.loadReplay(json);
+ seek.max=String(scene.playback.stepCount);
+ seek.value="0";
+ seek.disabled=false;
+ play.disabled=false;
+ pause.disabled=false;
+ document.querySelector("#pins").textContent=replay.sourcePins.vesselDesignId+" @ "+replay.sourcePins.vesselDesignRevision+" / Physics "+replay.sourcePins.physicsSourceRevision;
+ stepLabel.textContent="0 / "+scene.playback.stepCount;
+ status.textContent="VALIDATED · "+replay.runId+" · "+replay.steps.length+" recorded Physics steps";
+}
+load.addEventListener("click",async()=>{
+ const file=document.querySelector("#replay").files?.[0];
+ if(!file){status.textContent="Choose a replay JSON file first.";return;}
+ try{await acceptReplay(await file.text());}
+ catch(e){status.textContent="REPLAY REJECTED: "+(e?.message??e);}
+});
+loadFixture.addEventListener("click",async()=>{
+ try{
+  const response=await fetch("./generated-replay-excerpt.json");
+  if(!response.ok)throw new Error("Bundled replay fixture returned HTTP "+response.status);
+  await acceptReplay(await response.text());
+ }catch(e){status.textContent="FIXTURE LOAD FAILED: "+(e?.message??e);}
+});
+play.addEventListener("click",()=>{scene.play();status.textContent="PLAYBACK RUNNING · recorded fixed-step states only";});
+pause.addEventListener("click",()=>{scene.pause();status.textContent="PLAYBACK PAUSED";});
+seek.addEventListener("input",()=>{
+ const frame=scene.seek(Number(seek.value));
+ stepLabel.textContent=frame.stepIndex+" / "+scene.playback.stepCount;
+});
+document.querySelector("#chase").addEventListener("click",()=>{
+ scene.setObserver("chase");document.querySelector("#observer").textContent="EXTERIOR CHASE";
+});
+document.querySelector("#cockpit").addEventListener("click",()=>{
+ scene.setObserver("cockpit");document.querySelector("#observer").textContent="COCKPIT";
+});
+canvas.addEventListener("keydown",event=>{
+ if(event.code==="Space"){
+  event.preventDefault();
+  if(scene.playback?.current.playing){scene.pause();status.textContent="PLAYBACK PAUSED";}
+  else{scene.play();status.textContent="PLAYBACK RUNNING · recorded fixed-step states only";}
+ }else if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+  if(!scene.playback)return;
+  event.preventDefault();
+  scene.pause();
+  const delta=event.key==="ArrowRight"?1:-1;
+  const frame=scene.seek(Math.max(0,Math.min(scene.playback.stepCount,scene.playback.current.stepIndex+delta)));
+  seek.value=String(frame.stepIndex);
+  stepLabel.textContent=frame.stepIndex+" / "+scene.playback.stepCount;
+ }else if(event.key.toLowerCase()==="c"){
+  scene.setObserver("chase");document.querySelector("#observer").textContent="EXTERIOR CHASE";
+ }else if(event.key.toLowerCase()==="v"){
+  scene.setObserver("cockpit");document.querySelector("#observer").textContent="COCKPIT";
+ }
+});
 window.addEventListener("pagehide",()=>void scene.dispose(),{once:true});
 </script></body></html>
