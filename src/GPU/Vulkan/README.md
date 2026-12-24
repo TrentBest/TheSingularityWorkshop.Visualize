@@ -62,3 +62,7 @@ A returned adapter is **discovered**, not initialized. A successfully returned `
 
 
 **Depth-tested pixel proof (2026-12-06):** [Actions run #1728](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47624684832), Vulkan job `146003369827`, passed on Mesa lavapipe. The harness submits overlapping near-red and far-blue triangles in both instance orders and emits `DEPTH_TEST_PIXEL_PROOF=64x64:NEAR_RED_OCCLUDES_FAR_BLUE:ORDER_INDEPENDENT`. All four jobs in the run passed. This is software-Vulkan correctness evidence only.
+
+## OpenXR runtime-owned image boundary
+
+The next integration step is specified in [OpenXR Vulkan External Swapchain Image Contract](../../../docs/OPENXR_VULKAN_EXTERNAL_IMAGE_CONTRACT.md). This is a design contract, not an implementation claim. It preserves MyVR ownership of OpenXR session/swapchain/frame lifecycle and runtime-provided `VkImage` handles; Visualize may own only its wrapper objects. External image rendering remains unimplemented until the documented lifetime, queue synchronization, image-layout, completion-fence, recreation, and failure gates pass.
