@@ -29,9 +29,9 @@ The same test is included in the existing Visualize build workflow. `generated-r
 ## Fighter visitor page
 
 Open the **Fighter Space Trial** instrument from the Visualize Pages landing
-console, or open `index.html` directly. The page has a **Load bundled proof
-replay** action so the generated fixture can be viewed immediately; it also
-accepts a full ShipBuilder replay JSON upload. The bundled excerpt is one
+console, or open `index.html` directly. The page automatically loads the bundled one-step proof replay on startup; the
+**Load bundled proof replay** action reloads it, and the page also accepts a full
+ShipBuilder replay JSON upload. The bundled excerpt is one
 recorded step (for a fast smoke proof), while the linked
 [ShipBuilder CI artifact](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352)
 contains the complete 250-step run.
