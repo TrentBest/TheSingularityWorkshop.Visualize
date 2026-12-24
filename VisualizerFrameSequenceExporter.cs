@@ -228,48 +228,53 @@ public static class VisualizerFrameSequenceExporter
         VisualizerFrame frame,
         IVisualizerResourceProvider resources)
     {
-        var resolved = VisualizerFrameResolver.Resolve(frame, resources);
         var snapshot = new VisualizerResourceCatalog();
         var geometryRevisions = new Dictionary<VisualizerResourceId, ulong>();
         var materialRevisions = new Dictionary<VisualizerResourceId, ulong>();
         var instanceRevisions = new Dictionary<VisualizerResourceId, ulong>();
 
-        foreach (var draw in resolved)
+        foreach (var command in frame.Commands)
         {
-            var command = draw.Command;
+            if (!resources.TryGetGeometry(command.Geometry, out var geometry) || geometry is null)
+                throw new InvalidOperationException($"Missing geometry resource {command.Geometry.Value} while snapshotting frame.");
+            if (!resources.TryGetMaterial(command.Material, out var material) || material is null)
+                throw new InvalidOperationException($"Missing material resource {command.Material.Value} while snapshotting frame.");
+
             if (geometryRevisions.TryGetValue(command.Geometry, out var geometryRevision))
             {
-                if (geometryRevision != draw.Geometry.Revision)
+                if (geometryRevision != geometry.Revision)
                     throw new InvalidOperationException($"Geometry resource {command.Geometry.Value} changed revision while the frame was being snapshotted.");
             }
             else
             {
-                geometryRevisions.Add(command.Geometry, draw.Geometry.Revision);
-                snapshot.SetGeometry(command.Geometry, draw.Geometry);
+                geometryRevisions.Add(command.Geometry, geometry.Revision);
+                snapshot.SetGeometry(command.Geometry, geometry);
             }
 
             if (materialRevisions.TryGetValue(command.Material, out var materialRevision))
             {
-                if (materialRevision != draw.Material.Revision)
+                if (materialRevision != material.Revision)
                     throw new InvalidOperationException($"Material resource {command.Material.Value} changed revision while the frame was being snapshotted.");
             }
             else
             {
-                materialRevisions.Add(command.Material, draw.Material.Revision);
-                snapshot.SetMaterial(command.Material, draw.Material);
+                materialRevisions.Add(command.Material, material.Revision);
+                snapshot.SetMaterial(command.Material, material);
             }
 
-            if (command.Instances.IsValid && draw.Instances is not null)
+            if (command.Instances.IsValid)
             {
+                if (!resources.TryGetInstances(command.Instances, out var instances) || instances is null)
+                    throw new InvalidOperationException($"Missing instance resource {command.Instances.Value} while snapshotting frame.");
                 if (instanceRevisions.TryGetValue(command.Instances, out var instanceRevision))
                 {
-                    if (instanceRevision != draw.Instances.Revision)
+                    if (instanceRevision != instances.Revision)
                         throw new InvalidOperationException($"Instance resource {command.Instances.Value} changed revision while the frame was being snapshotted.");
                 }
                 else
                 {
-                    instanceRevisions.Add(command.Instances, draw.Instances.Revision);
-                    snapshot.SetInstances(command.Instances, draw.Instances);
+                    instanceRevisions.Add(command.Instances, instances.Revision);
+                    snapshot.SetInstances(command.Instances, instances);
                 }
             }
         }
