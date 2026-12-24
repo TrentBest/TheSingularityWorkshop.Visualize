@@ -46,6 +46,28 @@ and the resulting frame is exported through the existing
 `VisualizerFrameSubmissionExporter` before submission. A view-matrix change
 alone is not a substitute for a fresh Renderer evaluation.
 
+## Renderer-selected C# export bridge
+
+The C# integration path reuses the existing contracts rather than constructing a second
+browser envelope:
+
+1. The host supplies the accepted source snapshot and observer state to Renderer.
+2. Renderer evaluates that exact source/observer pair and produces the selected
+   `RenderFrame`.
+3. `RendererFrameAdapter.AdaptWithProvenance` maps the ordered commands and returns
+   a `RendererVisualizerFrame` carrying the exact source, observer, coordinate-frame,
+   and spatial-unit metadata.
+4. `RendererFrameSubmissionExporter.Export(rendererFrame, resources)` passes that
+   sidecar into `VisualizerFrameSubmissionExporter`, which validates referenced
+   resources and emits the established `visualize.browser-submission.v1` envelope.
+5. The host submits that immutable envelope through `createVisualizerBrowserRuntime`.
+
+The adapter/export bridge does not choose the source snapshot, evaluate Renderer policy,
+or infer that source and observer revisions are coherent. Those remain producer duties.
+The host still owns observer acquisition, input/focus, locomotion, collision, and
+runtime lifecycle. Resource IDs must resolve through the supplied resource provider;
+numeric identity alone is not evidence that resource content exists.
+
 ## Frame-controller contract
 
 `samples/ArrayFirstWorkload/WebGpuRunner/browser-frame-host.mjs` exports
