@@ -74,7 +74,7 @@ A cached view is keyed by the host's swapchain-generation identity plus image in
 - Session stopping, session loss, device loss, Android pause/resume, and swapchain destruction remain host lifecycle decisions. Visualize reports failure/completion; it does not call OpenXR.
 - No target descriptor, view, framebuffer, or cached image handle may be used after its generation is invalidated.
 
-## Proposed v1 Visualize API shape
+## Implemented v1 descriptor and image-view slice
 
 The eventual API belongs only in `TheSingularityWorkshop.Visualize.GPU.Vulkan` and should look conceptually like:
 
@@ -96,13 +96,13 @@ public sealed record VulkanBorrowedImageTarget(
 
 `IVulkanBorrowedImageLease` is implemented and owned by the host. Its `IsUsableFor(generation, imageIndex)` method must return true only while that exact image is currently acquired, successfully waited, and unreleased; Visualize calls it during descriptor validation immediately before any future native use. A false result rejects the descriptor. This is a host assertion boundary, not an OpenXR call or a substitute for the host's serialized frame lifecycle. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
 
-The lease interface and descriptor are now the first implemented API slice. Target format/usage support, depth attachment strategy, native image-view creation, and whether views are created lazily or during generation preparation remain implementation decisions. They require focused API review and tests before becoming stable public contracts.
+The lease interface, descriptor validation, and `VulkanGpuDevice.CreateBorrowedImageView` are implemented. The returned `VulkanBorrowedImageView` owns only the `VkImageView`; disposing it never destroys or frees the runtime `VkImage`. The device wrapper also retires tracked borrowed views during disposal. The host must ensure GPU use has completed before disposing a view or the borrowed device wrapper. Generation-scoped cache policy, framebuffer creation, format/usage capability checks, rendering, and completion-fence handoff remain unimplemented.
 
 ## Acceptance gates
 
 1. Descriptor validation rejects null handles, zero extents, invalid subresource ranges, missing generation/lease, unsupported format/usage, wrong queue family, and stale/released leases before native submission.
 2. A fake/native test proves the external `VkImage` is never destroyed or memory-freed by Visualize.
-3. A Vulkan software/device proof renders into a host-created external image, verifies pixels/readback through a host-owned path, and proves the completion fence signals before the host release callback.
+3. A Vulkan software/device proof creates a Visualize-owned view over a host-created external image, verifies the external image is never destroyed, then later proves rendered pixels/readback and completion-fence ordering before the host release callback.
 4. Tests prove queue submissions use the exact shared host synchronization gate.
 5. Tests prove old-generation views/framebuffers are disposed before host swapchain destruction and never reused after recreation.
 6. Layout tests prove the target returns to the runtime-required color-attachment-compatible layout and binding-queue ownership.
@@ -111,4 +111,4 @@ The lease interface and descriptor are now the first implemented API slice. Targ
 
 ## Explicit non-claims
 
-This document does not implement external image import, an OpenXR render loop, image-view creation for runtime images, eye rendering, projection-layer submission, or physical Quest presentation. Existing owned offscreen Vulkan rendering and borrowed-device synchronization remain separate validated paths until the acceptance gates above pass.
+This document does not implement an OpenXR render loop, framebuffer creation, external-target rendering, eye rendering, projection-layer submission, or physical Quest presentation. Existing owned offscreen Vulkan rendering and borrowed-device synchronization remain separate validated paths until the acceptance gates above pass.
