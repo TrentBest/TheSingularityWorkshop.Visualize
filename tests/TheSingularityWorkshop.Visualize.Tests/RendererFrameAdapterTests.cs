@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
@@ -394,6 +395,74 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(3, distant.FirstInstance);
         Assert.Equal(1, distant.InstanceCount);
         Assert.Equal(VisualizerRepresentation.Distant, distant.Representation);
+    }
+
+    [Fact]
+    public void ExportWithProvenance_PreservesRendererSourceObserverAndResourceIdentity()
+    {
+        var geometryId = new VisualizerResourceId(101);
+        var materialId = new VisualizerResourceId(202);
+        var resources = new VisualizerResourceCatalog();
+        resources.SetGeometry(geometryId, new VisualizerGeometry(
+            revision: 3,
+            vertices:
+            [
+                new VisualizerVertex(Vector3.Zero, Vector3.UnitZ, Vector2.Zero, Vector4.One),
+                new VisualizerVertex(Vector3.UnitX, Vector3.UnitZ, Vector2.UnitX, Vector4.One),
+                new VisualizerVertex(Vector3.UnitY, Vector3.UnitZ, Vector2.UnitY, Vector4.One)
+            ],
+            indices: [0, 1, 2]));
+        resources.SetMaterial(materialId, new VisualizerMaterial(
+            revision: 5,
+            baseColor: new Vector4(0.2f, 0.4f, 0.6f, 1f)));
+
+        var source = new RenderFrame(
+            new RenderView(new Vector3(4, 5, 6), Matrix4x4.Identity, Matrix4x4.Identity),
+            [
+                new RenderDrawCommand(
+                    new RenderResourceId(101),
+                    new RenderResourceId(202),
+                    Matrix4x4.CreateTranslation(7, 8, 9),
+                    indexCount: 3,
+                    firstIndex: 0,
+                    baseVertex: 0,
+                    RendererRepresentation.Interactive,
+                    entity: new RenderEntityId(7001),
+                    partId: new RenderEntityPartId(4))
+            ],
+            "shipbuilder.space-trial/vessel-17/run-319",
+            19,
+            Array.Empty<RenderImageComposition>(),
+            "shipbuilder.observer/chase",
+            23,
+            "ShipBuilder.world",
+            "meters",
+            "design=17@8|physics=d97b09d");
+
+        var adapted = new RendererFrameAdapter().AdaptWithProvenance(source);
+        var json = RendererFrameSubmissionExporter.Export(adapted, resources);
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+
+        Assert.Equal(VisualizerFrameSubmissionExporter.Schema, root.GetProperty("schema").GetString());
+        var sourceJson = root.GetProperty("source");
+        Assert.Equal("shipbuilder.space-trial/vessel-17/run-319", sourceJson.GetProperty("sourceId").GetString());
+        Assert.Equal(19, sourceJson.GetProperty("sourceRevision").GetInt64());
+        Assert.Equal("design=17@8|physics=d97b09d", sourceJson.GetProperty("sourceRevisionId").GetString());
+        Assert.Equal("ShipBuilder.world", sourceJson.GetProperty("coordinateFrame").GetString());
+        Assert.Equal("meters", sourceJson.GetProperty("spatialUnit").GetString());
+
+        var observerJson = root.GetProperty("observer");
+        Assert.Equal("shipbuilder.observer/chase", observerJson.GetProperty("observerId").GetString());
+        Assert.Equal(23, observerJson.GetProperty("observerRevision").GetInt64());
+
+        var command = root.GetProperty("commands")[0];
+        Assert.Equal(101, command.GetProperty("geometryId").GetUInt64());
+        Assert.Equal(202, command.GetProperty("materialId").GetUInt64());
+        Assert.Equal(7001, command.GetProperty("entityId").GetUInt64());
+        Assert.Equal(4, command.GetProperty("partId").GetUInt64());
+        Assert.Equal(1, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(5, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
