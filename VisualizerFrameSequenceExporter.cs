@@ -8,6 +8,7 @@ namespace TheSingularityWorkshop.Visualize;
 /// <summary>One explicitly supplied immutable scene frame and its source/timing provenance.</summary>
 public sealed record VisualizerFrameSequenceInput
 {
+    /// <summary>Creates a frame input pinned to one source session and renderer revision.</summary>
     public VisualizerFrameSequenceInput(
         int frameIndex,
         VisualizerFrame frame,
@@ -40,41 +41,106 @@ public sealed record VisualizerFrameSequenceInput
         RendererRevision = rendererRevision;
     }
 
+    /// <summary>Gets the zero-based position in the sequence.</summary>
     public int FrameIndex { get; }
+    /// <summary>Gets the immutable Visualizer frame snapshot.</summary>
     public VisualizerFrame Frame { get; }
+    /// <summary>Gets the host-owned logical resource provider used to resolve this frame.</summary>
     public IVisualizerResourceProvider Resources { get; }
+    /// <summary>Gets the source scene identity.</summary>
     public string SourceSceneId { get; }
+    /// <summary>Gets the source session identity.</summary>
     public string SourceSessionId { get; }
+    /// <summary>Gets the exact source revision token.</summary>
     public string SourceRevision { get; }
+    /// <summary>Gets the intended presentation timestamp in .NET ticks.</summary>
     public long PresentationTimestampTicks { get; }
+    /// <summary>Gets the intended frame duration in .NET ticks.</summary>
     public long DurationTicks { get; }
+    /// <summary>Gets the exact Renderer/adapter revision token.</summary>
     public string RendererRevision { get; }
 }
 
 /// <summary>One deterministic SVG frame artifact with its independently verifiable digest.</summary>
-public sealed record VisualizerFrameSequenceFrame(
-    int FrameIndex,
-    long PresentationTimestampTicks,
-    long DurationTicks,
-    string MediaType,
-    string Sha256,
-    ReadOnlyMemory<byte> Content);
+public sealed record VisualizerFrameSequenceFrame
+{
+    /// <summary>Initializes a frame artifact.</summary>
+    public VisualizerFrameSequenceFrame(int frameIndex, long presentationTimestampTicks, long durationTicks,
+        string mediaType, string sha256, ReadOnlyMemory<byte> content)
+    {
+        FrameIndex = frameIndex;
+        PresentationTimestampTicks = presentationTimestampTicks;
+        DurationTicks = durationTicks;
+        MediaType = mediaType;
+        Sha256 = sha256;
+        Content = content;
+    }
+
+    /// <summary>Gets the zero-based sequence position.</summary>
+    public int FrameIndex { get; }
+    /// <summary>Gets the intended presentation timestamp in .NET ticks.</summary>
+    public long PresentationTimestampTicks { get; }
+    /// <summary>Gets the intended frame duration in .NET ticks.</summary>
+    public long DurationTicks { get; }
+    /// <summary>Gets the SVG media type.</summary>
+    public string MediaType { get; }
+    /// <summary>Gets the lowercase hexadecimal SHA-256 digest of the exact frame bytes.</summary>
+    public string Sha256 { get; }
+    /// <summary>Gets read-only access to the exact UTF-8 SVG frame bytes.</summary>
+    public ReadOnlyMemory<byte> Content { get; }
+}
 
 /// <summary>A finalized, deterministic SVG frame sequence. This is an animatic, not encoded video.</summary>
-public sealed record VisualizerFrameSequenceArtifact(
-    string SequenceId,
-    string Representation,
-    int Width,
-    int Height,
-    string SourceSceneId,
-    string SourceSessionId,
-    string SourceRevision,
-    string RendererRevision,
-    string BackendName,
-    string BackendApi,
-    IReadOnlyList<VisualizerFrameSequenceFrame> Frames,
-    string ManifestJson,
-    string SequenceSha256);
+public sealed record VisualizerFrameSequenceArtifact
+{
+    /// <summary>Initializes a finalized frame-sequence artifact.</summary>
+    public VisualizerFrameSequenceArtifact(string sequenceId, string representation, int width, int height,
+        string sourceSceneId, string sourceSessionId, string sourceRevision, string rendererRevision,
+        string backendName, string backendApi, IReadOnlyList<VisualizerFrameSequenceFrame> frames,
+        string manifestJson, string sequenceSha256)
+    {
+        SequenceId = sequenceId;
+        Representation = representation;
+        Width = width;
+        Height = height;
+        SourceSceneId = sourceSceneId;
+        SourceSessionId = sourceSessionId;
+        SourceRevision = sourceRevision;
+        RendererRevision = rendererRevision;
+        BackendName = backendName;
+        BackendApi = backendApi;
+        Frames = frames;
+        ManifestJson = manifestJson;
+        SequenceSha256 = sequenceSha256;
+    }
+
+    /// <summary>Gets the stable sequence identity.</summary>
+    public string SequenceId { get; }
+    /// <summary>Gets the explicit frame-sequence/animatic representation label.</summary>
+    public string Representation { get; }
+    /// <summary>Gets the rendered frame width in pixels.</summary>
+    public int Width { get; }
+    /// <summary>Gets the rendered frame height in pixels.</summary>
+    public int Height { get; }
+    /// <summary>Gets the source scene identity.</summary>
+    public string SourceSceneId { get; }
+    /// <summary>Gets the source session identity.</summary>
+    public string SourceSessionId { get; }
+    /// <summary>Gets the exact source revision token.</summary>
+    public string SourceRevision { get; }
+    /// <summary>Gets the exact renderer revision token.</summary>
+    public string RendererRevision { get; }
+    /// <summary>Gets the backend implementation name reported by Visualize.</summary>
+    public string BackendName { get; }
+    /// <summary>Gets the backend API/execution mechanism reported by Visualize.</summary>
+    public string BackendApi { get; }
+    /// <summary>Gets the ordered frame artifacts.</summary>
+    public IReadOnlyList<VisualizerFrameSequenceFrame> Frames { get; }
+    /// <summary>Gets the stable versioned JSON manifest.</summary>
+    public string ManifestJson { get; }
+    /// <summary>Gets the lowercase hexadecimal sequence SHA-256 digest.</summary>
+    public string SequenceSha256 { get; }
+}
 
 /// <summary>Builds deterministic, provenance-bound SVG frame sequences from explicit frame inputs.</summary>
 /// <remarks>This CPU/SVG artifact producer does not record a viewport, capture audio, or encode playable video.</remarks>
