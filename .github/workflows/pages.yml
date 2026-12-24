@@ -46,6 +46,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Checkout FSM_API development source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/FSM_API
+          ref: development
+          path: FSM_API
+
+      - name: Checkout MicroBundleDomain development source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: TheSingularityWorkshop.MicroBundleDomain
+
+      - name: Setup .NET 10 for deterministic frame-sequence proof
+        uses: actions/setup-dotnet@6df8cefd1440cf9313e76b8fdb8aaf90cfa745a3 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Generate actual Visualize SVG frame-sequence artifact
+        env:
+          WorkshopUseRepositorySources: "true"
+          WorkshopSourceRoot: ${{ github.workspace }}
+        run: dotnet run --project samples/FrameSequenceProof/FrameSequenceProof.csproj --configuration Release -p:WorkshopUseRepositorySources=true -p:WorkshopSourceRoot="${{ github.workspace }}" -- samples/FrameSequenceProof/generated
+
       - name: Validate cinematic and instrument-console JavaScript
         run: |
           node --check docs/experience/visualize-cinematic.js
@@ -99,6 +124,9 @@ jobs:
               "docs/experience/visualize-lab-console.css",
               "docs/experience/visualize-lab-console.js",
               "samples/PrimitiveGallery/index.html",
+              "samples/FrameSequenceProof/index.html",
+              "samples/FrameSequenceProof/generated/manifest.json",
+              "samples/FrameSequenceProof/generated/frame-000.svg",
               "samples/ArrayFirstWorkload/WebGpuRunner/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/visualizer-frame.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs",
