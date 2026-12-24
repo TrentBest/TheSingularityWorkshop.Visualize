@@ -48,3 +48,11 @@ test("builds a visitor frame from the generated ShipBuilder CI replay excerpt", 
  assert.equal(frame.commands[2].worldTransform[12],state.bodyOriginPositionWorldMeters.x);
  assert.equal(frame.commands[2].worldTransform[14],state.bodyOriginPositionWorldMeters.z);
 });
+
+test("camera basis remains finite when the recorded vessel pitches toward world vertical",()=>{
+ const pitched={...state,orientationBodyToWorld:{x:Math.SQRT1_2,y:0,z:0,w:Math.SQRT1_2}};
+ const frame=createShipBuilderVisualizerSubmission({state:pitched,source:{runId:"pitch-test",vessel:{id:"fighter-pitch"},sourcePins:{vesselDesignRevision:1,physicsSourceRevision:"physics-pitch"}},stepIndex:pitched.stepIndex});
+ assert.ok(frame.view.viewMatrix.every(Number.isFinite));
+ assert.ok(frame.commands[2].worldTransform.every(Number.isFinite));
+ assert.equal(parseVisualizerBrowserSubmission(frame).commands.length,6);
+});
