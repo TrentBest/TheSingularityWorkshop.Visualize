@@ -52,15 +52,34 @@ the frame through the C# `RendererFrameAdapter`; that source-side Renderer
 frame production and provenance bridge remain the next integration step.
 Component identity records are not treated as mesh geometry.
 
-## Scope boundary
+## Rendered visitor slice
 
-This is a working browser-side WebGPU visitor and replay consumer, not yet the
-complete Renderer-owned world path. It does not synthesize CAD geometry from
-ShipBuilder component identities (those records may say
-`geometryStatus: not-provided`), and it does not claim a full shipyard,
-production cockpit controls, or an authoritative physical simulation inside
-Visualize. Renderer frame creation, adapter provenance, observer-host lifecycle
-and richer scene assets remain the next vertical slices.
+The Pages visitor is now a real WebGPU scene, not a static placeholder.
+It uses the existing `createVisualizerBrowserRuntime` and Visualize
+WebGPU backend to render authored fighter hull, wing, canopy, and engine
+blockout geometry, plus an orbital station and planet backdrop. It offers
+exterior-chase and cockpit observer modes, fixed-step playback, seeking,
+keyboard controls, and flight telemetry (elapsed time, speed, acceleration,
+and net force).
+
+The bundled `generated-replay-excerpt.json` contains the first recorded
+step retained from the actual 250-step ShipBuilder CI artifact (run
+[51493628352](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352),
+artifact `vessel-space-trial-replay`, SHA-256
+`4f9eb83bed509d88833e3cc4371e280579964e95cb5f7afcdcd099999ff21cf4`).
+It retains original source pins, vessel identity, propulsion selection,
+environment, initial state, and the unchanged achieved step. Use the
+bundled proof button for a quick check, or download the full 250-step JSON
+artifact and load it for a complete flight replay.
+
+The scene geometry is explicitly authored preview geometry; component
+identity records never imply a mesh. The browser bridge currently builds a
+valid `visualize.browser-submission.v1` envelope from the validated replay
+and submits it to the existing Visualize backend. **The source-side C#
+`RendererFrameAdapter` producer/provenance bridge is not yet wired into this
+page.** That is the next integration seam: Renderer should produce the
+authoritative frame and provenance, Visualize should adapt/submit it, and
+this viewer should remain a consumer rather than become a second renderer.
 
 Tracking: [Visualize issue #70](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/70)
 and [ShipBuilder issue #11](https://github.com/TrentBest/SingularityShipBuilder/issues/11).
