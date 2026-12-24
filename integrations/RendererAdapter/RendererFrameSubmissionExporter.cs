@@ -11,6 +11,29 @@ namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
 /// </remarks>
 public static class RendererFrameSubmissionExporter
 {
+    /// <summary>
+    /// Creates a Renderer frame from an accepted immutable scene snapshot and exports the browser v1 envelope.
+    /// </summary>
+    /// <remarks>
+    /// The caller must have completed authoritative observer/representation evaluation before creating
+    /// the snapshot. This convenience method does not select representations or infer revision coherence.
+    /// </remarks>
+    public static string ExportSnapshot(
+        RenderSceneSnapshot snapshot,
+        RenderView view,
+        string observerId,
+        long observerRevision,
+        IVisualizerResourceProvider resources,
+        RendererFrameAdapter? adapter = null)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(resources);
+
+        var frameAdapter = adapter ?? new RendererFrameAdapter();
+        var rendererFrame = frameAdapter.AdaptSnapshot(snapshot, view, observerId, observerRevision);
+        return Export(rendererFrame, resources);
+    }
+
     /// <summary>Exports the adapted frame and its exact Renderer source/observer provenance.</summary>
     public static string Export(
         RendererVisualizerFrame rendererFrame,
