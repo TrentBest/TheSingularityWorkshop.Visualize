@@ -93,11 +93,12 @@ public sealed record VisualizerFrameSequenceFrame
 /// <summary>A finalized, deterministic SVG frame sequence. This is an animatic, not encoded video.</summary>
 public sealed record VisualizerFrameSequenceArtifact
 {
+    private readonly byte[] _unsignedManifestBytes;
     /// <summary>Initializes a finalized frame-sequence artifact.</summary>
     public VisualizerFrameSequenceArtifact(string sequenceId, string representation, int width, int height,
         string sourceSceneId, string sourceSessionId, string sourceRevision, string rendererRevision,
         string backendName, string backendApi, IReadOnlyList<VisualizerFrameSequenceFrame> frames,
-        string manifestJson, string sequenceSha256)
+        string manifestJson, byte[] unsignedManifestBytes, string sequenceSha256)
     {
         SequenceId = sequenceId;
         Representation = representation;
@@ -111,6 +112,7 @@ public sealed record VisualizerFrameSequenceArtifact
         BackendApi = backendApi;
         Frames = frames;
         ManifestJson = manifestJson;
+        _unsignedManifestBytes = (byte[])unsignedManifestBytes.Clone();
         SequenceSha256 = sequenceSha256;
     }
 
@@ -138,6 +140,8 @@ public sealed record VisualizerFrameSequenceArtifact
     public IReadOnlyList<VisualizerFrameSequenceFrame> Frames { get; }
     /// <summary>Gets the stable versioned JSON manifest.</summary>
     public string ManifestJson { get; }
+    /// <summary>Gets a defensive copy of the exact unsigned manifest bytes used as the sequence-digest prefix.</summary>
+    public byte[] UnsignedManifestBytes => (byte[])_unsignedManifestBytes.Clone();
     /// <summary>Gets the lowercase hexadecimal sequence SHA-256 digest.</summary>
     public string SequenceSha256 { get; }
 }
@@ -221,7 +225,7 @@ public static class VisualizerFrameSequenceExporter
             sequenceId, "frame-sequence/animatic-not-video", width, height,
             first.SourceSceneId, first.SourceSessionId, first.SourceRevision,
             first.RendererRevision, capabilities.BackendName, capabilities.ApiName,
-            Array.AsReadOnly(frames.ToArray()), manifestJson, sequenceDigest);
+            Array.AsReadOnly(frames.ToArray()), manifestJson, unsignedBytes, sequenceDigest);
     }
 
     private static VisualizerResourceCatalog SnapshotResources(
