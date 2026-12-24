@@ -306,6 +306,7 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
       totalInstances += instanceCount;
       const instanceIdentities = instanced && instanceResource.identityMap
         ? instanceResource.identityMap.slice(command.firstInstance, command.firstInstance + instanceCount)
+        : instanced && instanceCount > 1 ? null
         : batch.entries.map(item => ({
             entityId: item.command.entityId, partId: item.command.partId,
             representation: item.command.representation
@@ -317,7 +318,7 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
         materialId: material.id, materialRevision: material.revision,
         instanceResourceId: command.instanceResourceId,
         entityId: command.entityId, partId: command.partId,
-        representation: command.representation, instanceIdentities: Object.freeze(instanceIdentities),
+        representation: command.representation, instanceIdentities: instanceIdentities === null ? null : Object.freeze(instanceIdentities),
         geometryUploaded: uploaded
       }));
     }
