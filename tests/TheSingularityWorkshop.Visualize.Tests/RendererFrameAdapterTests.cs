@@ -475,7 +475,7 @@ public sealed class RendererFrameAdapterTests
             Matrix4x4.CreateTranslation(3, 4, 5),
             new RenderResourceId(101),
             new RenderResourceId(202),
-            indexCount: 36,
+            indexCount: 3,
             firstIndex: 0,
             baseVertex: 0,
             RendererRepresentation.Interactive,
@@ -514,6 +514,33 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(7001UL, command.Entity.Value);
         Assert.Equal(4UL, command.PartId.Value);
         Assert.Equal(VisualizerRepresentation.Interactive, command.Representation);
+
+        var resources = new VisualizerResourceCatalog();
+        resources.SetGeometry(new VisualizerResourceId(101), new VisualizerGeometry(
+            revision: 18,
+            vertices:
+            [
+                new VisualizerVertex(Vector3.Zero, Vector3.UnitZ, Vector2.Zero, Vector4.One),
+                new VisualizerVertex(Vector3.UnitX, Vector3.UnitZ, Vector2.UnitX, Vector4.One),
+                new VisualizerVertex(Vector3.UnitY, Vector3.UnitZ, Vector2.UnitY, Vector4.One)
+            ],
+            indices: [0, 1, 2]));
+        resources.SetMaterial(new VisualizerResourceId(202), new VisualizerMaterial(
+            revision: 19,
+            baseColor: new Vector4(0.2f, 0.4f, 0.6f, 1f)));
+
+        var json = RendererFrameSubmissionExporter.ExportSnapshot(
+            snapshot, view, "shipbuilder.observer/chase", 23, resources);
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        Assert.Equal(VisualizerFrameSubmissionExporter.Schema, root.GetProperty("schema").GetString());
+        Assert.Equal(snapshot.SourceId, root.GetProperty("source").GetProperty("sourceId").GetString());
+        Assert.Equal(snapshot.SourceRevision, root.GetProperty("source").GetProperty("sourceRevision").GetInt64());
+        Assert.Equal("shipbuilder.observer/chase", root.GetProperty("observer").GetProperty("observerId").GetString());
+        Assert.Equal(23, root.GetProperty("observer").GetProperty("observerRevision").GetInt64());
+        Assert.Equal(18, root.GetProperty("geometries")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(19, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
+        Assert.Equal(7001, root.GetProperty("commands")[0].GetProperty("entityId").GetUInt64());
     }
 
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
