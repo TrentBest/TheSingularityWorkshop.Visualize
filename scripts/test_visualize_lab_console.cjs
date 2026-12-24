@@ -17,10 +17,11 @@ const map={"#lab-frame":frame,"#experiment-title":title,"#experiment-description
 const document={documentElement:{dataset:{}},querySelectorAll(selector){assert.equal(selector,"[data-lab-select]");return buttons;},querySelector(selector){assert.ok(map[selector],selector);return map[selector];}};
 const source=fs.readFileSync("docs/experience/visualize-lab-console.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
+const consoleSource=source;
 assert.match(html,/id="lab-frame"/);
 assert.match(html,/data-lab-select="primitive"/);
 assert.match(html,/data-lab-select="fighter"/);
-assert.match(html,/samples\/ShipBuilderSpaceTrial\//);
+assert.match(consoleSource,/samples\/ShipBuilderSpaceTrial\//, "the fighter destination belongs to the instrument registry, not the static landing markup");
 assert.match(html,/data-arrival-evidence href="https:\/\/github\.com\/TrentBest\/TheSingularityWorkshop\.Visualize\/actions\/workflows\/build\.yml"/, "the proof instrument must link to the maintained Build and test workflow, not a transient run ID");
 vm.runInNewContext(source,{document});
 assert.equal(document.documentElement.dataset.visualizeConsole,"ready");
@@ -29,6 +30,7 @@ assert.equal(tag.textContent,"BROWSER SVG");
 assert.equal(hardware.textContent,"None");
 const expected={
  array:["samples/ArrayFirstWorkload/WebGpuRunner/","BROWSER WEBGPU","Visitor device, if supported"],
+ fighter:["samples/ShipBuilderSpaceTrial/","VISUALIZE / WEBGPU","Visitor device with WebGPU"],
  soldier:["samples/SoldierField/WebGpuRunner/","BROWSER WEBGPU","Visitor device, if supported"],
  starbase:["samples/Starbase01/WebGpuRunner/","BROWSER WEBGPU","Visitor device, if supported"],
  lighting:["samples/NormalLightingLab/","BROWSER EXPERIMENT","None asserted"]
