@@ -89,6 +89,13 @@ public sealed class VisualizerFrameSubmissionExporterTests
         Assert.Equal(1, root.GetProperty("instances").GetArrayLength());
         Assert.Equal(7UL, root.GetProperty("instances")[0].GetProperty("revision").GetUInt64());
         Assert.Equal(2, root.GetProperty("instances")[0].GetProperty("values").GetArrayLength());
+        var identityMap = root.GetProperty("instances")[0].GetProperty("identityMap");
+        Assert.Equal(2, identityMap.GetArrayLength());
+        Assert.Equal(0UL, identityMap[0].GetProperty("entityId").GetUInt64());
+        Assert.Equal("distant", identityMap[0].GetProperty("representation").GetString());
+        Assert.Equal(777UL, identityMap[1].GetProperty("entityId").GetUInt64());
+        Assert.Equal(888UL, identityMap[1].GetProperty("partId").GetUInt64());
+        Assert.Equal("interactive", identityMap[1].GetProperty("representation").GetString());
     }
 
     [Fact]
@@ -137,6 +144,54 @@ public sealed class VisualizerFrameSubmissionExporterTests
 
         Assert.Contains("Draw command 0", error.Message);
         Assert.Contains("geometry", error.Message);
+    }
+
+    [Fact]
+    public void Export_OmitsIdentityMapWhenAGroupedDrawCannotIdentifyEachInstance()
+    {
+        var catalog = CreateCatalog();
+        var grouped = new VisualizerDrawCommand(
+            new VisualizerResourceId(10),
+            new VisualizerResourceId(20),
+            Matrix4x4.Identity,
+            3, 0, 0,
+            VisualizerRepresentation.Interactive,
+            new VisualizerResourceId(30),
+            instanceCount: 2,
+            firstInstance: 0,
+            entity: new VisualizerEntityId(777),
+            partId: new VisualizerEntityPartId(888));
+        var json = VisualizerFrameSubmissionExporter.Export(
+            new VisualizerFrame(View(), [grouped]),
+            catalog,
+            new VisualizerFrameProvenance("source", 1));
+
+        using var document = JsonDocument.Parse(json);
+        Assert.False(document.RootElement.GetProperty("instances")[0].TryGetProperty("identityMap", out _));
+    }
+
+    [Fact]
+    public void Export_OmitsIdentityMapWhenInstanceRangesDoNotCoverTheWholeBuffer()
+    {
+        var catalog = CreateCatalog();
+        var onlySecond = new VisualizerDrawCommand(
+            new VisualizerResourceId(10),
+            new VisualizerResourceId(20),
+            Matrix4x4.Identity,
+            3, 0, 0,
+            VisualizerRepresentation.Near,
+            new VisualizerResourceId(30),
+            instanceCount: 1,
+            firstInstance: 1,
+            entity: new VisualizerEntityId(777),
+            partId: new VisualizerEntityPartId(888));
+        var json = VisualizerFrameSubmissionExporter.Export(
+            new VisualizerFrame(View(), [onlySecond]),
+            catalog,
+            new VisualizerFrameProvenance("source", 1));
+
+        using var document = JsonDocument.Parse(json);
+        Assert.False(document.RootElement.GetProperty("instances")[0].TryGetProperty("identityMap", out _));
     }
 
     [Fact]
