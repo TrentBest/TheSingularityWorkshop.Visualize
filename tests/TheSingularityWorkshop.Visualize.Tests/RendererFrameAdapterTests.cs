@@ -465,6 +465,57 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(5, root.GetProperty("materials")[0].GetProperty("revision").GetUInt64());
     }
 
+
+    [Fact]
+    public void AdaptSnapshot_PreservesImmutableSceneSourceAndHostObserverRevisions()
+    {
+        var entity = new RenderSceneEntity(
+            new RenderEntityId(7001),
+            "ship.hull",
+            Matrix4x4.CreateTranslation(3, 4, 5),
+            new RenderResourceId(101),
+            new RenderResourceId(202),
+            indexCount: 36,
+            firstIndex: 0,
+            baseVertex: 0,
+            RendererRepresentation.Interactive,
+            partId: new RenderEntityPartId(4));
+        var snapshot = new RenderSceneSnapshot(
+            "shipbuilder.space-trial/vessel-17/run-319",
+            19,
+            "ShipBuilder.world",
+            "meters",
+            [entity],
+            [
+                new RenderSceneResource(new RenderResourceId(101), RenderSceneResourceKind.Geometry, 18),
+                new RenderSceneResource(new RenderResourceId(202), RenderSceneResourceKind.Material, 19)
+            ],
+            "design=17@8|physics=d97b09d");
+        var view = new RenderView(
+            new Vector3(4, 5, 6),
+            Matrix4x4.CreateTranslation(-4, -5, -6),
+            Matrix4x4.CreatePerspectiveFieldOfView(0.9f, 16f / 9f, 0.1f, 10_000f));
+
+        var actual = new RendererFrameAdapter().AdaptSnapshot(
+            snapshot, view, "shipbuilder.observer/chase", 23);
+
+        Assert.True(actual.HasSourceProvenance);
+        Assert.Equal(snapshot.SourceId, actual.SourceId);
+        Assert.Equal(snapshot.SourceRevision, actual.SourceRevision);
+        Assert.Equal(snapshot.SourceRevisionId, actual.SourceRevisionId);
+        Assert.Equal(snapshot.CoordinateFrame, actual.CoordinateFrame);
+        Assert.Equal(snapshot.SpatialUnit, actual.SpatialUnit);
+        Assert.True(actual.HasObserverProvenance);
+        Assert.Equal("shipbuilder.observer/chase", actual.ObserverId);
+        Assert.Equal(23, actual.ObserverRevision);
+        var command = Assert.Single(actual.Frame.Commands);
+        Assert.Equal(101UL, command.Geometry.Value);
+        Assert.Equal(202UL, command.Material.Value);
+        Assert.Equal(7001UL, command.Entity.Value);
+        Assert.Equal(4UL, command.PartId.Value);
+        Assert.Equal(RendererRepresentation.Interactive, entity.Representation);
+    }
+
     private sealed class InvalidImageIdMapper : IRendererImageIdMapper
     {
         public VisualizerImageId Map(RenderImageId sourceId) => default;
