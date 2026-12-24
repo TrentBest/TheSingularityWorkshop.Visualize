@@ -616,11 +616,10 @@ jobs:
           node --check samples/SoldierField/WebGpuRunner/observer-api.mjs
           node --check samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.mjs
           node --check samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs
-          node --check samples/ShipBuilderSpaceTrial/index.html
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.mjs
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs
           node --check samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-smoke.mjs
-          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.test.mjs
+          node --test samples/ArrayFirstWorkload/WebGpuRunner/browser-submission.test.mjs samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.test.mjs
           node --test samples/ArrayFirstWorkload/WebGpuRunner/renderer-trace.test.mjs
           node --test samples/SoldierField/WebGpuRunner/soldier-geometry.test.mjs samples/SoldierField/WebGpuRunner/soldier-cut-sheet.test.mjs samples/SoldierField/WebGpuRunner/soldier-research-simulation.test.mjs
           node --test samples/SoldierField/WebGpuRunner/renderer-policy.test.mjs samples/SoldierField/WebGpuRunner/observer-api.test.mjs
