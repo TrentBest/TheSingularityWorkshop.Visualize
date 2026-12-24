@@ -7,8 +7,8 @@ namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 /// before lending it to Visualize for a bounded render operation.
 /// </summary>
 /// <remarks>
-/// This descriptor does not transfer ownership of the image or its backing memory. The host remains
-/// responsible for validating the acquisition lease immediately before use and for invalidating it
+/// This descriptor does not transfer ownership of the image or its backing memory. The host supplies an <see cref="IVulkanBorrowedImageLease"/> that validates the exact live
+/// acquisition immediately before use and invalidates it
 /// on release, swapchain recreation, or session teardown. Visualize must never destroy or free
 /// <see cref="Image"/>.
 /// </remarks>
@@ -23,7 +23,7 @@ public sealed record VulkanBorrowedImageTarget(
     uint LayerCount,
     object SwapchainGeneration,
     uint ImageIndex,
-    object AcquisitionLease,
+    IVulkanBorrowedImageLease AcquisitionLease,
     uint QueueFamilyIndex,
     ImageLayout RuntimeLayout)
 {
@@ -44,6 +44,8 @@ public sealed record VulkanBorrowedImageTarget(
             throw new ArgumentOutOfRangeException(nameof(LayerCount), "The array-layer range must be non-empty and non-overflowing.");
         ArgumentNullException.ThrowIfNull(SwapchainGeneration);
         ArgumentNullException.ThrowIfNull(AcquisitionLease);
+        if (!AcquisitionLease.IsUsableFor(SwapchainGeneration, ImageIndex))
+            throw new InvalidOperationException("The host lease does not prove this image is currently acquired, successfully waited, and unreleased.");
         if (RuntimeLayout == ImageLayout.Undefined)
             throw new ArgumentException("The host must declare a runtime-compatible current image layout.", nameof(RuntimeLayout));
     }
