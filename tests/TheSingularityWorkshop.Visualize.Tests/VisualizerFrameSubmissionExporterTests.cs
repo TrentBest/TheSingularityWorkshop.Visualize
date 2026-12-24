@@ -171,6 +171,58 @@ public sealed class VisualizerFrameSubmissionExporterTests
     }
 
     [Fact]
+    public void Export_PreservesFullWidthSemanticIdsInInstanceIdentityMap()
+    {
+        var catalog = CreateCatalog();
+        var first = new VisualizerDrawCommand(
+            new VisualizerResourceId(10), new VisualizerResourceId(20), Matrix4x4.Identity,
+            3, 0, 0, VisualizerRepresentation.Interactive, new VisualizerResourceId(30),
+            instanceCount: 1, firstInstance: 0,
+            entity: new VisualizerEntityId(ulong.MaxValue),
+            partId: new VisualizerEntityPartId(ulong.MaxValue - 1));
+        var second = new VisualizerDrawCommand(
+            new VisualizerResourceId(10), new VisualizerResourceId(20), Matrix4x4.Identity,
+            3, 0, 0, VisualizerRepresentation.Near, new VisualizerResourceId(30),
+            instanceCount: 1, firstInstance: 1,
+            entity: new VisualizerEntityId(42),
+            partId: new VisualizerEntityPartId(43));
+        var json = VisualizerFrameSubmissionExporter.Export(
+            new VisualizerFrame(View(), [first, second]),
+            catalog,
+            new VisualizerFrameProvenance("source", 1));
+
+        using var document = JsonDocument.Parse(json);
+        var identity = document.RootElement.GetProperty("instances")[0].GetProperty("identityMap")[0];
+        Assert.Equal(ulong.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            identity.GetProperty("entityId").GetString());
+        Assert.Equal((ulong.MaxValue - 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            identity.GetProperty("partId").GetString());
+    }
+
+    [Fact]
+    public void Export_OmitsIdentityMapWhenInstanceRangesOverlap()
+    {
+        var catalog = CreateCatalog();
+        var first = new VisualizerDrawCommand(
+            new VisualizerResourceId(10), new VisualizerResourceId(20), Matrix4x4.Identity,
+            3, 0, 0, VisualizerRepresentation.Interactive, new VisualizerResourceId(30),
+            instanceCount: 1, firstInstance: 0,
+            entity: new VisualizerEntityId(1), partId: new VisualizerEntityPartId(1));
+        var duplicate = new VisualizerDrawCommand(
+            new VisualizerResourceId(10), new VisualizerResourceId(20), Matrix4x4.Identity,
+            3, 0, 0, VisualizerRepresentation.Near, new VisualizerResourceId(30),
+            instanceCount: 1, firstInstance: 0,
+            entity: new VisualizerEntityId(2), partId: new VisualizerEntityPartId(2));
+        var json = VisualizerFrameSubmissionExporter.Export(
+            new VisualizerFrame(View(), [first, duplicate]),
+            catalog,
+            new VisualizerFrameProvenance("source", 1));
+
+        using var document = JsonDocument.Parse(json);
+        Assert.False(document.RootElement.GetProperty("instances")[0].TryGetProperty("identityMap", out _));
+    }
+
+    [Fact]
     public void Export_OmitsIdentityMapWhenInstanceRangesDoNotCoverTheWholeBuffer()
     {
         var catalog = CreateCatalog();
