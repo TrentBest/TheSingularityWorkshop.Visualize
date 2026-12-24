@@ -256,13 +256,34 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
       depthStencilAttachment: { view: depthView, depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
     });
 
+    const batches = [];
+    for (const entry of resolved) {
+      const previous = batches[batches.length - 1];
+      const prior = previous?.entries[previous.entries.length - 1];
+      const command = entry.command;
+      const priorCommand = prior?.command;
+      const canBatch = prior && command.instanceResourceId !== null &&
+        priorCommand.instanceResourceId === command.instanceResourceId &&
+        entry.geometry.id === prior.geometry.id && entry.geometry.revision === prior.geometry.revision &&
+        entry.material.id === prior.material.id && entry.material.revision === prior.material.revision &&
+        command.indexCount === priorCommand.indexCount && command.firstIndex === priorCommand.firstIndex &&
+        command.baseVertex === priorCommand.baseVertex && command.representation === priorCommand.representation &&
+        command.worldTransform.every((value, index) => value === priorCommand.worldTransform[index]) &&
+        command.firstInstance === priorCommand.firstInstance + priorCommand.instanceCount &&
+        entry.instanceResource?.identityMap !== undefined && prior.instanceResource?.identityMap !== undefined;
+      if (canBatch) previous.entries.push(entry);
+      else batches.push({ entries: [entry] });
+    }
+
     let totalIndexCount = 0;
     let totalInstances = 0;
     let geometryUploadCount = 0;
     let instanceUploadCount = 0;
     const draws = [];
-    for (const entry of resolved) {
+    for (const batch of batches) {
+      const entry = batch.entries[0];
       const { command, commandIndex, geometry, material, instanceResource } = entry;
+      const instanceCount = batch.entries.reduce((sum, item) => sum + item.command.instanceCount, 0);
       const { buffers, uploaded } = uploadGeometry(geometry);
       if (uploaded) geometryUploadCount++;
       const instanced = instanceResource !== null;
@@ -280,16 +301,24 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
       pass.setVertexBuffer(0, buffers.vertexBuffer);
       if (instanced) pass.setVertexBuffer(1, instanceBuffer);
       pass.setIndexBuffer(buffers.indexBuffer, "uint32");
-      pass.drawIndexed(command.indexCount, command.instanceCount, command.firstIndex, command.baseVertex, command.firstInstance);
-      totalIndexCount += command.indexCount;
-      totalInstances += command.instanceCount;
+      pass.drawIndexed(command.indexCount, instanceCount, command.firstIndex, command.baseVertex, command.firstInstance);
+      totalIndexCount += batch.entries.reduce((sum, item) => sum + item.command.indexCount, 0);
+      totalInstances += instanceCount;
+      const instanceIdentities = instanced && instanceResource.identityMap
+        ? instanceResource.identityMap.slice(command.firstInstance, command.firstInstance + instanceCount)
+        : batch.entries.map(item => ({
+            entityId: item.command.entityId, partId: item.command.partId,
+            representation: item.command.representation
+          }));
       draws.push(Object.freeze({
-        commandIndex, indexCount: command.indexCount, instanceCount: command.instanceCount,
+        commandIndex, sourceCommandIndices: Object.freeze(batch.entries.map(item => item.commandIndex)),
+        indexCount: command.indexCount, instanceCount,
         geometryId: geometry.id, geometryRevision: geometry.revision,
         materialId: material.id, materialRevision: material.revision,
         instanceResourceId: command.instanceResourceId,
         entityId: command.entityId, partId: command.partId,
-        representation: command.representation, geometryUploaded: uploaded
+        representation: command.representation, instanceIdentities: Object.freeze(instanceIdentities),
+        geometryUploaded: uploaded
       }));
     }
     pass.end();
