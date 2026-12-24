@@ -101,7 +101,8 @@ document.querySelector("#cockpit").addEventListener("click",()=>{
 canvas.addEventListener("keydown",event=>{
  if(event.code==="Space"){
   event.preventDefault();
-  if(scene.playback?.current.playing){scene.pause();status.textContent="PLAYBACK PAUSED";}
+  if(!scene.playback){status.textContent="Load a replay before starting playback.";return;}
+  if(scene.playback.current.playing){scene.pause();status.textContent="PLAYBACK PAUSED";}
   else{scene.play();status.textContent="PLAYBACK RUNNING · recorded fixed-step states only";}
  }else if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
   if(!scene.playback)return;
