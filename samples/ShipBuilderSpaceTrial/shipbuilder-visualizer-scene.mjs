@@ -92,7 +92,8 @@ function stateFor(replay,playback){
  return {bodyOriginPositionWorldMeters:v3(0,0,0),orientationBodyToWorld:{x:0,y:0,z:0,w:1},bodyOriginLinearVelocityWorldMetersPerSecond:v3(0,0,0),angularVelocityWorldRadiansPerSecond:v3(0,0,0),stepIndex:t,elapsedTimeSeconds:t*.02};
 }
 export function createShipBuilderVisualizerSubmission({state,source,observerMode="chase",width=1280,height=720,stepIndex=0,frameRevision=stepIndex+1,observerRevision=stepIndex}){
- const q=state.orientationBodyToWorld,p=state.bodyOriginPositionWorldMeters;
+ const q=state.orientationBodyToWorld,position=state.bodyOriginPositionWorldMeters;
+ const p=Array.isArray(position)?position:[position.x,position.y,position.z];
  const rotation=rotationMatrix(q,p);
  const forward=rotate(q,[0,0,1]),up=rotate(q,[0,1,0]);
  const eye=observerMode==="cockpit"
