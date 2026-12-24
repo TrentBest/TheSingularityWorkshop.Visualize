@@ -22,6 +22,7 @@
 | `VisualizerFailureBoundaryTests.cs` | Missing material, geometry or instance resources fail before submission; backend failure propagates after exactly one submission. |
 | `VisualizerExecutionTests.cs` | Processing-group updates advance an owned frame context; cancellation of submission is observed on a later group update. |
 | `VisualizerFrameContractTests.cs` | Empty command frames and finite view data are accepted; non-finite observer positions, view/projection matrices and world transforms are rejected. |
+| `VisualizerFrameSequenceExporterTests.cs` | Deterministic SVG frame bytes and manifest, stable per-frame/sequence SHA-256, contiguous ordered indices, non-overlapping timing, source/renderer revision coherence, and fail-closed behavior for missing resources; output is an animatic, not playable video. |
 | `VisualizerFrameResolverTests.cs` | Frame resolution snapshots referenced resources, preserves command order and rejects missing resources, invalid index/base-vertex/instance ranges and null inputs. |
 | `VisualizerFrameResourcePlannerTests.cs` | Resource planning deduplicates references while preserving draw order; a resource revision changing during frame resolution is rejected. |
 | `VisualizerGeometryValidationTests.cs` | Geometry rejects non-finite positions, normals, texture coordinates and colors; finite data retains snapshot semantics. |
