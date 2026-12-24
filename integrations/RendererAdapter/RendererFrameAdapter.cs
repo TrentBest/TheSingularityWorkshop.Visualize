@@ -112,6 +112,28 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
             sourceFrame.SpatialUnit);
     }
 
+
+    /// <summary>
+    /// Materializes and adapts an already-selected immutable Renderer scene snapshot for one host observer.
+    /// </summary>
+    /// <remarks>
+    /// The snapshot producer remains responsible for running its authoritative observer/representation
+    /// evaluation and constructing the snapshot from the accepted result. This boundary stamps the
+    /// exact snapshot and host observer revisions onto the frame; it does not run policy or invent a view.
+    /// </remarks>
+    public RendererVisualizerFrame AdaptSnapshot(
+        RenderSceneSnapshot snapshot,
+        RenderView view,
+        string observerId,
+        long observerRevision)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentException.ThrowIfNullOrWhiteSpace(observerId);
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
+
+        return AdaptWithProvenance(snapshot.CreateFrame(view, observerId, observerRevision));
+    }
+
     private VisualizerResourceId MapResource(RenderResourceId sourceId, string resourceRole)
     {
         var mapped = _resourceIdMapper.Map(sourceId);
