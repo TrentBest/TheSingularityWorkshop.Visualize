@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1421">
+<title>Visualize — The Singularity Workshop</title>
+<style>
+:root{color-scheme:dark;--bg:#09131f;--panel:#122438;--panel2:#172d43;--line:#34516a;--ink:#eef6fc;--muted:#adc1d2;--mint:#82e5c2;--gold:#ffd18c;--blue:#93ceff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#23435c 0,transparent 48%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--blue)}a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.shell{width:min(1240px,100% - 36px);margin:auto}.brand{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0;border-bottom:1px solid #ffffff20}.brand img{width:min(290px,58vw);height:auto}.brand span,.eyebrow{color:var(--mint);font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.hero{padding:54px 0 30px;max-width:850px}.hero h1{font-size:clamp(2.4rem,6vw,5.2rem);line-height:.98;letter-spacing:-.055em;margin:12px 0 20px}.hero p{font-size:clamp(1.05rem,2vw,1.25rem);color:var(--muted);max-width:760px}.hero strong{color:var(--ink)}.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);gap:18px;align-items:stretch}.stage,.panel,.lab{background:linear-gradient(145deg,#152c42,#0e1d2c);border:1px solid var(--line);border-radius:18px;overflow:hidden}.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}.stage-head h2{font-size:1rem;margin:0}.status{border:1px solid #3f806d;border-radius:99px;color:var(--mint);padding:3px 10px;font-size:.76rem;font-weight:750}.stage iframe{display:block;width:100%;height:690px;border:0;background:#0b1421}.panel{padding:22px}.panel h2{margin:0 0 10px;font-size:1.25rem}.panel p,.lab p{color:var(--muted)}.steps{padding:0;list-style:none;counter-reset:step}.steps li{counter-increment:step;position:relative;padding:0 0 18px 42px;color:var(--muted)}.steps li:before{content:counter(step);position:absolute;left:0;top:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#21445a;color:var(--mint);font-weight:850}.steps strong{color:var(--ink)}.section{padding:46px 0 10px}.section h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:0 0 8px}.section>p{color:var(--muted);max-width:760px}.labs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 42px}.lab{padding:20px}.lab .eyebrow{letter-spacing:.1em}.lab h3{margin:8px 0}.lab p{min-height:76px}.lab a{font-weight:750}.truth{border-left:3px solid var(--gold);padding:14px 18px;background:#1b2b38;border-radius:0 12px 12px 0;color:var(--muted)}.truth strong{color:var(--ink)}footer{border-top:1px solid #ffffff20;padding:26px 0 34px;color:var(--muted);font-size:.88rem}footer img{display:block;width:220px;max-width:70%;height:auto;margin:12px 0}.build{font: .8rem ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.stage iframe{height:650px}.labs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.shell{width:min(100% - 24px,1240px)}.hero{padding-top:38px}.stage iframe{height:720px}.labs{grid-template-columns:1fr}.lab p{min-height:0}.brand{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
+<style id="singularity-jazz-hands-style">#singularity-jazz-hands{position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #f4cf78;border-radius:999px;background:rgba(10,14,25,.94);color:#ffe6a3;text-decoration:none;box-shadow:0 0 22px #f4cf7833;font:800 10px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.14em}#singularity-jazz-hands .hands{display:inline-block;font:normal 22px/1 system-ui,sans-serif;transform-origin:50% 70%;animation:singularity-jazz 1.8s ease-in-out infinite}@keyframes singularity-jazz{0%,100%{transform:rotate(-9deg) scale(1)}50%{transform:rotate(9deg) scale(1.12)}}@media(prefers-reduced-motion:reduce){#singularity-jazz-hands .hands{animation:none}}@media(max-width:520px){#singularity-jazz-hands{left:7px;bottom:7px}}</style>
+<link rel="stylesheet" href="docs/experience/visualize-cinematic.css">
+<link rel="stylesheet" href="docs/experience/visualize-lab-console.css">
+
+</head>
+<body>
+<section class="visualize-arrival" data-visualize-arrival role="dialog" aria-modal="true" aria-labelledby="visualize-arrival-title" hidden>
+  <div class="visualize-arrival-inner">
+    <div class="visualize-arrival-scene" aria-hidden="true">
+      <div class="visualize-arrival-scene-head"><span>VISUALIZE / EXECUTION LAB</span><span>FRAME 0001</span></div>
+      <div class="visualize-arrival-flow">
+        <div class="visualize-data-stack">
+          <div class="visualize-data-tile"><span>INPUT 01</span><strong>GEOMETRY</strong></div>
+          <div class="visualize-data-tile"><span>INPUT 02</span><strong>MATERIAL</strong></div>
+          <div class="visualize-data-tile"><span>INPUT 03</span><strong>INSTANCES</strong></div>
+        </div>
+        <div class="visualize-arrival-arrow">›</div>
+        <div class="visualize-frame"><div class="visualize-frame-mark"><div class="visualize-frame-core"></div></div><div class="visualize-frame-label">RENDER FRAME</div></div>
+        <div class="visualize-arrival-arrow">›</div>
+        <div class="visualize-output-stack">
+          <div class="visualize-output-tile"><span>PATH A</span><strong>CPU / SVG</strong></div>
+          <div class="visualize-output-tile"><span>PATH B</span><strong>WEBGPU</strong></div>
+          <div class="visualize-output-tile"><span>PATH C</span><strong>VULKAN</strong></div>
+        </div>
+      </div>
+      <div class="visualize-scene-foot"><span>DATA → FRAME</span><span>HOST-OWNED PRESENTATION</span><span>EXECUTION IS OBSERVABLE</span></div>
+    </div>
+    <div class="visualize-arrival-copy">
+      <div class="visualize-arrival-kicker">The Singularity Workshop · Visualization Laboratory</div>
+      <div class="visualize-arrival-progress" data-arrival-progress>01 / 05 · ARRIVAL</div>
+      <h1 id="visualize-arrival-title" data-arrival-title>Make the invisible work visible.</h1>
+      <p class="visualize-arrival-caption" data-arrival-caption aria-live="polite">Welcome to Visualize, the Workshop's Visualization Laboratory. This is where selected presentation work becomes an inspectable frame—not where the world decides what it means.</p>
+      <a class="visualize-arrival-proof" data-arrival-evidence href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/build.yml" hidden>Inspect verified Vulkan pixel proofs ↗</a>
+      <div class="visualize-arrival-controls">
+        <button class="primary" type="button" data-arrival-next>Continue the story</button>
+        <button type="button" data-arrival-skip>Skip / Explore now</button>
+      </div>
+      <p class="visualize-arrival-note">Silent cinematic · captions carry the full story · no autoplay audio · Escape skips to exploration</p>
+    </div>
+  </div>
+</section>
+
+<div class="console-shell">
+<header class="console-topbar">
+  <a class="brand-mark" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize" aria-label="Visualize repository home">
+    <img src="docs/assets/moniker.svg" alt="The Singularity Workshop">
+    <span><b>VISUALIZE</b><small>EXECUTION LABORATORY</small></span>
+  </a>
+  <div class="topbar-readout"><span class="live-dot"></span><span>EXPERIMENTAL SYSTEMS ONLINE</span><span class="topbar-divider">/</span><span>DATA → FRAME → OBSERVATION</span></div>
+  <button class="visualize-arrival-replay" type="button" data-arrival-replay hidden>Replay arrival ↺</button>
+</header>
+<main class="lab-console" aria-label="Visualize interactive laboratory">
+  <nav class="instrument-rail" aria-label="Select an experiment">
+    <div class="rail-heading"><span class="eyebrow">INSTRUMENTS</span><span class="rail-count">06</span></div>
+    <button class="instrument active" type="button" data-lab-select="primitive" aria-pressed="true">
+      <span class="instrument-number">01</span><span class="instrument-copy"><b>Primitive Lab</b><small>SVG · Direct manipulation</small></span><span class="instrument-arrow">↗</span>
+    </button>
+    <button class="instrument" type="button" data-lab-select="array" aria-pressed="false">
+      <span class="instrument-number">02</span><span class="instrument-copy"><b>Array Workload</b><small>WebGPU · Instance data</small></span><span class="instrument-arrow">↗</span>
+    </button>
+    <button class="instrument" type="button" data-lab-select="soldier" aria-pressed="false">
+      <span class="instrument-number">03</span><span class="instrument-copy"><b>Soldier Field</b><small>WebGPU · Procedural geometry</small></span><span class="instrument-arrow">↗</span>
+    </button>
+    <button class="instrument" type="button" data-lab-select="starbase" aria-pressed="false">
+      <span class="instrument-number">04</span><span class="instrument-copy"><b>Starbase 01</b><small>WebGPU · Orbital survey</small></span><span class="instrument-arrow">↗</span>
+    </button>
+    <button class="instrument" type="button" data-lab-select="fighter" aria-pressed="false">
+      <span class="instrument-number">05</span><span class="instrument-copy"><b>Fighter Space Trial</b><small>Visualize · Physics replay · Cockpit</small></span><span class="instrument-arrow">↗</span>
+    </button>
+    <button class="instrument" type="button" data-lab-select="lighting" aria-pressed="false">
+      <span class="instrument-number">06</span><span class="instrument-copy"><b>Surface &amp; Light</b><small>Browser · Normals study</small></span><span class="instrument-arrow">↗</span>
+    </button>
+    <div class="rail-foot">
+      <span class="eyebrow">THE WORKSHOP</span>
+      <a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/ARCHITECTURE.md">Architecture ↗</a>
+      <a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/GALLERY.md">Proof gallery ↗</a>
+      <a href="https://github.com/TrentBest/StoryBuilder">StoryBuilder ↗</a>
+    </div>
+  </nav>
+  <section class="experiment-bay" id="primitive-lab" aria-label="Active experiment">
+    <div class="bay-head">
+      <div class="bay-title"><span class="eyebrow" id="experiment-index">EXPERIMENT 01 / 06</span><h1 id="experiment-title">Primitive Lab</h1><p id="experiment-description">Change the inputs. Watch structured work become visible output.</p></div>
+      <div class="bay-actions"><span class="execution-tag" id="execution-tag">BROWSER SVG</span><a id="open-experiment" href="samples/PrimitiveGallery/index.html" target="_blank" rel="noopener">Open standalone ↗</a></div>
+    </div>
+    <div class="viewport-frame">
+      <div class="viewport-chrome"><span><i></i><i></i><i></i></span><span id="viewport-label">LIVE EXPERIMENT / PRIMITIVE GALLERY</span><span>HOST VIEW</span></div>
+      <iframe id="lab-frame" src="samples/PrimitiveGallery/index.html" title="Interactive SVG primitive experiment" loading="eager" allow="fullscreen"></iframe>
+    </div>
+    <div class="bay-foot"><span id="experiment-hint">Adjust primitive type, count, spread, and colour inside the experiment.</span><span class="keyboard-hint">SELECT AN INSTRUMENT TO SWITCH EXECUTION</span></div>
+  </section>
+  <aside class="evidence-rail" aria-label="Execution and evidence">
+    <section class="evidence-block">
+      <div class="eyebrow">EXECUTION PROFILE</div>
+      <div class="profile-symbol" aria-hidden="true"><span>◈</span><i></i></div>
+      <h2 id="profile-title">Browser-side SVG</h2>
+      <p id="profile-description">A direct-manipulation JavaScript experiment. Data changes rebuild SVG elements in the visitor's browser.</p>
+      <div class="profile-facts"><div><span>EXECUTOR</span><b id="profile-executor">Browser / JavaScript</b></div><div><span>OUTPUT</span><b id="profile-output">SVG DOM</b></div><div><span>HARDWARE CLAIM</span><b id="profile-hardware">None</b></div></div>
+    </section>
+    <section class="evidence-block proof-block">
+      <div class="eyebrow">VERIFIED EVIDENCE</div>
+      <h2>Pixels have provenance.</h2>
+      <p>The CPU retained-image compositor now has a deterministic, seven-case contract suite. Separately, the native Vulkan path verifies indexed drawing, depth, and same-queue compute-to-render pixels on Mesa lavapipe. These are distinct proof paths—not a claim of GPU-resident bucket composition or a live host surface.</p>
+      <a class="proof-link" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/49479450672">Inspect verified compositor + build proof ↗</a>
+      <a class="proof-secondary" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/UML/VisualizerRetainedImageCompositor.cs.md">Inspect the retained-image contract →</a>
+      <a class="proof-secondary" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/samples/VulkanTransferProof/README.md">Read the Vulkan proof guide →</a>
+      <a class="proof-secondary" href="samples/ShallowWaterObservation/">Inspect Physics shallow-water observation →</a>
+      <span class="proof-stamp">CPU REFERENCE + SOFTWARE VULKAN · CORRECTNESS ONLY</span>
+    </section>
+    <section class="evidence-block boundary-block">
+      <div class="eyebrow">BOUNDARY CONDITIONS</div>
+      <p><b>Renderer</b> resolves observer-relative work and draw selection. <b>Visualize</b> adapts and executes that work. This browser page is not the live C# host.</p>
+      <a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/docs/FSM_API_BOUNDARY.md">Inspect the contract boundary →</a>
+    </section>
+  </aside>
+</main>
+<section class="section shell" aria-labelledby="frame-sequence-title">
+  <div class="eyebrow">Creator pipeline · new proof</div>
+  <h2 id="frame-sequence-title">Frames before film.</h2>
+  <p>Inspect five real SVG frames emitted by the deterministic Visualize frame-sequence exporter, including per-frame hashes and the sequence manifest.</p>
+  <p><a href="samples/FrameSequenceProof/">Open the frame-sequence proof →</a></p>
+  <p class="truth"><strong>Evidence boundary:</strong> authored CPU/SVG fixture; not live Experience capture, not physical-GPU output, and not encoded video.</p>
+</section>
+
+<footer class="console-footer">
+  <div><b>THE SINGULARITY WORKSHOP</b><span>Visualize presents the world; it does not own the world's meaning.</span></div>
+  <a class="build" id="buildInfo" href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions" target="_blank" rel="noopener">Build provenance is supplied by the Pages workflow ↗</a>
+  <div class="footer-links"><a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize">Repository</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions">Build evidence</a></div>
+</footer>
+<div class="historical-evidence" aria-label="Historical proof runs">
+  <a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47723270521">Historical compute-to-render proof</a>
+  <a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/47727240226">Historical pixel proof</a>
+</div>
+</div>
+<script>
+fetch("build-info.json").then(r=>r.ok?r.json():null).then(info=>{if(info){const readout=document.getElementById("buildInfo");readout.textContent="Pages artifact · "+info.branch+" · "+info.commit.slice(0,12)+" · "+info.builtAt+" ↗";if(info.runUrl)readout.href=info.runUrl;}}).catch(()=>{});
+</script>
+
+<script defer src="docs/experience/visualize-lab-console.js"></script>
+<a id="singularity-jazz-hands" href="https://github.com/TrentBest/StoryBuilder" aria-label="Jazz hands: explore the connected repository story"><span class="hands" aria-hidden="true">👐</span><span>JAZZ HANDS</span></a>
+<script defer src="docs/experience/visualize-cinematic.js"></script>
+</body>
+</html>
