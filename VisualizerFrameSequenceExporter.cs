@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using TheSingularityWorkshop.Visualize.GPU;
 
 namespace TheSingularityWorkshop.Visualize;
 
@@ -169,7 +168,7 @@ public static class VisualizerFrameSequenceExporter
         var ordered = inputs.ToArray();
         if (ordered.Length == 0) throw new ArgumentException("At least one frame is required.", nameof(inputs));
 
-        var first = ordered[0];
+        var first = ordered[0] ?? throw new ArgumentException("Frame input 0 is null.", nameof(inputs));
         for (var i = 0; i < ordered.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -191,7 +190,8 @@ public static class VisualizerFrameSequenceExporter
         foreach (var input in ordered)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var snapshot = SnapshotResources(input.Frame, input.Resources);\n            var svg = backend.BuildSvg(input.Frame, snapshot, cancellationToken);
+            var snapshot = SnapshotResources(input.Frame, input.Resources);
+            var svg = backend.BuildSvg(input.Frame, snapshot, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var bytes = Encoding.UTF8.GetBytes(svg);
             frames.Add(new VisualizerFrameSequenceFrame(
