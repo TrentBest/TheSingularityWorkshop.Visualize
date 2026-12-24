@@ -43,7 +43,7 @@ and [ShipBuilder issue #11](https://github.com/TrentBest/SingularityShipBuilder/
 
 ## Fighter visitor page
 
-Open `index.html` from the Visualize Pages deployment. It uses the existing
+Open `index.html` from the Visualize Pages deployment. The page links directly to the generated `vessel-space-trial-replay` Actions artifact in [ShipBuilder run #319](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352); download the JSON from that run and load it in the visitor page. It uses the existing
 `createVisualizerBrowserRuntime` and Visualize WebGPU backend. The viewer
 accepts a generated ShipBuilder replay JSON file, validates its source pins
 and fixed-step state sequence, and then submits authored blockout geometry

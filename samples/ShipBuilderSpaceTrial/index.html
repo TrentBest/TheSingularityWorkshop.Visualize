@@ -9,7 +9,7 @@ main{width:min(1440px,100% - 32px);margin:auto;padding:28px 0 40px}
 h1{font-size:clamp(30px,5vw,58px);font-weight:500;letter-spacing:.06em;margin:8px 0}
 p{color:#a9bdc9;max-width:85ch}.frame{border:1px solid #315064;background:#06121dcc;box-shadow:0 24px 90px #0009;padding:12px}
 canvas{display:block;width:100%;aspect-ratio:16/9;background:#02070d;border:1px solid #294759}canvas:focus-visible{outline:3px solid #80d9e5;outline-offset:3px}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 2px}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 2px}.artifact{color:#b8dce5;border-bottom:1px solid #456779;text-decoration:none;padding:8px 2px;font:12px ui-monospace,monospace}
 button,input{font:inherit;color:inherit;background:#0b1b28;border:1px solid #456779;padding:10px 12px}
 button{cursor:pointer;background:#173447}button:disabled{opacity:.45}
 input[type=file]{max-width:100%;flex:1}
@@ -23,7 +23,7 @@ dt{color:#86a6b7}dd{margin:0 0 10px;font:12px ui-monospace,monospace;overflow-wr
 <h1>FIGHTER SPACE TRIAL</h1>
 <p>Board the flight record. The exterior and cockpit views follow the recorded ShipBuilder body-origin transforms. Flight motion is supplied by the Physics-backed replay; the fighter blockout is authored visualization geometry, not geometry inferred from component IDs.</p>
 <div class="frame"><canvas id="surface" width="1280" height="720" tabindex="0" aria-keyshortcuts="Space ArrowLeft ArrowRight C V" aria-label="Visualize WebGPU fighter space trial. Focus this view for keyboard shortcuts."></canvas>
-<div class="controls"><input id="replay" type="file" accept=".json,application/json" aria-label="Load Physics-backed ShipBuilder replay"><button id="load">Load replay</button><button id="load-fixture">Load bundled proof replay</button><button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><button id="chase">Exterior chase</button><button id="cockpit">Cockpit</button></div>
+<div class="controls"><a class="artifact" href="https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352" target="_blank" rel="noreferrer">OPEN GENERATED REPLAY ARTIFACT ↗</a><input id="replay" type="file" accept=".json,application/json" aria-label="Load Physics-backed ShipBuilder replay"><button id="load">Load replay</button><button id="load-fixture">Load bundled proof replay</button><button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><button id="chase">Exterior chase</button><button id="cockpit">Cockpit</button></div>
 <div class="controls"><input id="seek" type="range" min="0" max="0" value="0" step="1" disabled><span id="step">No replay loaded</span></div><p>Keyboard: focus the viewport, then Space to play/pause, ← / → to step, C for chase, V for cockpit. The bundled excerpt proves one recorded step; <a href="https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352" target="_blank" rel="noopener">download the full 250-step Physics replay artifact</a> for playback.</p>
 <div id="status" role="status">INITIALIZING VISUALIZE WEBGPU RUNTIME… Select a ShipBuilder vessel-space-trial JSON replay to begin.</div></div>
 <div class="grid"><section><h2>Flight record</h2><p>Replay frames are validated against the pinned vessel/propulsion revisions and fixed-step sequence. Play advances through recorded Physics states; this viewer does not integrate forces or invent a flight path.</p></section>
