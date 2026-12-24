@@ -119,7 +119,7 @@ public static class VisualizerFrameSubmissionExporter
                 materials.Add(ToMaterial(command.Material.Value, draw.Material));
             if (draw.Instances is not null && instanceIds.Add(command.Instances.Value))
             {
-                var identityMap = BuildIdentityMap(command.Instances.Value, draw.Instances.Instances.Count, frame.Commands);
+                var identityMap = BuildIdentityMap(command.Instances, draw.Instances.Instances.Count, frame.Commands);
                 instances.Add(ToInstances(command.Instances.Value, draw.Instances, identityMap));
             }
         }
