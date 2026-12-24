@@ -54,7 +54,7 @@ const scene=createShipBuilderFlightPreview({
 });
 try{
  await scene.initialize();
- status.textContent="VISUALIZE RUNTIME READY. Load the bundled proof replay or a full ShipBuilder replay.";
+ status.textContent="VISUALIZE RUNTIME READY. Loading the bundled Physics proof frame…";
 }catch(e){status.textContent="INITIALIZATION FAILED: "+(e?.message??e);}
 async function acceptReplay(json){
  const replay=await scene.loadReplay(json);
@@ -73,13 +73,19 @@ load.addEventListener("click",async()=>{
  try{await acceptReplay(await file.text());}
  catch(e){status.textContent="REPLAY REJECTED: "+(e?.message??e);}
 });
+async function loadBundledFixture(){
+ const response=await fetch("./generated-replay-excerpt.json");
+ if(!response.ok)throw new Error("Bundled replay fixture returned HTTP "+response.status);
+ await acceptReplay(await response.text());
+}
 loadFixture.addEventListener("click",async()=>{
- try{
-  const response=await fetch("./generated-replay-excerpt.json");
-  if(!response.ok)throw new Error("Bundled replay fixture returned HTTP "+response.status);
-  await acceptReplay(await response.text());
- }catch(e){status.textContent="FIXTURE LOAD FAILED: "+(e?.message??e);}
+ try{await loadBundledFixture();}
+ catch(e){status.textContent="FIXTURE LOAD FAILED: "+(e?.message??e);}
 });
+if(!scene.playback){
+ try{await loadBundledFixture();}
+ catch(e){status.textContent="BUNDLED REPLAY FAILED: "+(e?.message??e);}
+}
 play.addEventListener("click",()=>{scene.play();status.textContent="PLAYBACK RUNNING · recorded fixed-step states only";});
 pause.addEventListener("click",()=>{scene.pause();status.textContent="PLAYBACK PAUSED";});
 seek.addEventListener("input",()=>{
