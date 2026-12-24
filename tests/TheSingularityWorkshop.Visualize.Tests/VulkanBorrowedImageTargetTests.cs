@@ -57,6 +57,11 @@ public sealed class VulkanBorrowedImageTargetTests
         var wrongImage = new TestLease(isUsable: true, expectedImageIndex: 1);
         Assert.Throws<InvalidOperationException>(() =>
             (CreateTarget() with { AcquisitionLease = wrongImage }).Validate());
+
+        var target = CreateTarget();
+        var wrongGeneration = new TestLease(isUsable: true, expectedGeneration: new object());
+        Assert.Throws<InvalidOperationException>(() =>
+            (target with { AcquisitionLease = wrongGeneration }).Validate());
     }
 
     [Fact]
@@ -70,14 +75,21 @@ public sealed class VulkanBorrowedImageTargetTests
             (CreateTarget() with { RuntimeLayout = ImageLayout.Undefined }).Validate());
     }
 
-    private sealed class TestLease(bool isUsable, uint expectedImageIndex = 0) : IVulkanBorrowedImageLease
+    private sealed class TestLease(
+        bool isUsable,
+        uint expectedImageIndex = 0,
+        object? expectedGeneration = null) : IVulkanBorrowedImageLease
     {
         public bool IsUsableFor(object swapchainGeneration, uint imageIndex) =>
-            isUsable && imageIndex == expectedImageIndex;
+            isUsable &&
+            imageIndex == expectedImageIndex &&
+            (expectedGeneration is null || ReferenceEquals(swapchainGeneration, expectedGeneration));
     }
 
-    private static VulkanBorrowedImageTarget CreateTarget() =>
-        new(
+    private static VulkanBorrowedImageTarget CreateTarget()
+    {
+        var generation = new object();
+        return new VulkanBorrowedImageTarget(
             new Image { Handle = 1 },
             Format.R8G8B8A8Unorm,
             new Extent2D(128, 128),
@@ -86,9 +98,10 @@ public sealed class VulkanBorrowedImageTargetTests
             LevelCount: 1,
             BaseArrayLayer: 0,
             LayerCount: 1,
-            SwapchainGeneration: new object(),
+            SwapchainGeneration: generation,
             ImageIndex: 0,
-            AcquisitionLease: new TestLease(isUsable: true),
+            AcquisitionLease: new TestLease(isUsable: true, expectedGeneration: generation),
             QueueFamilyIndex: 2,
             RuntimeLayout: ImageLayout.ColorAttachmentOptimal);
+    }
 }
