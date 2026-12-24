@@ -24,7 +24,7 @@ From the Visualize repository root:
 node --test samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs
 ```
 
-The same test is included in the existing Visualize build workflow.
+The same test is included in the existing Visualize build workflow. `generated-replay-excerpt.json` is the first recorded step retained from the actual 250-step ShipBuilder CI artifact (run [51493628352](https://github.com/TrentBest/SingularityShipBuilder/actions/runs/51493628352), artifact `vessel-space-trial-replay`, SHA-256 `4f9eb83bed509d88833e3cc4371e280579964e95cb5f7afcdcd099999ff21cf4`). The excerpt keeps the original source pins, vessel identity, propulsion selection, environment, initial state, and an unchanged achieved step; it is not a hand-authored motion fixture.
 
 ## Scope boundary
 
