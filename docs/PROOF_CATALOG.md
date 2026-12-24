@@ -10,6 +10,8 @@ This catalog distinguishes executable evidence from product capability. Each ent
 | [WPF / Direct3D 12 proof](../samples/WpfD3D12Proof/README.md) | Windows native child surface, D3D12 device/queue/swap-chain lifecycle, clear/present, resize recreation | Exploratory only. No indexed geometry, array-first uploads, compute-to-render, hardware capture, or performance result. It is not a backend selection. |
 | [Vulkan transfer proof](../samples/VulkanTransferProof/README.md) | Laboratories specimen identity → Visualize scene/frame/resource/workload contracts → Vulkan indexed/instanced rendering, compute-to-render, depth ordering, readback/PNG validation, manifest | Mesa lavapipe software Vulkan correctness evidence. It is not physical-GPU performance, calibrated scientific visualization, or host-window presentation. The scientific specimen is illustrative, not measurement or safety evidence. |
 
+| [Frame sequence proof](../samples/FrameSequenceProof/README.md) | Production `VisualizerFrameSequenceExporter` → existing `SvgVisualizerBackend` → five SVG frame payloads + manifest + per-frame/sequence SHA-256 | Authored fixture and CPU/SVG only; not Experience capture, physical-GPU output, or encoded video. |
+
 ## CPU/SVG manifestation and scene contracts
 
 | Harness | Primary contract | Evidence boundary |
