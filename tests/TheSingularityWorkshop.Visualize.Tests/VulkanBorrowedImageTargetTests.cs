@@ -48,6 +48,18 @@ public sealed class VulkanBorrowedImageTargetTests
     }
 
     [Fact]
+    public void Validate_RejectsAReleasedOrMismatchedHostLease()
+    {
+        var released = new TestLease(isUsable: false);
+        Assert.Throws<InvalidOperationException>(() =>
+            (CreateTarget() with { AcquisitionLease = released }).Validate());
+
+        var wrongImage = new TestLease(isUsable: true, expectedImageIndex: 1);
+        Assert.Throws<InvalidOperationException>(() =>
+            (CreateTarget() with { AcquisitionLease = wrongImage }).Validate());
+    }
+
+    [Fact]
     public void Validate_RejectsMissingLeaseGenerationAndUndefinedRuntimeLayout()
     {
         Assert.Throws<ArgumentNullException>(() =>
@@ -56,6 +68,12 @@ public sealed class VulkanBorrowedImageTargetTests
             (CreateTarget() with { AcquisitionLease = null! }).Validate());
         Assert.Throws<ArgumentException>(() =>
             (CreateTarget() with { RuntimeLayout = ImageLayout.Undefined }).Validate());
+    }
+
+    private sealed class TestLease(bool isUsable, uint expectedImageIndex = 0) : IVulkanBorrowedImageLease
+    {
+        public bool IsUsableFor(object swapchainGeneration, uint imageIndex) =>
+            isUsable && imageIndex == expectedImageIndex;
     }
 
     private static VulkanBorrowedImageTarget CreateTarget() =>
@@ -70,7 +88,7 @@ public sealed class VulkanBorrowedImageTargetTests
             LayerCount: 1,
             SwapchainGeneration: new object(),
             ImageIndex: 0,
-            AcquisitionLease: new object(),
+            AcquisitionLease: new TestLease(isUsable: true),
             QueueFamilyIndex: 2,
             RuntimeLayout: ImageLayout.ColorAttachmentOptimal);
 }
