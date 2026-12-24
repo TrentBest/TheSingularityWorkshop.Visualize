@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using TheSingularityWorkshop.Visualize.GPU;
 
 namespace TheSingularityWorkshop.Visualize;
 
@@ -190,7 +191,7 @@ public static class VisualizerFrameSequenceExporter
         foreach (var input in ordered)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var svg = backend.BuildSvg(input.Frame, input.Resources, cancellationToken);
+            var snapshot = SnapshotResources(input.Frame, input.Resources);\n            var svg = backend.BuildSvg(input.Frame, snapshot, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var bytes = Encoding.UTF8.GetBytes(svg);
             frames.Add(new VisualizerFrameSequenceFrame(
@@ -221,6 +222,59 @@ public static class VisualizerFrameSequenceExporter
             first.SourceSceneId, first.SourceSessionId, first.SourceRevision,
             first.RendererRevision, capabilities.BackendName, capabilities.ApiName,
             Array.AsReadOnly(frames.ToArray()), manifestJson, sequenceDigest);
+    }
+
+    private static VisualizerResourceCatalog SnapshotResources(
+        VisualizerFrame frame,
+        IVisualizerResourceProvider resources)
+    {
+        var resolved = VisualizerFrameResolver.Resolve(frame, resources);
+        var snapshot = new VisualizerResourceCatalog();
+        var geometryRevisions = new Dictionary<VisualizerResourceId, ulong>();
+        var materialRevisions = new Dictionary<VisualizerResourceId, ulong>();
+        var instanceRevisions = new Dictionary<VisualizerResourceId, ulong>();
+
+        foreach (var draw in resolved)
+        {
+            var command = draw.Command;
+            if (geometryRevisions.TryGetValue(command.Geometry, out var geometryRevision))
+            {
+                if (geometryRevision != draw.Geometry.Revision)
+                    throw new InvalidOperationException($"Geometry resource {command.Geometry.Value} changed revision while the frame was being snapshotted.");
+            }
+            else
+            {
+                geometryRevisions.Add(command.Geometry, draw.Geometry.Revision);
+                snapshot.SetGeometry(command.Geometry, draw.Geometry);
+            }
+
+            if (materialRevisions.TryGetValue(command.Material, out var materialRevision))
+            {
+                if (materialRevision != draw.Material.Revision)
+                    throw new InvalidOperationException($"Material resource {command.Material.Value} changed revision while the frame was being snapshotted.");
+            }
+            else
+            {
+                materialRevisions.Add(command.Material, draw.Material.Revision);
+                snapshot.SetMaterial(command.Material, draw.Material);
+            }
+
+            if (command.Instances.IsValid && draw.Instances is not null)
+            {
+                if (instanceRevisions.TryGetValue(command.Instances, out var instanceRevision))
+                {
+                    if (instanceRevision != draw.Instances.Revision)
+                        throw new InvalidOperationException($"Instance resource {command.Instances.Value} changed revision while the frame was being snapshotted.");
+                }
+                else
+                {
+                    instanceRevisions.Add(command.Instances, draw.Instances.Revision);
+                    snapshot.SetInstances(command.Instances, draw.Instances);
+                }
+            }
+        }
+
+        return snapshot;
     }
 
     private static string ComputeSequenceDigest(
