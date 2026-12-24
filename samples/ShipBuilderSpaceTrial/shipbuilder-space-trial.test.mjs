@@ -62,7 +62,7 @@ test("rejects unknown schema, stale vessel pins, and invalid numeric state", () 
 });
 
 test("rejects gaps in the achieved-state sequence and non-normalized orientation", () => {
-  const gap=fixture(); gap.steps[1].state.stepIndex=3;
+  const gap=fixture(); gap.steps[1].state.stepIndex=3; gap.steps[1].state.elapsedTimeSeconds=3*gap.fixedTimeStepSeconds;
   assert.throws(()=>parseShipBuilderSpaceTrialReplay(gap),/contiguous/);
   const badQuaternion=fixture(); badQuaternion.steps[0].state.orientationBodyToWorld.w=2;
   assert.throws(()=>parseShipBuilderSpaceTrialReplay(badQuaternion),/normalized/);
