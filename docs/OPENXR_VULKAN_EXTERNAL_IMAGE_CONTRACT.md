@@ -22,10 +22,10 @@ For each swapchain image index, the host must preserve OpenXR's order:
 3. The host resolves the enumerated `VkImage` for that exact swapchain generation and index, then lends it to Visualize for the bounded render operation.
 4. Visualize submits all commands that reference the image on the Vulkan queue specified by the OpenXR graphics binding. The first implementation waits for its submission fence before returning success.
 5. Visualize restores the runtime-required image layout and queue ownership before reporting completion.
-6. Only after all graphics commands referencing the image have completed may MyVR call `xrReleaseSwapchainImage`.
+6. Core OpenXR requires the host to release after it is done submitting commands that reference the image. Visualize v1 deliberately uses the stricter rule of waiting for its completion fence before returning success, so MyVR releases only after GPU completion. This conservative first implementation avoids an unproven asynchronous handoff; it is not a claim that core OpenXR universally requires a CPU fence wait before every release.
 7. MyVR prepares the projection view(s) from the released image(s), submits the layer through `xrEndFrame`, and retains all session/frame authority.
 
-The core OpenXR rendering specification explicitly requires acquire before building command buffers that reference a swapchain image, a successful wait before writing, and release after commands referencing the image have been submitted/completed. See the [OpenXR rendering specification, Swapchain Image Management](https://github.com/KhronosGroup/OpenXR-Docs/blob/main/specification/sources/chapters/rendering.adoc).
+The core OpenXR rendering specification explicitly requires acquire before building command buffers that reference a swapchain image, a successful wait before writing, and release after the application is done submitting commands that reference the image. It separately requires all such submitted commands to have completed before destroying the swapchain. Visualize v1 intentionally waits for completion before release as a conservative first contract. See the [OpenXR rendering specification, Swapchain Image Management](https://github.com/KhronosGroup/OpenXR-Docs/blob/main/specification/sources/chapters/rendering.adoc).
 
 ## Borrowed external-image descriptor
 
