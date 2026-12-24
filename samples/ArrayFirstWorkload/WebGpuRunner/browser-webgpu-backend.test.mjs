@@ -63,6 +63,20 @@ function fixture({ revision = 1, instanceResourceId = null } = {}) {
   });
 }
 
+function batchedFixture() {
+  const value = JSON.parse(JSON.stringify(fixture({ instanceResourceId: 33 })));
+  const source = value.commands[2];
+  value.commands = [
+    { ...source, instanceCount: 1, firstInstance: 0, entityId: 51, partId: 52 },
+    { ...source, instanceCount: 1, firstInstance: 1, entityId: 61, partId: 62 }
+  ];
+  value.instances[0].identityMap = [
+    { entityId: 51, partId: 52, representation: "interactive" },
+    { entityId: 61, partId: 62, representation: "interactive" }
+  ];
+  return parseVisualizerBrowserSubmission(value);
+}
+
 function fakeGpu() {
   const buffers = [];
   const textures = [];
@@ -203,6 +217,23 @@ test("renders instanced commands and reuses their revisioned instance buffer", (
   assert.equal(gpu.submissions.length, 2);
   backend.dispose();
   assert.ok(gpu.buffers.some(buffer => buffer.descriptor.label === "visualize-instances-33" && buffer.destroyed));
+});
+
+test("batches adjacent compatible instances while preserving per-instance semantic identity", () => {
+  const gpu = fakeGpu();
+  const backend = createVisualizerWebGpuBackend({ device: gpu.device, context: gpu.context, format: "rgba8unorm" });
+  const result = backend.render(batchedFixture());
+
+  assert.deepEqual(gpu.draws, [[3, 2, 0, 0, 0]]);
+  assert.equal(result.drawCalls, 1);
+  assert.equal(result.totalInstances, 2);
+  assert.deepEqual(result.draws[0].sourceCommandIndices, [0, 1]);
+  assert.deepEqual(result.draws[0].instanceIdentities, [
+    { entityId: 51, partId: 52, representation: "interactive" },
+    { entityId: 61, partId: 62, representation: "interactive" }
+  ]);
+  assert.equal(result.draws[0].entityId, 51);
+  assert.equal(result.draws[0].partId, 52);
 });
 
 test("requires a parsed immutable snapshot", () => {
