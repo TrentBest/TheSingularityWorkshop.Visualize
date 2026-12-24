@@ -8,7 +8,7 @@ const q = {x:0,y:0,z:0,w:1};
 const state = (stepIndex, elapsedTimeSeconds) => ({
   stepIndex, elapsedTimeSeconds,
   bodyOriginPositionWorldMeters:v(stepIndex,0,0),
-  orientationBodyToWorld:q,
+  orientationBodyToWorld:{...q},
   bodyOriginLinearVelocityWorldMetersPerSecond:v(1,0,0),
   angularVelocityWorldRadiansPerSecond:v()
 });
