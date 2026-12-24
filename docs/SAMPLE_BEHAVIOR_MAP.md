@@ -57,6 +57,17 @@ Procedural geometry emits metre-scale, right-handed (+X right, +Y up, +Z forward
 
 The camera helper explicitly is not a player spawn or Physics trajectory. The tests validate camera path behavior and deterministic geometry contracts; they do not establish collision, flight dynamics, docking, multiplayer or a full interactive station interior.
 
+### FrameSequenceProof — deterministic SVG animatic producer
+
+**Sources**
+- `samples/FrameSequenceProof/FrameSequenceProof.csproj`
+- `samples/FrameSequenceProof/Program.cs`
+- `samples/FrameSequenceProof/index.html`
+
+The .NET 10 proof creates five explicitly authored scene frames, pins one fixture scene/session/source revision and renderer revision, and passes each frame through the production `VisualizerFrameSequenceExporter`. That producer snapshots logical resources, renders with the existing CPU `SvgVisualizerBackend`, emits five SVG payloads and a versioned manifest with per-frame and ordered sequence SHA-256 digests. The Pages viewer reads the generated manifest and displays the exact SVG files.
+
+**Evidence boundary:** authored fixture data only. It is not an Experience observation, Model Railway recording, ambient viewport capture, GPU framebuffer, or playable video. It proves deterministic CPU/SVG sequence packaging and provenance validation only.
+
 ## Native and SVG proof surfaces
 
 | Surface | What the source demonstrates | What it does not establish |
