@@ -19,6 +19,7 @@ on:
       - master
     paths:
       - "index.html"
+      - "VisualizerFrameSequenceExporter.cs"
       - "assets/**"
       - "docs/**"
       - "samples/**"
