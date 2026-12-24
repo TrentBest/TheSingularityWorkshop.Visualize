@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050b13"><title>ShipBuilder — Fighter Space Trial</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;background:#050b13;color:#e8f1f7}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#142b3b,#050b13 72%)}
+main{width:min(1440px,100% - 32px);margin:auto;padding:28px 0 40px}
+.kicker{font:11px ui-monospace,monospace;letter-spacing:.24em;color:#8fb7c7;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,58px);font-weight:500;letter-spacing:.06em;margin:8px 0}
+p{color:#a9bdc9;max-width:85ch}.frame{border:1px solid #315064;background:#06121dcc;box-shadow:0 24px 90px #0009;padding:12px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#02070d;border:1px solid #294759}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 2px}
+button,input{font:inherit;color:inherit;background:#0b1b28;border:1px solid #456779;padding:10px 12px}
+button{cursor:pointer;background:#173447}button:disabled{opacity:.45}
+input[type=file]{max-width:100%;flex:1}
+input[type=range]{flex:1;min-width:130px;padding:0}
+#status{white-space:pre-wrap;overflow-wrap:anywhere;background:#091522;border-left:2px solid #68aeba;padding:12px;color:#c6dce4;font:12px/1.6 ui-monospace,monospace}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:16px;margin-top:16px}.readout{border:1px solid #294759;background:#081522;padding:16px}
+dt{color:#86a6b7}dd{margin:0 0 10px;font:12px ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="kicker">Singularity Workshop / ShipBuilder / Visualize</div>
+<h1>FIGHTER SPACE TRIAL</h1>
+<p>Board the flight record. The exterior and cockpit views follow the recorded ShipBuilder body-origin transforms. Flight motion is supplied by the Physics-backed replay; the fighter blockout is authored visualization geometry, not geometry inferred from component IDs.</p>
+<div class="frame"><canvas id="surface" width="1280" height="720" aria-label="Visualize WebGPU fighter space trial"></canvas>
+<div class="controls"><input id="replay" type="file" accept=".json,application/json" aria-label="Load Physics-backed ShipBuilder replay"><button id="load">Load replay</button><button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><button id="chase">Exterior chase</button><button id="cockpit">Cockpit</button></div>
+<div class="controls"><input id="seek" type="range" min="0" max="0" value="0" step="1" disabled><span id="step">No replay loaded</span></div>
+<div id="status" role="status">INITIALIZING VISUALIZE WEBGPU RUNTIME… Select a ShipBuilder vessel-space-trial JSON replay to begin.</div></div>
+<div class="grid"><section><h2>Flight record</h2><p>Replay frames are validated against the pinned vessel/propulsion revisions and fixed-step sequence. Play advances through recorded Physics states; this viewer does not integrate forces or invent a flight path.</p></section>
+<aside class="readout"><dl><dt>RENDER PATH</dt><dd>Visualize browser runtime → ordered WebGPU backend</dd><dt>GEOMETRY</dt><dd>Authored fighter blockout / preview only</dd><dt>FLIGHT DATA</dt><dd id="pins">Awaiting replay</dd><dt>OBSERVER</dt><dd id="observer">EXTERIOR CHASE</dd></dl></aside></div>
+</main>
+<script type="module">
+import {createShipBuilderFlightPreview} from "./shipbuilder-visualizer-scene.mjs";
+const canvas=document.querySelector("#surface"),status=document.querySelector("#status");
+const load=document.querySelector("#load"),play=document.querySelector("#play"),pause=document.querySelector("#pause"),seek=document.querySelector("#seek");
+const scene=createShipBuilderFlightPreview({canvas,onState:({state,detail})=>{if(state==="unavailable")status.textContent="WEBGPU UNAVAILABLE: "+(detail?.message??detail);}});
+try{await scene.initialize();status.textContent="VISUALIZE RUNTIME READY. Load the generated ShipBuilder replay artifact."; }catch(e){status.textContent="INITIALIZATION FAILED: "+(e?.message??e);}
+load.addEventListener("click",async()=>{const file=document.querySelector("#replay").files?.[0];if(!file){status.textContent="Choose a replay JSON file first.";return;}try{const replay=await scene.loadReplay(await file.text());seek.max=String(scene.playback.stepCount);seek.value="0";seek.disabled=false;play.disabled=false;pause.disabled=false;document.querySelector("#pins").textContent=replay.sourcePins.vesselDesignId+" @ "+replay.sourcePins.vesselDesignRevision+" / Physics "+replay.sourcePins.physicsSourceRevision;document.querySelector("#step").textContent="0 / "+scene.playback.stepCount;status.textContent="VALIDATED · "+replay.runId+" · "+replay.steps.length+" recorded Physics steps";}catch(e){status.textContent="REPLAY REJECTED: "+(e?.message??e);}});
+play.addEventListener("click",()=>scene.play());pause.addEventListener("click",()=>scene.pause());
+seek.addEventListener("input",()=>{const frame=scene.seek(Number(seek.value));document.querySelector("#step").textContent=frame.stepIndex+" / "+scene.playback.stepCount;});
+document.querySelector("#chase").addEventListener("click",()=>{scene.setObserver("chase");document.querySelector("#observer").textContent="EXTERIOR CHASE";});
+document.querySelector("#cockpit").addEventListener("click",()=>{scene.setObserver("cockpit");document.querySelector("#observer").textContent="COCKPIT";});
+window.addEventListener("pagehide",()=>void scene.dispose(),{once:true});
+</script></body></html>
