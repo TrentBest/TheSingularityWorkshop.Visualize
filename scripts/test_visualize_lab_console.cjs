@@ -10,7 +10,7 @@ function node(dataset = {}) {
     getAttribute(name){return this.attributes[name];}
   };
 }
-const keys=["primitive","array","soldier","starbase","lighting"];
+const keys=["primitive","array","soldier","starbase","fighter","lighting"];
 const buttons=keys.map(key=>node({labSelect:key}));
 const frame=node(), title=node(), description=node(), index=node(), tag=node(), open=node(), label=node(), hint=node(), profile=node(), profileDescription=node(), executor=node(), output=node(), hardware=node();
 const map={"#lab-frame":frame,"#experiment-title":title,"#experiment-description":description,"#experiment-index":index,"#execution-tag":tag,"#open-experiment":open,"#viewport-label":label,"#experiment-hint":hint,"#profile-title":profile,"#profile-description":profileDescription,"#profile-executor":executor,"#profile-output":output,"#profile-hardware":hardware};
@@ -19,6 +19,8 @@ const source=fs.readFileSync("docs/experience/visualize-lab-console.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 assert.match(html,/id="lab-frame"/);
 assert.match(html,/data-lab-select="primitive"/);
+assert.match(html,/data-lab-select="fighter"/);
+assert.match(html,/samples\/ShipBuilderSpaceTrial\//);
 assert.match(html,/data-arrival-evidence href="https:\/\/github\.com\/TrentBest\/TheSingularityWorkshop\.Visualize\/actions\/workflows\/build\.yml"/, "the proof instrument must link to the maintained Build and test workflow, not a transient run ID");
 vm.runInNewContext(source,{document});
 assert.equal(document.documentElement.dataset.visualizeConsole,"ready");
