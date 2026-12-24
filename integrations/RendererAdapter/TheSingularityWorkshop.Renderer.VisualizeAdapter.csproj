@@ -30,6 +30,7 @@
     <Compile Remove="Proof/**/*.cs" />
     <Compile Remove="DroneConstructionProof/**/*.cs" />
     <ProjectReference Include="../../TheSingularityWorkshop.Visualize.csproj" />
+    <ProjectReference Include="../../src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(WorkshopRendererProjectPath)' != ''">
