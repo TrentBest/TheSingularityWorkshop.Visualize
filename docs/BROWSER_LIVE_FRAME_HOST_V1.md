@@ -54,9 +54,12 @@ browser envelope:
 1. The host supplies the accepted source snapshot and observer state to Renderer.
 2. Renderer evaluates that exact source/observer pair and produces the selected
    `RenderFrame`.
-3. `RendererFrameAdapter.AdaptWithProvenance` maps the ordered commands and returns
-   a `RendererVisualizerFrame` carrying the exact source, observer, coordinate-frame,
-   and spatial-unit metadata.
+3. The host builds an immutable `RenderSceneSnapshot` from the accepted Renderer selection.
+   `RendererFrameAdapter.AdaptSnapshot(snapshot, view, observerId, observerRevision)` asks
+   that snapshot to create its source- and observer-stamped `RenderFrame`, then maps the
+   ordered commands into a `RendererVisualizerFrame` carrying the exact source, observer,
+   coordinate-frame, and spatial-unit metadata. `AdaptWithProvenance` remains available
+   when the host already has a `RenderFrame`.
 4. `RendererFrameSubmissionExporter.Export(rendererFrame, resources)` passes that
    sidecar into `VisualizerFrameSubmissionExporter`, which validates referenced
    resources and emits the established `visualize.browser-submission.v1` envelope.
