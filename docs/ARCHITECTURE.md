@@ -124,6 +124,15 @@ The browser submission exporter is a transport boundary, not a GPU-resource regi
 
 This is a serialization and validation boundary. It does not imply that the browser has uploaded the payload, that WebGPU has executed it, or that a frame has been presented. Those are separate backend and host responsibilities.
 
+### Per-instance semantic identity
+
+The v1 envelope may include an optional `identityMap` on an instance resource. When present, it is slot-aligned with that resource's `values` array: each entry carries the semantic entity ID, part ID, and supported Renderer representation for the corresponding instance. IDs that may exceed JavaScript's safe integer range are serialized as exact decimal strings. The map is accepted only when its length matches the instance values and every identity is valid.
+
+The exporter derives this map only when the source frame proves a complete, unambiguous one-to-one mapping: every instance slot is covered by exactly one single-instance command, with no overlap or out-of-range range. Grouped draws, partial coverage, and ambiguous mappings omit the entire optional map rather than publishing guessed or partial identities. Consumers must continue to accept older v1 submissions without the map; absence means per-instance identity is unavailable, not that the draw-level identity should be copied onto every instance.
+
+The browser backend may coalesce adjacent compatible instanced commands, but diagnostics retain the original source-command indices and ordered instance identities. Coalescing is allowed only when the resource, geometry/material revisions, indexed-draw parameters, representation, world transform, contiguous instance ranges, and available identity maps are compatible. This keeps batching an execution optimization rather than a semantic rewrite.
+
+
 ## 5. Frame contract
 
 A frame contains observer-relative view data and an ordered snapshot of draw commands. The backend is responsible for translating that snapshot into supported GPU work.
