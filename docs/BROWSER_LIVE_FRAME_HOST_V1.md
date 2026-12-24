@@ -60,10 +60,8 @@ browser envelope:
    ordered commands into a `RendererVisualizerFrame` carrying the exact source, observer,
    coordinate-frame, and spatial-unit metadata. `AdaptWithProvenance` remains available
    when the host already has a `RenderFrame`.
-4. `RendererFrameSubmissionExporter.Export(rendererFrame, resources)` passes that
-   sidecar into `VisualizerFrameSubmissionExporter`, which validates referenced
-   resources and emits the established `visualize.browser-submission.v1` envelope.
-5. The host submits that immutable envelope through `createVisualizerBrowserRuntime`.
+4. `RendererFrameSubmissionExporter.ExportSnapshot(snapshot, view, observerId, observerRevision, resources)` can perform steps 2–3 and export in one call; hosts with an existing `RenderFrame` can use `Export(rendererFrame, resources)`.
+5. The exporter validates referenced resources and emits the established `visualize.browser-submission.v1` envelope. The host submits that immutable envelope through `createVisualizerBrowserRuntime`.
 
 The adapter/export bridge does not choose the source snapshot, evaluate Renderer policy,
 or infer that source and observer revisions are coherent. Those remain producer duties.
