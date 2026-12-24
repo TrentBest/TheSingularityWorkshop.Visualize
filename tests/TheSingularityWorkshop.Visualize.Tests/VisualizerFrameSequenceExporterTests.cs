@@ -21,7 +21,7 @@ public sealed class VisualizerFrameSequenceExporterTests
         Assert.All(a.Frames, frame =>
         {
             Assert.Equal("image/svg+xml", frame.MediaType);
-            Assert.StartsWith("<svg", System.Text.Encoding.UTF8.GetString(frame.Content));
+            Assert.StartsWith("<svg", System.Text.Encoding.UTF8.GetString(frame.Content.Span));
             Assert.Equal(64, frame.Sha256.Length);
         });
 
