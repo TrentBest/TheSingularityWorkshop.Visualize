@@ -1,0 +1,114 @@
+# OpenXR Vulkan External Swapchain Image Contract
+
+**Status:** design contract for the next Visualize/MyVR integration slice. This document is not an implementation or Quest-rendering claim.
+
+## Purpose
+
+Visualize already supports a borrowed Vulkan device and a host-shared queue synchronization gate. MyVR creates the OpenXR session and runtime-owned swapchains. The next step is to let Visualize render into one already-acquired OpenXR image without taking ownership of that image or moving OpenXR lifecycle into Visualize.
+
+The ownership boundary is:
+
+- **MyVR / OpenXR host:** creates and destroys the session and swapchains; enumerates runtime images; performs frame pacing, view location, image acquire/wait/release, projection-layer construction/submission, and session-loss/recreation handling.
+- **Visualize Vulkan adapter:** borrows the negotiated Vulkan device/queue and a currently usable image handle; creates and destroys only its own image views, framebuffers, transient command resources, and other wrapper resources; records/submits rendering and proves GPU completion.
+- **Renderer:** selects observer-relative representation and work. It does not own the OpenXR swapchain or graphics API handles.
+- **MyVR.Core:** remains graphics-SDK-free. Vulkan/OpenXR handles stay in the Android/native host and Visualize GPU adapter.
+
+## Normative frame sequence
+
+For each swapchain image index, the host must preserve OpenXR's order:
+
+1. `xrAcquireSwapchainImage` obtains an image index. Acquisition alone does not make the image writable.
+2. `xrWaitSwapchainImage` must succeed before Visualize submits commands that write the image. A timeout is not a successful wait; retry the same acquired image according to OpenXR rules.
+3. The host resolves the enumerated `VkImage` for that exact swapchain generation and index, then lends it to Visualize for the bounded render operation.
+4. Visualize submits all commands that reference the image on the Vulkan queue specified by the OpenXR graphics binding. The first implementation waits for its submission fence before returning success.
+5. Visualize restores the runtime-required image layout and queue ownership before reporting completion.
+6. Only after all graphics commands referencing the image have completed may MyVR call `xrReleaseSwapchainImage`.
+7. MyVR prepares the projection view(s) from the released image(s), submits the layer through `xrEndFrame`, and retains all session/frame authority.
+
+The core OpenXR rendering specification explicitly requires acquire before building command buffers that reference a swapchain image, a successful wait before writing, and release after commands referencing the image have been submitted/completed. See the [OpenXR rendering specification, Swapchain Image Management](https://github.com/KhronosGroup/OpenXR-Docs/blob/main/specification/sources/chapters/rendering.adoc).
+
+## Borrowed external-image descriptor
+
+The Vulkan-only adapter boundary should accept an immutable descriptor with these facts:
+
+- non-null `VkImage` supplied by the host;
+- exact Vulkan format and extent reported for the OpenXR swapchain;
+- aspect mask and the mip/layer range the render target will use;
+- swapchain-generation identity and image index, supplied as opaque host values;
+- the graphics queue family/index matching the queue in `XrGraphicsBindingVulkanKHR` / `XrGraphicsBindingVulkan2KHR`;
+- a host-owned queue synchronization gate shared with every component that submits to that same `VkQueue`;
+- an explicit, validated runtime image-state contract for the current acquire/wait lease.
+
+The descriptor is not a `VkImage` owner, swapchain owner, memory allocation, or long-lived promise that the handle remains valid after the current swapchain generation ends. Do not place these Vulkan types in Visualize core, Renderer, or MyVR.Core.
+
+## Ownership and lifetime
+
+| Resource | Owner | Visualize behavior |
+|---|---|---|
+| OpenXR instance/session/swapchain | MyVR host / runtime | Never create or destroy |
+| Enumerated `VkImage` and backing memory | OpenXR runtime | Borrow only; never free, bind, or destroy |
+| Vulkan instance/device/queue/dispatch | MyVR host | Borrow through `VulkanBorrowedDeviceContext` |
+| Shared queue synchronization gate | MyVR host | Acquire for every queue submission |
+| `VkImageView`, framebuffer, render pass/pipeline, command buffers, fences | Visualize adapter | May create and destroy its own objects |
+| Swapchain generation and acquired-image lease | MyVR host | Treat as invalid after release/recreation/teardown |
+
+Visualize-owned wrappers must not outlive the host image generation. Before MyVR destroys/recreates a swapchain, it must stop new Visualize work, ensure all image-referencing GPU work has completed, and ask Visualize to dispose image views/framebuffers for that generation. Visualize must never call `vkDestroyImage` for a runtime-provided image.
+
+A cached view is keyed by the host's swapchain-generation identity plus image index and subresource description. Reusing an image index from a later generation must not reuse the old view. A stale, released, unacquired, or not-yet-waited lease is rejected before command submission.
+
+## Layout, queue ownership, and synchronization
+
+- Direct rendering is permitted only when the host can establish the runtime-required layout and queue-ownership rules for the negotiated OpenXR Vulkan binding. Do not guess an initial layout.
+- When `XR_KHR_vulkan_enable_swapchain_image_state` is enabled, its contract says a successfully waited color image is compatible with `VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL` and owned by the graphics-binding queue; on release the runtime expects that compatible layout and queue ownership. The application is responsible for restoring that state. See the [Khronos extension reference](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XR_KHR_vulkan_enable-swapchain-image-state.html).
+- Visualize's first external-target path uses the same queue family and queue supplied by the OpenXR graphics binding. It does not transfer image ownership to another queue.
+- Every host and Visualize `vkQueueSubmit` against the borrowed queue uses the same host-owned synchronization gate. The existing borrowed-device lock contract remains mandatory.
+- GPU ordering is not established merely by a CPU lock. The v1 path waits for a Visualize-owned fence proving all image-referencing commands completed before it returns the image to MyVR. No asynchronous release shortcut is allowed.
+- The render path must finish in the layout and queue ownership required by the runtime. A render pass that ends in transfer-source layout for offscreen readback cannot be reused unchanged for an OpenXR target.
+- If the runtime does not provide a verifiable compatible image-state contract, if queue identity differs, or if required usage/format features are absent, fail closed and submit no projection layer.
+
+## Resize, recreation, cancellation, and loss
+
+- A swapchain recreation creates a new host generation. All Visualize wrappers for the old generation are retired only after GPU completion.
+- Cancellation before submission may abandon the Visualize operation; cancellation after submission must still wait/reconcile the fence before any borrowed target or child resource is released.
+- If a render operation fails after acquisition, MyVR still owns the obligation to complete the OpenXR image lifecycle safely. It must release only after the image has been successfully waited and all referencing graphics work is complete; otherwise it follows the runtime/session-loss cleanup path.
+- Session stopping, session loss, device loss, Android pause/resume, and swapchain destruction remain host lifecycle decisions. Visualize reports failure/completion; it does not call OpenXR.
+- No target descriptor, view, framebuffer, or cached image handle may be used after its generation is invalidated.
+
+## Proposed v1 Visualize API shape
+
+The eventual API belongs only in `TheSingularityWorkshop.Visualize.GPU.Vulkan` and should look conceptually like:
+
+```csharp
+// Illustrative shape only; not a committed API.
+public sealed record VulkanBorrowedImageTarget(
+    Image Image,
+    Format Format,
+    Extent2D Extent,
+    ImageAspectFlags Aspect,
+    uint BaseMipLevel,
+    uint LevelCount,
+    uint BaseArrayLayer,
+    uint LayerCount,
+    object SwapchainGeneration,
+    uint ImageIndex,
+    object AcquisitionLease);
+```
+
+The host lease is opaque to Visualize; the host validates that it represents the current acquired-and-waited image. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
+
+The exact public names, lease validation callback, target format support, depth attachment strategy, and whether the adapter creates image views lazily or during generation preparation remain implementation decisions. They require focused API review and tests before becoming stable public contracts.
+
+## Acceptance gates
+
+1. Descriptor validation rejects null handles, zero extents, invalid subresource ranges, missing generation/lease, unsupported format/usage, wrong queue family, and stale/released leases before native submission.
+2. A fake/native test proves the external `VkImage` is never destroyed or memory-freed by Visualize.
+3. A Vulkan software/device proof renders into a host-created external image, verifies pixels/readback through a host-owned path, and proves the completion fence signals before the host release callback.
+4. Tests prove queue submissions use the exact shared host synchronization gate.
+5. Tests prove old-generation views/framebuffers are disposed before host swapchain destruction and never reused after recreation.
+6. Layout tests prove the target returns to the runtime-required color-attachment-compatible layout and binding-queue ownership.
+7. MyVR tests continue to require both eyes acquired, waited, rendered, and released before preparing a projection layer.
+8. Android packaging and host integration are verified separately from CI; physical Quest 2 visual confirmation remains a later gate.
+
+## Explicit non-claims
+
+This document does not implement external image import, an OpenXR render loop, image-view creation for runtime images, eye rendering, projection-layer submission, or physical Quest presentation. Existing owned offscreen Vulkan rendering and borrowed-device synchronization remain separate validated paths until the acceptance gates above pass.
