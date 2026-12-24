@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using TheSingularityWorkshop.Visualize;
 
 var output = args.Length > 0 ? Path.GetFullPath(args[0]) : Path.Combine(Environment.CurrentDirectory, "generated");
