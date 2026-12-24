@@ -72,7 +72,7 @@ public sealed class VisualizerFrameSequenceExporterTests
         string sourceRevision = "session-revision-7",
         IVisualizerResourceProvider? resources = null)
     {
-        var catalog = resources as VisualizerResourceCatalog ?? CreateCatalog();
+        var catalog = resources ?? CreateCatalog();
         var command = new VisualizerDrawCommand(
             new VisualizerResourceId(10),
             new VisualizerResourceId(20),
