@@ -60,12 +60,35 @@ function backgroundGeometry(){
  return geometry(5,positions,indices);
 }
 const PLANET=backgroundGeometry();
+function stationGeometry(){
+ const positions=[],indices=[],segments=32,outer=125,inner=98;
+ for(let i=0;i<segments;i++){
+  const a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
+  const base=positions.length/3;
+  positions.push(Math.cos(a)*outer,Math.sin(a)*outer,0,Math.cos(b)*outer,Math.sin(b)*outer,0,
+   Math.cos(a)*inner,Math.sin(a)*inner,0,Math.cos(b)*inner,Math.sin(b)*inner,0);
+  indices.push(base,base+1,base+2,base+1,base+3,base+2);
+ }
+ // Radial spokes and a central docking hub are explicit authored station blockout.
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx,base=positions.length/3;
+  const r0=48,r1=inner;
+  positions.push(dx*r0+px*5,dy*r0+py*5,1,dx*r1+px*5,dy*r1+py*5,1,
+   dx*r1-px*5,dy*r1-py*5,1,dx*r0-px*5,dy*r0-py*5,1);
+  indices.push(base,base+1,base+2,base,base+2,base+3);
+ }
+ const hub=positions.length/3;
+ positions.push(-42,-42,2,42,-42,2,42,42,2,-42,42,2);
+ indices.push(hub,hub+1,hub+2,hub,hub+2,hub+3);
+ return geometry(6,positions,indices);
+}
+const STATION=stationGeometry();
 function stateFor(replay,playback){
  if(replay) return playback.current.state;
  const t=playback?.current?.stepIndex??0;
  return {bodyOriginPositionWorldMeters:v3(0,0,0),orientationBodyToWorld:{x:0,y:0,z:0,w:1},bodyOriginLinearVelocityWorldMetersPerSecond:v3(0,0,0),angularVelocityWorldRadiansPerSecond:v3(0,0,0),stepIndex:t,elapsedTimeSeconds:t*.02};
 }
-export function createShipBuilderVisualizerSubmission({state,source,observerMode="chase",width=1280,height=720,stepIndex=0}){
+export function createShipBuilderVisualizerSubmission({state,source,observerMode="chase",width=1280,height=720,stepIndex=0,frameRevision=stepIndex+1,observerRevision=stepIndex}){
  const q=state.orientationBodyToWorld,p=state.bodyOriginPositionWorldMeters;
  const rotation=rotationMatrix(q,p);
  const forward=rotate(q,[0,0,1]),up=rotate(q,[0,1,0]);
@@ -74,25 +97,40 @@ export function createShipBuilderVisualizerSubmission({state,source,observerMode
   : p.map((v,i)=>v- forward[i]*22+up[i]*8);
  const target=observerMode==="cockpit"?eye.map((v,i)=>v+forward[i]*120):p.map((v,i)=>v+forward[i]*15);
  const planetPosition=p.map((v,i)=>v+forward[i]*1800-up[i]*420);
+ const stationPosition=p.map((v,i)=>v+forward[i]*900+up[i]*140);
  const planetTransform=[1,0,0,0,0,1,0,0,0,0,1,0,planetPosition[0],planetPosition[1],planetPosition[2],1];
+ const stationTransform=[1,0,0,0,0,1,0,0,0,0,1,0,stationPosition[0],stationPosition[1],stationPosition[2],1];
  const commands=[
   makeCommand(5,15,planetTransform,9001,PLANET.indices.length),
+  makeCommand(6,16,stationTransform,9002,STATION.indices.length),
   makeCommand(1,11,rotation,1001),makeCommand(2,12,rotation,1002),
   makeCommand(3,13,rotation,1003),makeCommand(4,14,rotation,1004)
  ];
- const geometryList=[...PARTS,PLANET];
- const sourceId=source?.runId??"shipbuilder-visual-preview";
- const revision=source?.sourcePins?.vesselDesignRevision??1;
+ const geometryList=[...PARTS,PLANET,STATION];
+ const sourcePins=source?.sourcePins;
+ const vesselId=source?.vessel?.id??sourcePins?.vesselDesignId??"unversioned-vessel";
+ const runId=source?.runId??"visual-preview";
+ const sourceId="shipbuilder.space-trial/"+vesselId+"/"+runId;
+ const sourceRevisionId=[
+  "design="+vesselId+"@"+(sourcePins?.vesselDesignRevision??1),
+  "profile="+(sourcePins?.trialProfileId??"preview")+"@"+(sourcePins?.trialProfileRevision??0),
+  "propulsion="+(sourcePins?.propulsionModelRevision??0),
+  "physics="+(sourcePins?.physicsSourceRevision??"unversioned"),
+  "run="+runId,
+  "step="+stepIndex,
+  "frame="+frameRevision
+ ].join("|");
  return {
-  schema:SCHEMA,source:{sourceId:"shipbuilder.space-trial/"+sourceId,sourceRevision:revision,sourceRevisionId:source?.sourcePins?.trialProfileId??"visual-preview",coordinateFrame:"ShipBuilder.world",spatialUnit:"metre"},
-  observer:{observerId:"shipbuilder."+observerMode,observerRevision:stepIndex},
+  schema:SCHEMA,
+  source:{sourceId,sourceRevision:frameRevision,sourceRevisionId,coordinateFrame:source?.environment?.worldFrameId??"ShipBuilder.world",spatialUnit:"meters"},
+  observer:{observerId:sourceId+"/"+observerMode,observerRevision},
   view:{observerPosition:eye,viewMatrix:viewMatrix(eye,target),projectionMatrix:projectionMatrix(width/height)},
-  commands,geometries:geometryList,materials:[...MATERIALS,material(15,[.08,.22,.31,1])],
+  commands,geometries:geometryList,materials:[...MATERIALS,material(15,[.08,.22,.31,1]),material(16,[.55,.66,.72,1])],
   instances:[],imageCompositions:[]
  };
 }
-export function createShipBuilderFlightPreview({canvas,onState=()=>{}}){
- let runtime=null,replay=null,playback=null,observerMode="chase",raf=0,last=0,disposed=false;
+export function createShipBuilderFlightPreview({canvas,onState=()=>{},onFrame=()=>{}}){
+ let runtime=null,replay=null,playback=null,observerMode="chase",raf=0,last=0,frameRevision=0,observerRevision=0,disposed=false;
  const status=detail=>onState(Object.freeze(detail));
  async function initialize(){
   const {createVisualizerBrowserRuntime}=await import("../ArrayFirstWorkload/WebGpuRunner/browser-runtime.mjs");
@@ -100,10 +138,17 @@ export function createShipBuilderFlightPreview({canvas,onState=()=>{}}){
   runtime.observeSize();await runtime.initialize();raf=requestAnimationFrame(tick);
  }
  function submitCurrent(){
-  if(!runtime||!playback&&!replay)return;
-  const state=replay?playback.current.state:stateFor(null,playback);
-  const submission=createShipBuilderVisualizerSubmission({state,source:replay,observerMode,width:canvas.width,height:canvas.height,stepIndex:state.stepIndex??0});
+  if(!runtime||!playback)return;
+  const current=playback.current;
+  const state=current.state;
+  frameRevision+=1;
+  observerRevision+=1;
+  const submission=createShipBuilderVisualizerSubmission({
+   state,source:replay,observerMode,width:canvas.width,height:canvas.height,
+   stepIndex:state.stepIndex??0,frameRevision,observerRevision
+  });
   void runtime.submit(submission).catch(error=>status({state:"frame-error",detail:error}));
+  onFrame(Object.freeze({state,evidence:current.evidence,observerMode,frameRevision,observerRevision}));
  }
  function tick(now){
   if(disposed)return;
