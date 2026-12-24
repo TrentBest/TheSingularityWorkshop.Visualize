@@ -1,3 +1,4 @@
+using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 
 namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
