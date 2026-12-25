@@ -112,3 +112,34 @@ host observer state to Renderer evaluation, export the selected frame through
 the existing browser v1 path, and submit it through this runtime. The host and
 domain consumers retain ownership of input, focus/capture/cancel, accessibility,
 spatial hit testing, policy, and domain commands.
+
+## Experience scene snapshot to browser submission
+
+An Experience does not need a second browser scene schema. The provider-owned C# path
+already composes the existing pieces:
+
+1. The Experience adapter maps stable scene/entity identities, ordered manifestation
+   commands, and explicitly resolved logical resource IDs into
+   `VisualizerSceneSnapshot` / `VisualizerSceneObject`.
+2. `VisualizerSceneSnapshot.CreateFrame(view, visibleLayers)` creates the
+   observer-specific `VisualizerFrame` without mutating world transforms or scene revision.
+3. `VisualizerFrameSubmissionExporter.Export(frame, resources, provenance)`
+   resolves every referenced geometry/material/instance resource and serializes the
+   established `visualize.browser-submission.v1` envelope.
+4. The existing `parseVisualizerBrowserSubmission` and
+   `createVisualizerBrowserRuntime` validate, queue, and submit that immutable envelope
+   to the Visualize WebGPU backend.
+
+The envelope carries source identity/revision/token, optional observer identity/revision,
+coordinate-frame identity, spatial unit, view matrices, stable entity/part IDs, ordered
+commands, and resource snapshots. The parser rejects missing resources, unsupported
+layouts/representations, malformed transforms, invalid ranges, and incomplete provenance.
+The C# exporter and browser parser are separate validation boundaries by design.
+
+`VisualizerSceneBrowserSubmissionTests` is the end-to-end C# contract test for this
+composition, including a History Museum-shaped scene identity and metre coordinate
+frame. It also verifies fail-closed behavior when a referenced resource is absent.
+This proves the C# scene-snapshot-to-browser-envelope path and its provenance; it does
+not by itself prove browser pixels, a live host observer-refresh loop, Physics collision,
+or podium interaction. The browser WebGPU host remains the already documented
+presentation endpoint, and those host/domain responsibilities stay outside Visualize.
