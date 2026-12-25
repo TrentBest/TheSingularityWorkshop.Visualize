@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createAsteroidField,createAsteroidFieldRenderData,acquireAsteroidTarget,parseAsteroidObservationFixture,formatObservation} from "./asteroid-field.mjs";
+test("field generation is deterministic and bounded",()=>{const a=createAsteroidField(42,24),b=createAsteroidField(42,24);assert.deepEqual(a,b);assert.equal(a.asteroids.length,24);assert.equal(a.asteroids[0].geometryClassification,"authored-blockout");});
+test("target acquisition is explicit identity selection",()=>{const f=createAsteroidField(42,12);assert.equal(acquireAsteroidTarget(f,"AST-005").sourceStatus,"visual-fixture");assert.throws(()=>acquireAsteroidTarget(f,"AST-999"),/not present/);});
+test("render data highlights selected target",()=>{const f=createAsteroidField(42,8),r=createAsteroidFieldRenderData(f,"AST-004");assert.equal(r.commands.length,8);assert.equal(r.commands[3].materialId,72);assert.equal(r.commands[2].materialId,70);});
+test("Physics fixture preserves Supported and Unknown",async()=>{const raw=await readFile(new URL("./physics-observation-fixture.json",import.meta.url),"utf8"),o=parseAsteroidObservationFixture(raw);assert.equal(o[0].status,"Supported");assert.match(formatObservation(o[0]),/catalogue material #17/);assert.equal(o[1].status,"Unknown");assert.equal(o[1].materialId,null);assert.match(formatObservation(o[1]),/^UNKNOWN/);});
+test("rejects unlabeled fixture and invented Unknown material",()=>{assert.throws(()=>parseAsteroidObservationFixture({schema:"singularity.shipbuilder.asteroid-physics-observation-fixture.v1",observations:[]}),/explicitly labeled/);assert.throws(()=>parseAsteroidObservationFixture({schema:"singularity.shipbuilder.asteroid-physics-observation-fixture.v1",provenance:"synthetic-fixture",observations:[{asteroidId:"AST-1",status:"Unknown",materialId:4}]}),/must not carry/);});
