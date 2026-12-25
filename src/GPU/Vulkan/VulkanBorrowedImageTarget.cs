@@ -27,6 +27,11 @@ public sealed record VulkanBorrowedImageTarget(
     uint QueueFamilyIndex,
     ImageLayout RuntimeLayout)
 {
+    /// <summary>
+    /// Host-declared creation usage for the borrowed image. The host must populate this from
+    /// the actual VkImageCreateInfo used by the runtime; Visualize cannot query image usage later.
+    /// </summary>
+    public ImageUsageFlags DeclaredUsage { get; init; }
     /// <summary>Validates descriptor facts that can be checked without issuing native Vulkan calls.</summary>
     public void Validate()
     {
@@ -62,6 +67,10 @@ public sealed record VulkanBorrowedImageTarget(
         Validate();
         if (Aspect != ImageAspectFlags.ColorBit)
             throw new ArgumentException("A color render target must select only the color aspect.", nameof(Aspect));
+        if ((DeclaredUsage & ImageUsageFlags.ColorAttachmentBit) == 0)
+            throw new ArgumentException(
+                "The host must prove that the borrowed image was created with ColorAttachment usage.",
+                nameof(DeclaredUsage));
         if (RuntimeLayout != ImageLayout.ColorAttachmentOptimal)
             throw new ArgumentException(
                 "The host must prove ColorAttachmentOptimal before Visualize records a color render pass.",
