@@ -107,6 +107,11 @@ jobs:
           node --check samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs
           node --test samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.test.mjs
 
+      - name: Test deterministic asteroid field and Physics observation boundaries
+        run: |
+          node --check samples/AsteroidProspecting/asteroid-field.mjs
+          node --test samples/AsteroidProspecting/asteroid-field.test.mjs
+
       - name: Validate Starbase geometry and host observer contract
         run: |
           node --check samples/Starbase01/WebGpuRunner/starbase-observer.mjs
@@ -154,6 +159,9 @@ jobs:
               "samples/ArrayFirstWorkload/WebGpuRunner/browser-webgpu-backend.mjs",
               "samples/SoldierField/WebGpuRunner/index.html",
               "samples/ShipBuilderSpaceTrial/index.html",
+              "samples/AsteroidProspecting/index.html",
+              "samples/AsteroidProspecting/asteroid-field.mjs",
+              "samples/AsteroidProspecting/physics-observation-fixture.json",
               "samples/ShipBuilderSpaceTrial/generated-replay-excerpt.json",
               "samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs",
               "samples/Starbase01/WebGpuRunner/index.html",
@@ -180,6 +188,7 @@ jobs:
               "samples/PrimitiveGallery/index.html",
               "samples/ArrayFirstWorkload/WebGpuRunner/",
               "samples/ShipBuilderSpaceTrial/",
+              "samples/AsteroidProspecting/",
               "samples/SoldierField/WebGpuRunner/",
               "samples/NormalLightingLab/",
               "samples/ShipBuilderSpaceTrial/",
