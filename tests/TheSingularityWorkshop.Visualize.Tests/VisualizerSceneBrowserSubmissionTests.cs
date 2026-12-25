@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 using Xunit;
 
