@@ -18,9 +18,16 @@ public sealed unsafe partial class VulkanGpuDevice
         lock (_sync)
         {
             ThrowIfDisposed();
-            target.Validate();
+            target.ValidateForColorAttachment();
             if (target.QueueFamilyIndex != QueueFamilyIndex)
                 throw new ArgumentException("The borrowed image queue family must match this Visualize device.", nameof(target));
+
+            // VkImage usage is not queryable from an external image handle. The host supplies
+            // the creation-usage proof; the physical device must independently support the format.
+            _vk.GetPhysicalDeviceFormatProperties(_physicalDevice, target.Format, out var formatProperties);
+            if ((formatProperties.OptimalTilingFeatures & FormatFeatureFlags.ColorAttachmentBit) == 0)
+                throw new NotSupportedException(
+                    $"The borrowed image format {target.Format} does not support optimal-tiling color attachments on this Vulkan device.");
 
             var viewInfo = new ImageViewCreateInfo
             {
