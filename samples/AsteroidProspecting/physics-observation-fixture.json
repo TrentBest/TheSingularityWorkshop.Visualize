@@ -1,0 +1,10 @@
+{
+ "schema":"singularity.shipbuilder.asteroid-physics-observation-fixture.v1",
+ "provenance":"synthetic-fixture",
+ "notice":"Illustrative data only. Production observations are emitted by ShipBuilder against the pinned Physics API.",
+ "physicsSourceRevision":"d97b09d96b12a8b4ec4398e0dca21ed6f0d5f120",
+ "observations":[
+  {"asteroidId":"AST-001","status":"Supported","materialId":17,"layerId":2,"formationEventId":3},
+  {"asteroidId":"AST-002","status":"Unknown","materialId":null,"layerId":null,"formationEventId":null}
+ ]
+}
