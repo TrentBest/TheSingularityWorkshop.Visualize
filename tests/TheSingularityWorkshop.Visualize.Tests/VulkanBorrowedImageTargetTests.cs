@@ -32,6 +32,8 @@ public sealed class VulkanBorrowedImageTargetTests
             (target with { RuntimeLayout = ImageLayout.General }).ValidateForColorAttachment());
         Assert.Throws<ArgumentException>(() =>
             (target with { RuntimeLayout = ImageLayout.TransferSrcOptimal }).ValidateForColorAttachment());
+        Assert.Throws<ArgumentException>(() =>
+            (target with { DeclaredUsage = ImageUsageFlags.SampledBit }).ValidateForColorAttachment());
     }
 
     [Fact]
@@ -119,6 +121,9 @@ public sealed class VulkanBorrowedImageTargetTests
             ImageIndex: 0,
             AcquisitionLease: new TestLease(isUsable: true, expectedGeneration: generation),
             QueueFamilyIndex: 2,
-            RuntimeLayout: ImageLayout.ColorAttachmentOptimal);
+            RuntimeLayout: ImageLayout.ColorAttachmentOptimal)
+        {
+            DeclaredUsage = ImageUsageFlags.ColorAttachmentBit
+        };
     }
 }
