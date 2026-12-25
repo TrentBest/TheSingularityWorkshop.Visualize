@@ -34,6 +34,7 @@ The Vulkan-only adapter boundary should accept an immutable descriptor with thes
 - non-null `VkImage` supplied by the host;
 - exact Vulkan format and extent reported for the OpenXR swapchain;
 - aspect mask and the mip/layer range the render target will use;
+- the image creation usage flags copied from the host's actual `VkImageCreateInfo`; Visualize cannot query usage from an external image handle;
 - swapchain-generation identity and image index, supplied as opaque host values;
 - the graphics queue family/index matching the queue in `XrGraphicsBindingVulkanKHR` / `XrGraphicsBindingVulkan2KHR`;
 - a host-owned queue synchronization gate shared with every component that submits to that same `VkQueue`;
@@ -80,11 +81,13 @@ The public API lives only in `TheSingularityWorkshop.Visualize.GPU.Vulkan`; it d
 
 `IVulkanBorrowedImageLease` is implemented and owned by the host. Its `IsUsableFor(generation, imageIndex)` method must return true only while that exact image is currently acquired, successfully waited, and unreleased; Visualize calls it during descriptor validation immediately before any future native use. A false result rejects the descriptor. This is a host assertion boundary, not an OpenXR call or a substitute for the host's serialized frame lifecycle. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
 
-The lease interface, descriptor validation, and `VulkanGpuDevice.CreateBorrowedImageView` are implemented. The returned `VulkanBorrowedImageView` owns only the `VkImageView`; disposing it never destroys or frees the runtime `VkImage`. The device wrapper also retires tracked borrowed views during disposal. The host must ensure GPU use has completed before disposing a view or the borrowed device wrapper. Generation-scoped cache policy, framebuffer creation, format/usage capability checks, rendering, and completion-fence handoff remain unimplemented.
+The lease interface, descriptor validation, and `VulkanGpuDevice.CreateBorrowedImageView` are implemented. The returned `VulkanBorrowedImageView` owns only the `VkImageView`; disposing it never destroys or frees the runtime `VkImage`. The device wrapper also retires tracked borrowed views during disposal. The host must ensure GPU use has completed before disposing a view or the borrowed device wrapper.
+
+The descriptor now carries `DeclaredUsage`, a host assertion copied from the actual image-creation usage flags. Color-target validation fails closed unless `ColorAttachmentBit` is declared. `CreateBorrowedImageView` independently queries the selected physical device's format properties and rejects formats without optimal-tiling color-attachment support. This does not independently prove the runtime image's creation flags; that remains the host's responsibility. Generation-scoped cache policy, framebuffer/depth creation, external-target rendering, layout restoration, and completion-fence handoff remain unimplemented.
 
 ## Acceptance gates
 
-1. Descriptor validation rejects null handles, zero extents, invalid subresource ranges, missing generation/lease, unsupported format/usage, wrong queue family, and stale/released leases before native submission.
+1. Descriptor validation rejects null handles, zero extents, invalid subresource ranges, missing generation/lease, absent declared color-attachment usage, wrong queue family, and stale/released leases before native submission; image-view creation additionally rejects formats without optimal-tiling color-attachment support. The declared usage remains a host-provided assertion.
 2. A fake/native test proves the external `VkImage` is never destroyed or memory-freed by Visualize.
 3. A Vulkan software/device proof creates a Visualize-owned view over a host-created external image, verifies the external image is never destroyed, then later proves rendered pixels/readback and completion-fence ordering before the host release callback.
 4. Tests prove queue submissions use the exact shared host synchronization gate.
