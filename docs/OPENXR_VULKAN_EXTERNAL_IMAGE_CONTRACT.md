@@ -124,3 +124,16 @@ The borrowed-image descriptor/validation slice is deployed from development comm
 The latest source inspection confirms that `RenderIndexedCoreAsync` still accepts only `VulkanOffscreenImage`, binds its owned color/depth views, transitions the color image to transfer-source, and performs readback. The borrowed descriptor and view are not yet connected to this renderer. The next implementation must separate the color attachment contract from depth-resource ownership and the optional offscreen readback step. The external target must remain in the runtime-compatible layout, and any submitted work must be fence-complete before the host releases its lease.
 
 This checkpoint changes no implementation claims: external swapchain rendering, generation-scoped framebuffer/depth retirement, runtime layout/queue ownership handoff, MyVR projection-layer submission, and Quest 2 readiness remain unimplemented.
+
+
+## Development verification checkpoint — 2026-12-26 (lease lifetime)
+
+The borrowed-image lease lifetime hardening is committed on `development` at `4e5149e967b989d9d4399631cac1e9b23ae33bae`:
+
+- `VulkanBorrowedImageView` retains the exact host acquisition lease and exposes an internal revalidation guard for use immediately before native work.
+- `CreateBorrowedImageView` passes the lease into the view wrapper.
+- A regression test invalidates a lease after initial descriptor validation and proves subsequent descriptor validation rejects it.
+- [Build and test](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/52021571376), [Capsule Clinic proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/52021571383), and [observer-driven presentation proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/52021571310) passed.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/52021571309) remains red because four branches exist; no branch changes were made.
+
+This checkpoint is a lifetime-contract improvement only. The test directly proves descriptor revalidation; it does not directly invoke the view's internal revalidation guard. Borrowed-target rendering, dedicated depth attachments, generation-scoped framebuffer retirement, runtime-layout restoration, completion-fence handoff, MyVR projection-layer submission, and Quest readiness remain unimplemented. NuGet and `master` remain untouched.
