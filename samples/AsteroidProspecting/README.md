@@ -5,6 +5,8 @@ Deterministic, browser-hosted asteroid-field visitor slice for Visualize #72, no
 - Seeded, bounded field of 1–128 authored blockout bodies.
 - Target acquisition is an explicit identity selection.
 - Render data uses the existing Visualize browser submission command shape; no second renderer or physics solver.
+- `browser-navigation-adapter.mjs` captures browser keyboard, pointer, focus/visibility and touch-control input and maps it to the existing `workshop.navigation.move` / `workshop.navigation.look` semantic payload contract from FSM_UserIO.
+- The adapter is a source adapter only: it does not move the craft, own a camera, integrate dynamics, resolve collision, or claim Physics authority. A consuming WebApp host must validate intents and apply them through the authoritative host/Physics path before the cockpit can be called navigable.
 - The ShipBuilder survey replay and Physics material observations are preserved as separate fixtures under their native schemas.
 - The adapter rejects asteroid identity/revision, geometry revision, Physics source SHA, coordinate frame or unit drift before accepting material observations.
 - Survey dispositions remain distinct: measured, estimated, and unknown. Confidence and evidence references are preserved.
@@ -16,7 +18,7 @@ Deterministic, browser-hosted asteroid-field visitor slice for Visualize #72, no
 Run tests from the Visualize root:
 
 ```sh
-node --test samples/AsteroidProspecting/asteroid-field.test.mjs
+node --test samples/AsteroidProspecting/*.test.mjs
 ```
 
-Next integration: replace fixture artifact inputs with a production ShipBuilder survey run while retaining the same exact revision and coordinate-frame checks.
+Next integration: connect the emitted semantic intents to a real WebApp host-owned player state and Renderer observer snapshot; then replace fixture artifact inputs with a production ShipBuilder survey run while retaining exact revision and coordinate-frame checks.
