@@ -65,7 +65,7 @@ public sealed unsafe partial class VulkanGpuDevice
             if (_disposed || !_borrowedImageViews.Remove(view))
                 return;
 
-            _vk.DestroyImageView(_device, view.Handle, null);
+            _vk.DestroyImageView(_device, view.NativeHandle, null);
         }
     }
 }
