@@ -102,6 +102,7 @@ export function createAsteroidProspectingBrowserInputAdapter({ onInteraction, no
 
   function onPointerDown(event) {
     if (event.button !== 0 || pointerId !== null) return;
+    target.focus?.({ preventScroll: true });
     pointerId = event.pointerId;
     lastPointer = { x: event.clientX, y: event.clientY };
     try { target.setPointerCapture?.(pointerId); } catch { releasePointer(); }
@@ -145,10 +146,12 @@ export function createAsteroidProspectingBrowserInputAdapter({ onInteraction, no
     windowTarget = nextWindow;
     target.addEventListener("keydown", onKeyDown);
     target.addEventListener("keyup", onKeyUp);
+    target.addEventListener("blur", onBlur);
     target.addEventListener("pointerdown", onPointerDown);
     target.addEventListener("pointermove", onPointerMove);
     target.addEventListener("pointerup", onPointerEnd);
     target.addEventListener("pointercancel", onPointerEnd);
+    windowTarget?.addEventListener?.("keyup", onKeyUp);
     windowTarget?.addEventListener?.("blur", onBlur);
     documentTarget?.addEventListener?.("visibilitychange", onVisibilityChange);
     return api;
@@ -159,11 +162,13 @@ export function createAsteroidProspectingBrowserInputAdapter({ onInteraction, no
     if (target) {
       target.removeEventListener("keydown", onKeyDown);
       target.removeEventListener("keyup", onKeyUp);
+      target.removeEventListener("blur", onBlur);
       target.removeEventListener("pointerdown", onPointerDown);
       target.removeEventListener("pointermove", onPointerMove);
       target.removeEventListener("pointerup", onPointerEnd);
       target.removeEventListener("pointercancel", onPointerEnd);
     }
+    windowTarget?.removeEventListener?.("keyup", onKeyUp);
     windowTarget?.removeEventListener?.("blur", onBlur);
     documentTarget?.removeEventListener?.("visibilitychange", onVisibilityChange);
     clearMovement("keyboard", "keyboard.adapter-disposed");
