@@ -1,0 +1,23 @@
+{
+  "schema": "singularity.visualize.shipbuilder-artifact-provenance.v1",
+  "classification": "deterministic-fixture-not-live-telemetry",
+  "sourceRepository": "TrentBest/SingularityShipBuilder",
+  "sourceBranch": "development",
+  "sourceCommit": "13d531dc98f2987d7b1b034d4f4cfefd29685aba",
+  "workflowRunId": 51716280361,
+  "artifacts": [
+    {
+      "name": "asteroid-survey-replay",
+      "artifactId": 17821596863,
+      "sha256": "9ef49ac48b2dbcb138de27e82ee098acc77f34dd8016a3398d687a3ae946e015",
+      "payload": "shipbuilder-survey-replay.fixture.json"
+    },
+    {
+      "name": "asteroid-physics-material-observations",
+      "artifactId": 17820484034,
+      "sha256": "8587e76506f87e157b6ea2a7595efb51d87197dbdca00e9faa2e94dbda1f71c2",
+      "payload": "shipbuilder-physics-observations.fixture.json"
+    }
+  ],
+  "notice": "Both payloads contain fixture evidence references. They demonstrate deterministic schema and revision binding only; they are not live spacecraft telemetry or real-world assays."
+}
