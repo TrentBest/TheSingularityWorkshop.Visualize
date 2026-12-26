@@ -4,6 +4,8 @@ import { createAsteroidProspectingBrowserInputAdapter } from "./browser-navigati
 
 class PointerTarget extends EventTarget {
   captures = new Set();
+  focusCalls = 0;
+  focus() { this.focusCalls++; }
   setPointerCapture(id) { this.captures.add(id); }
   hasPointerCapture(id) { return this.captures.has(id); }
   releasePointerCapture(id) { this.captures.delete(id); }
@@ -58,12 +60,13 @@ test("diagonal keyboard input is normalized and focus loss releases movement", (
   adapter.dispose();
 });
 
-test("pointer look uses captured pointer deltas and releases on cancellation", () => {
+test("pointer look focuses the canvas and releases capture on cancellation", () => {
   const target = new PointerTarget(), interactions = [];
   const adapter = createAsteroidProspectingBrowserInputAdapter({
     onInteraction: value => interactions.push(value), now: () => 3000
   }).attach(target);
   dispatch(target, "pointerdown", { button: 0, pointerId: 7, clientX: 10, clientY: 20 });
+  assert.equal(target.focusCalls, 1);
   assert.equal(target.hasPointerCapture(7), true);
   dispatch(target, "pointermove", { pointerId: 7, clientX: 20, clientY: 10 });
   assert.equal(interactions[0].intent.name, "workshop.navigation.look");
@@ -76,6 +79,20 @@ test("pointer look uses captured pointer deltas and releases on cancellation", (
   const count = interactions.length;
   dispatch(target, "pointermove", { pointerId: 7, clientX: 30, clientY: 30 });
   assert.equal(interactions.length, count);
+  adapter.dispose();
+});
+
+test("window keyup releases held movement when focus changes during a press", () => {
+  const target = new PointerTarget(), windowTarget = new EventTarget(), interactions = [];
+  const adapter = createAsteroidProspectingBrowserInputAdapter({
+    onInteraction: value => interactions.push(value), now: () => 3500
+  }).attach(target, { window: windowTarget });
+  dispatch(target, "keydown", { code: "KeyW", repeat: false });
+  dispatch(windowTarget, "keyup", { code: "KeyW" });
+  assert.deepEqual(adapter.activeKeyboardKeys, []);
+  assert.deepEqual(interactions.at(-1).payload.data, {
+    Forward: 0, Strafe: 0, YawDegrees: 0, PitchDegrees: 0
+  });
   adapter.dispose();
 });
 
