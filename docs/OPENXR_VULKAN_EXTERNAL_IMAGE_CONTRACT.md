@@ -110,3 +110,17 @@ The following CI proofs passed on development commit `8b8acdd4c2b2fc0825a1761aa7
 - [Capsule Clinic Renderer-to-Visualize proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51493403564).
 
 These results validate the current Visualize build and the named observer/presentation and capsule-clinic paths. They do **not** satisfy the external-image acceptance gates above and do not change any explicit non-claims. The branch-policy workflow remains red because the repository currently has four branches rather than exactly `development` and `master`; no branch was modified as part of this checkpoint.
+
+
+## Development verification checkpoint — 2026-12-26
+
+The borrowed-image descriptor/validation slice is deployed from development commit `732a561158fb610f65109e8ada52c9d81032693b`.
+
+- [Build and test](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51715218452) passed, including the Vulkan software transfer/pixel proof, GUI SVG package proof, and drone construction frame proof.
+- [Pages deployment](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51715218727) passed. The deployed visitor experiences are linked from the [Visualize Pages site](https://trentbest.github.io/TheSingularityWorkshop.Visualize/).
+- [Capsule Clinic Renderer-to-Visualize proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51715218501) and [observer-driven presentation proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/runs/51715218509) passed.
+- Sith Policy remains red because the repository has four branches (`architecture/visualize-microbundle-delivery`, `development`, `experience/visualize-cinematic-arrival`, and `master`) rather than exactly two. No branch was changed.
+
+The latest source inspection confirms that `RenderIndexedCoreAsync` still accepts only `VulkanOffscreenImage`, binds its owned color/depth views, transitions the color image to transfer-source, and performs readback. The borrowed descriptor and view are not yet connected to this renderer. The next implementation must separate the color attachment contract from depth-resource ownership and the optional offscreen readback step. The external target must remain in the runtime-compatible layout, and any submitted work must be fence-complete before the host releases its lease.
+
+This checkpoint changes no implementation claims: external swapchain rendering, generation-scoped framebuffer/depth retirement, runtime layout/queue ownership handoff, MyVR projection-layer submission, and Quest 2 readiness remain unimplemented.
