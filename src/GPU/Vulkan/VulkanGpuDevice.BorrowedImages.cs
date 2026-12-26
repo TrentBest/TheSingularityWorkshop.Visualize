@@ -52,7 +52,7 @@ public sealed unsafe partial class VulkanGpuDevice
             if (result != Result.Success)
                 throw new InvalidOperationException($"Borrowed Vulkan image-view creation failed: {result}.");
 
-            var view = new VulkanBorrowedImageView(this, handle, target.SwapchainGeneration, target.ImageIndex);
+            var view = new VulkanBorrowedImageView(this, handle, target.SwapchainGeneration, target.ImageIndex, target.AcquisitionLease);
             _borrowedImageViews.Add(view);
             return view;
         }
