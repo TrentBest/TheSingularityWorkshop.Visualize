@@ -10,6 +10,7 @@ public sealed class VulkanBorrowedImageView : IDisposable
 {
     private VulkanGpuDevice? _owner;
     private readonly IVulkanBorrowedImageLease _acquisitionLease;
+    private readonly ImageView _handle;
 
     internal VulkanBorrowedImageView(
         VulkanGpuDevice owner,
@@ -19,14 +20,29 @@ public sealed class VulkanBorrowedImageView : IDisposable
         IVulkanBorrowedImageLease acquisitionLease)
     {
         _owner = owner;
-        Handle = handle;
+        _handle = handle;
         SwapchainGeneration = generation;
         ImageIndex = imageIndex;
         _acquisitionLease = acquisitionLease ?? throw new ArgumentNullException(nameof(acquisitionLease));
     }
 
-    /// <summary>Gets the native image-view handle owned by Visualize.</summary>
-    public ImageView Handle { get; }
+    /// <summary>Gets the native image-view handle owned by Visualize while its runtime lease is live.</summary>
+    /// <remarks>Reading the handle revalidates the exact swapchain generation and acquired image index.</remarks>
+    public ImageView Handle
+    {
+        get
+        {
+            ValidateAcquisitionLease();
+            return _handle;
+        }
+    }
+
+    /// <summary>Validates that this view is still safe to reference in newly recorded GPU work.</summary>
+    public void ValidateForUse() => ValidateAcquisitionLease();
+
+    // Disposal must still be able to destroy our view after the host has released its image.
+    // This is intentionally never exposed to callers.
+    internal ImageView NativeHandle => _handle;
 
     /// <summary>Gets the swapchain generation for which this view was created.</summary>
     public object SwapchainGeneration { get; }
