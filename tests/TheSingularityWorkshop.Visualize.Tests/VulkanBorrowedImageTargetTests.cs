@@ -84,6 +84,18 @@ public sealed class VulkanBorrowedImageTargetTests
     }
 
     [Fact]
+    public void Validate_RechecksTheRuntimeLeaseAfterInitialAcquisition()
+    {
+        var lease = new TestLease(isUsable: true);
+        var target = CreateTarget() with { AcquisitionLease = lease };
+
+        target.Validate();
+        lease.IsUsable = false;
+
+        Assert.Throws<InvalidOperationException>(target.Validate);
+    }
+
+    [Fact]
     public void Validate_RejectsMissingLeaseGenerationAndUndefinedRuntimeLayout()
     {
         Assert.Throws<ArgumentNullException>(() =>
@@ -99,8 +111,10 @@ public sealed class VulkanBorrowedImageTargetTests
         uint expectedImageIndex = 0,
         object? expectedGeneration = null) : IVulkanBorrowedImageLease
     {
+        public bool IsUsable { get; set; } = isUsable;
+
         public bool IsUsableFor(object swapchainGeneration, uint imageIndex) =>
-            isUsable &&
+            IsUsable &&
             imageIndex == expectedImageIndex &&
             (expectedGeneration is null || ReferenceEquals(swapchainGeneration, expectedGeneration));
     }
