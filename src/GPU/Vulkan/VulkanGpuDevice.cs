@@ -1352,7 +1352,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             // Borrowed image views are Visualize-owned child objects. The host must have completed
             // all GPU use before disposing a borrowed device wrapper; never destroy runtime images.
             foreach (var borrowedView in _borrowedImageViews)
-                _vk.DestroyImageView(_device, borrowedView.Handle, null);
+                _vk.DestroyImageView(_device, borrowedView.NativeHandle, null);
             _borrowedImageViews.Clear();
             foreach (var image in _images)
                 image.DestroyNative(_vk, _device);
