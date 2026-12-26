@@ -107,10 +107,22 @@ jobs:
           node --check samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.mjs
           node --test samples/ShipBuilderSpaceTrial/shipbuilder-space-trial.test.mjs samples/ShipBuilderSpaceTrial/shipbuilder-visualizer-scene.test.mjs
 
-      - name: Test deterministic asteroid field and Physics observation boundaries
+      - name: Validate asteroid prospecting browser input and Physics boundaries
         run: |
           node --check samples/AsteroidProspecting/asteroid-field.mjs
-          node --test samples/AsteroidProspecting/asteroid-field.test.mjs
+          node --check samples/AsteroidProspecting/browser-navigation-adapter.mjs
+          node --test samples/AsteroidProspecting/asteroid-field.test.mjs samples/AsteroidProspecting/browser-navigation-adapter.test.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("samples/AsteroidProspecting/index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit("Asteroid Prospecting page has no inline module script.")
+          Path("/tmp/asteroid-prospecting-page.mjs").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/asteroid-prospecting-page.mjs
 
       - name: Validate Starbase geometry and host observer contract
         run: |
