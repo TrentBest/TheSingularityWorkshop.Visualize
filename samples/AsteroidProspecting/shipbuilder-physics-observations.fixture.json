@@ -1,0 +1,10 @@
+[
+  {
+    "Binding":{"AsteroidId":"11111111-1111-1111-1111-111111111111","AsteroidRevision":7,"GeometryRevision":3,"PhysicsDatasetId":"asteroid.dataset.fixture","PhysicsVolumeRevisionId":"physics-volume.revision-7","PhysicsSourceRevision":"d97b09d96b12a8b4ec4398e0dca21ed6f0d5f120"},
+    "WorldX":-9.75,"WorldY":20.25,"WorldZ":-4.75,"CoordinateFrameId":"asteroid.local","LinearUnit":"m","AxisConvention":"X=east;Y=north;Z=up","VerticalDatum":"asteroid.model-relative","VerticalPositiveDirection":"up","MaterialCatalogId":"materials.asteroid-fixture.v1","Status":"Supported","MaterialId":17,"LayerId":"layer-2","FormationEventId":"formation-3"
+  },
+  {
+    "Binding":{"AsteroidId":"11111111-1111-1111-1111-111111111111","AsteroidRevision":7,"GeometryRevision":3,"PhysicsDatasetId":"asteroid.dataset.fixture","PhysicsVolumeRevisionId":"physics-volume.revision-7","PhysicsSourceRevision":"d97b09d96b12a8b4ec4398e0dca21ed6f0d5f120"},
+    "WorldX":-9.25,"WorldY":20.25,"WorldZ":-4.75,"CoordinateFrameId":"asteroid.local","LinearUnit":"m","AxisConvention":"X=east;Y=north;Z=up","VerticalDatum":"asteroid.model-relative","VerticalPositiveDirection":"up","MaterialCatalogId":"materials.asteroid-fixture.v1","Status":"Unknown","MaterialId":null,"LayerId":null,"FormationEventId":null
+  }
+]
