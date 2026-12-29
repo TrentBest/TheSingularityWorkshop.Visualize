@@ -276,7 +276,7 @@ public static partial class VisualizerFrameSubmissionExporter
     private sealed record InstanceIdentity(
         object EntityId,
         object PartId,
-        VisualizerRepresentation Representation,
+        string Representation,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SemanticRole);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
 
