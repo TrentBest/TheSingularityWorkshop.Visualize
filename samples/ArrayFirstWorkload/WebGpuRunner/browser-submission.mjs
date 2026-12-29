@@ -161,6 +161,8 @@ export function parseVisualizerBrowserSubmission(input) {
         semanticIdentity(item.partId, `${path}.identityMap[${index}].partId`);
         if (!REPRESENTATIONS.has(item.representation))
           fail(`${path}.identityMap[${index}].representation`, "unsupported representation.");
+        if (item.semanticRole !== undefined && (typeof item.semanticRole !== "string" || !item.semanticRole.trim()))
+          fail(`${path}.identityMap[${index}].semanticRole`, "expected a non-empty semantic role when supplied.");
       });
       if (resource.identityMap.length !== resource.values.length)
         fail(`${path}.identityMap`, "identity map length must match the instance values length.");
@@ -199,6 +201,8 @@ export function parseVisualizerBrowserSubmission(input) {
     }
     semanticIdentity(command.entityId, `${path}.entityId`);
     semanticIdentity(command.partId, `${path}.partId`);
+    if (command.semanticRole !== undefined && (typeof command.semanticRole !== "string" || !command.semanticRole.trim()))
+      fail(`${path}.semanticRole`, "expected a non-empty semantic role when supplied.");
   });
 
   array(root.imageCompositions, "$.imageCompositions").forEach((image, index) => {
