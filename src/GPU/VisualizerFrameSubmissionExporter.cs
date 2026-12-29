@@ -167,7 +167,8 @@ public static class VisualizerFrameSubmissionExporter
         command.InstanceCount,
         command.FirstInstance,
         SemanticIdentity(command.Entity.Value),
-        SemanticIdentity(command.PartId.Value));
+        SemanticIdentity(command.PartId.Value),
+        command.SemanticRole);
 
     private static GeometryResource ToGeometry(ulong id, VisualizerGeometry geometry)
     {
@@ -207,7 +208,8 @@ public static class VisualizerFrameSubmissionExporter
             identities[command.FirstInstance] = new InstanceIdentity(
                 SemanticIdentity(command.Entity.Value),
                 SemanticIdentity(command.PartId.Value),
-                command.Representation);
+                command.Representation,
+                command.SemanticRole);
         }
 
         if (identities.Any(identity => identity is null))
@@ -264,7 +266,8 @@ public static class VisualizerFrameSubmissionExporter
         int InstanceCount,
         int FirstInstance,
         object EntityId,
-        object PartId);
+        object PartId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SemanticRole);
     private sealed record GeometryResource(ulong Id, ulong Revision, string VertexLayout, float[] Positions, string IndexFormat, uint[] Indices);
     private sealed record MaterialResource(ulong Id, ulong Revision, float[] BaseColorLinear, bool IsDoubleSided);
     private sealed record InstanceResource(
@@ -273,7 +276,11 @@ public static class VisualizerFrameSubmissionExporter
         string InstanceLayout,
         Instance[] Values,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstanceIdentity[]? IdentityMap = null);
-    private sealed record InstanceIdentity(object EntityId, object PartId, VisualizerRepresentation Representation);
+    private sealed record InstanceIdentity(
+        object EntityId,
+        object PartId,
+        VisualizerRepresentation Representation,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SemanticRole);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
     private sealed record ImageComposition(
         ulong ImageId,
