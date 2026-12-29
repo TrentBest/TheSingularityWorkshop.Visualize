@@ -61,7 +61,8 @@ public sealed class RendererFrameAdapter : IVisualizerFrameAdapter<RenderFrame>
                 source.InstanceCount,
                 source.FirstInstance,
                 new VisualizerEntityId(source.Entity.Value),
-                new VisualizerEntityPartId(source.PartId.Value));
+                new VisualizerEntityPartId(source.PartId.Value),
+                source.SemanticRole);
         }
 
         var imageCompositions = new VisualizerImageComposition[sourceFrame.ImageCompositions.Count];
