@@ -309,7 +309,8 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
         : instanced && instanceCount > 1 ? null
         : batch.entries.map(item => ({
             entityId: item.command.entityId, partId: item.command.partId,
-            representation: item.command.representation
+            representation: item.command.representation,
+            ...(item.command.semanticRole === undefined ? {} : { semanticRole: item.command.semanticRole })
           }));
       draws.push(Object.freeze({
         commandIndex, sourceCommandIndices: Object.freeze(batch.entries.map(item => item.commandIndex)),
@@ -318,7 +319,10 @@ export function createVisualizerWebGpuBackend({ device, context, format }) {
         materialId: material.id, materialRevision: material.revision,
         instanceResourceId: command.instanceResourceId,
         entityId: command.entityId, partId: command.partId,
-        representation: command.representation, instanceIdentities: instanceIdentities === null ? null : Object.freeze(instanceIdentities),
+        representation: command.representation,
+        semanticRole: command.semanticRole ?? null,
+        sourceSemanticRoles: Object.freeze(batch.entries.map(item => item.command.semanticRole ?? null)),
+        instanceIdentities: instanceIdentities === null ? null : Object.freeze(instanceIdentities),
         geometryUploaded: uploaded
       }));
     }
