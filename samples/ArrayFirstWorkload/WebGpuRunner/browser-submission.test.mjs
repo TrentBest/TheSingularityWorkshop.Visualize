@@ -104,11 +104,24 @@ test("rejects finite JavaScript numbers that overflow the declared float32 layou
 test("validates optional per-instance semantic identity sidecars", () => {
   const value = fixture();
   value.instances[0].identityMap = [
-    { entityId: "18446744073709551615", partId: 8, representation: "near" }
+    { entityId: "18446744073709551615", partId: 8, representation: "near", semanticRole: "warren.occupant" }
   ];
   const parsed = parseVisualizerBrowserSubmission(value);
   assert.equal(parsed.instances[0].identityMap[0].entityId, "18446744073709551615");
+  assert.equal(parsed.instances[0].identityMap[0].semanticRole, "warren.occupant");
   assert.ok(Object.isFrozen(parsed.instances[0].identityMap[0]));
+
+  const commandRole = fixture();
+  commandRole.commands[0].semanticRole = "terrain.stratum";
+  assert.equal(parseVisualizerBrowserSubmission(commandRole).commands[0].semanticRole, "terrain.stratum");
+
+  const emptyCommandRole = fixture();
+  emptyCommandRole.commands[0].semanticRole = "  ";
+  assert.throws(() => parseVisualizerBrowserSubmission(emptyCommandRole), /semantic role/);
+
+  const emptyInstanceRole = fixture();
+  emptyInstanceRole.instances[0].identityMap = [{ entityId: 7, partId: 8, representation: "near", semanticRole: "" }];
+  assert.throws(() => parseVisualizerBrowserSubmission(emptyInstanceRole), /semantic role/);
 
   const wrongLength = fixture();
   wrongLength.instances[0].identityMap = [];
