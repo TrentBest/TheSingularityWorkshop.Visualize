@@ -57,6 +57,9 @@ public sealed class VulkanBorrowedImageView : IDisposable
         owner?.DisposeBorrowedImageView(this);
     }
 
+    /// <summary>Invalidates this wrapper when its owning Visualize device destroys the native view.</summary>
+    internal void InvalidateFromOwner() => Interlocked.Exchange(ref _owner, null);
+
     internal bool IsDisposed => _owner is null;
 
     /// <summary>Revalidates that the runtime still owns a live acquisition for this image.</summary>
