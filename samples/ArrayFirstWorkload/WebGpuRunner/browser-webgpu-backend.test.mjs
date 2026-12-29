@@ -67,12 +67,12 @@ function batchedFixture() {
   const value = JSON.parse(JSON.stringify(fixture({ instanceResourceId: 33 })));
   const source = value.commands[2];
   value.commands = [
-    { ...source, instanceCount: 1, firstInstance: 0, entityId: 51, partId: 52 },
-    { ...source, instanceCount: 1, firstInstance: 1, entityId: 61, partId: 62 }
+    { ...source, instanceCount: 1, firstInstance: 0, entityId: 51, partId: 52, semanticRole: "warren.occupant" },
+    { ...source, instanceCount: 1, firstInstance: 1, entityId: 61, partId: 62, semanticRole: "warren.chamber" }
   ];
   value.instances[0].identityMap = [
-    { entityId: 51, partId: 52, representation: "interactive" },
-    { entityId: 61, partId: 62, representation: "interactive" }
+    { entityId: 51, partId: 52, representation: "interactive", semanticRole: "warren.occupant" },
+    { entityId: 61, partId: 62, representation: "interactive", semanticRole: "warren.chamber" }
   ];
   return parseVisualizerBrowserSubmission(value);
 }
@@ -229,11 +229,12 @@ test("batches adjacent compatible instances while preserving per-instance semant
   assert.equal(result.totalInstances, 2);
   assert.deepEqual(result.draws[0].sourceCommandIndices, [0, 1]);
   assert.deepEqual(result.draws[0].instanceIdentities, [
-    { entityId: 51, partId: 52, representation: "interactive" },
-    { entityId: 61, partId: 62, representation: "interactive" }
+    { entityId: 51, partId: 52, representation: "interactive", semanticRole: "warren.occupant" },
+    { entityId: 61, partId: 62, representation: "interactive", semanticRole: "warren.chamber" }
   ]);
   assert.equal(result.draws[0].entityId, 51);
   assert.equal(result.draws[0].partId, 52);
+  assert.deepEqual(result.draws[0].sourceSemanticRoles, ["warren.occupant", "warren.chamber"]);
 });
 
 test("requires a parsed immutable snapshot", () => {
