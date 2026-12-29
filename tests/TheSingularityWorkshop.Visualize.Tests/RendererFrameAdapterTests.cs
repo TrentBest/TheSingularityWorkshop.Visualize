@@ -54,7 +54,8 @@ public sealed class RendererFrameAdapterTests
                     instanceCount: 8,
                     firstInstance: 2,
                     entity: new RenderEntityId(777),
-                    partId: new RenderEntityPartId(888)),
+                    partId: new RenderEntityPartId(888),
+                    semanticRole: "warren.occupant"),
                 new RenderDrawCommand(
                     new RenderResourceId(104),
                     new RenderResourceId(205),
@@ -85,6 +86,7 @@ public sealed class RendererFrameAdapterTests
         Assert.Equal(2, first.FirstInstance);
         Assert.Equal(777UL, first.Entity.Value);
         Assert.Equal(888UL, first.PartId.Value);
+        Assert.Equal("warren.occupant", first.SemanticRole);
         Assert.True(first.PartId.IsValid);
         Assert.True(first.Entity.IsValid);
 
