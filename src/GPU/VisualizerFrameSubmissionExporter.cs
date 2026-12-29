@@ -82,7 +82,7 @@ public sealed record VisualizerFrameProvenance
 /// Vertex layout v1 is position XYZ float32; index layout is uint32; instance layout v1 is a
 /// row-major 4x4 transform followed by linear RGBA float32.
 /// </remarks>
-public static class VisualizerFrameSubmissionExporter
+public static partial class VisualizerFrameSubmissionExporter
 {
     /// <summary>Stable version identifier for the browser submission envelope.</summary>
     public const string Schema = "visualize.browser-submission.v1";
