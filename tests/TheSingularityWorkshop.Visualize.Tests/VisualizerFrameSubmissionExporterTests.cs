@@ -28,7 +28,8 @@ public sealed class VisualizerFrameSubmissionExporterTests
             instanceCount: 1,
             firstInstance: 1,
             new VisualizerEntityId(777),
-            new VisualizerEntityPartId(888));
+            new VisualizerEntityPartId(888),
+            semanticRole: "warren.occupant");
         var distantCommand = new VisualizerDrawCommand(
             new VisualizerResourceId(10),
             new VisualizerResourceId(20),
@@ -39,7 +40,8 @@ public sealed class VisualizerFrameSubmissionExporterTests
             VisualizerRepresentation.Distant,
             new VisualizerResourceId(30),
             instanceCount: 1,
-            firstInstance: 0);
+            firstInstance: 0,
+            semanticRole: "terrain.stratum");
         var frame = new VisualizerFrame(view, [command, distantCommand]);
 
         var json = VisualizerFrameSubmissionExporter.Export(
@@ -77,6 +79,7 @@ public sealed class VisualizerFrameSubmissionExporterTests
         Assert.Equal(3, commands[0].GetProperty("indexCount").GetInt32());
         Assert.Equal(777UL, commands[0].GetProperty("entityId").GetUInt64());
         Assert.Equal(888UL, commands[0].GetProperty("partId").GetUInt64());
+        Assert.Equal("warren.occupant", commands[0].GetProperty("semanticRole").GetString());
 
         var geometries = root.GetProperty("geometries");
         Assert.Equal(1, geometries.GetArrayLength());
@@ -93,9 +96,11 @@ public sealed class VisualizerFrameSubmissionExporterTests
         Assert.Equal(2, identityMap.GetArrayLength());
         Assert.Equal(0UL, identityMap[0].GetProperty("entityId").GetUInt64());
         Assert.Equal("distant", identityMap[0].GetProperty("representation").GetString());
+        Assert.Equal("terrain.stratum", identityMap[0].GetProperty("semanticRole").GetString());
         Assert.Equal(777UL, identityMap[1].GetProperty("entityId").GetUInt64());
         Assert.Equal(888UL, identityMap[1].GetProperty("partId").GetUInt64());
         Assert.Equal("interactive", identityMap[1].GetProperty("representation").GetString());
+        Assert.Equal("warren.occupant", identityMap[1].GetProperty("semanticRole").GetString());
     }
 
     [Fact]
