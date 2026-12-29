@@ -157,7 +157,7 @@ public static partial class VisualizerFrameSubmissionExporter
         command.IndexCount,
         command.FirstIndex,
         command.BaseVertex,
-        command.Representation,
+        RepresentationName(command.Representation),
         command.Instances.IsValid ? command.Instances.Value : null,
         command.InstanceCount,
         command.FirstInstance,
@@ -203,7 +203,7 @@ public static partial class VisualizerFrameSubmissionExporter
             identities[command.FirstInstance] = new InstanceIdentity(
                 SemanticIdentity(command.Entity.Value),
                 SemanticIdentity(command.PartId.Value),
-                command.Representation,
+                RepresentationName(command.Representation),
                 command.SemanticRole);
         }
 
@@ -219,6 +219,8 @@ public static partial class VisualizerFrameSubmissionExporter
         InstanceIdentity[]? identityMap) =>
         new(id, instances.Revision, "matrix4x4.row-major.float32+rgba.float32", instances.Instances.Select(instance =>
             new Instance(Matrix(instance.WorldTransform), Vector(instance.Color))).ToArray(), identityMap);
+
+    private static string RepresentationName(VisualizerRepresentation value) => value.ToString().ToLowerInvariant();
 
     private static object SemanticIdentity(ulong value) => value <= 9_007_199_254_740_991UL ? value : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -256,7 +258,7 @@ public static partial class VisualizerFrameSubmissionExporter
         int IndexCount,
         int FirstIndex,
         int BaseVertex,
-        VisualizerRepresentation Representation,
+        string Representation,
         ulong? InstanceResourceId,
         int InstanceCount,
         int FirstInstance,
@@ -280,7 +282,7 @@ public static partial class VisualizerFrameSubmissionExporter
 
     [JsonSourceGenerationOptions(
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-        UseStringEnumConverter = true)]
+        GenerationMode = JsonSourceGenerationMode.Default)]
     [JsonSerializable(typeof(SubmissionEnvelope))]
     private sealed partial class SubmissionJsonContext : JsonSerializerContext;
 
