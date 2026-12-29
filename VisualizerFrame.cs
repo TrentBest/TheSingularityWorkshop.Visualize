@@ -103,7 +103,8 @@ public readonly record struct VisualizerDrawCommand
         int instanceCount = 1,
         int firstInstance = 0,
         VisualizerEntityId entity = default,
-        VisualizerEntityPartId partId = default)
+        VisualizerEntityPartId partId = default,
+        string? semanticRole = null)
     {
         if (!geometry.IsValid)
             throw new ArgumentException("A valid geometry resource is required.", nameof(geometry));
@@ -123,6 +124,8 @@ public readonly record struct VisualizerDrawCommand
             throw new ArgumentOutOfRangeException(nameof(firstInstance));
         if (!instances.IsValid && (instanceCount != 1 || firstInstance != 0))
             throw new ArgumentException("An instance-data resource is required for an instanced range.", nameof(instances));
+        if (semanticRole is not null)
+            ArgumentException.ThrowIfNullOrWhiteSpace(semanticRole);
 
         Geometry = geometry;
         Material = material;
@@ -133,6 +136,7 @@ public readonly record struct VisualizerDrawCommand
         Representation = representation;
         Entity = entity;
         PartId = partId;
+        SemanticRole = semanticRole;
         Instances = instances;
         InstanceCount = instanceCount;
         FirstInstance = firstInstance;
@@ -156,6 +160,8 @@ public readonly record struct VisualizerDrawCommand
     public VisualizerEntityId Entity { get; }
     /// <summary>Gets the optional stable draw-part identity within the semantic entity.</summary>
     public VisualizerEntityPartId PartId { get; }
+    /// <summary>Gets the optional source-defined semantic role; null preserves legacy producer behavior.</summary>
+    public string? SemanticRole { get; }
     /// <summary>Gets the optional instance-data resource identifier; invalid means one non-instanced draw.</summary>
     public VisualizerResourceId Instances { get; }
     /// <summary>Gets the number of instances to draw.</summary>
