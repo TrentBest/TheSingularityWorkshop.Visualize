@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace TheSingularityWorkshop.Visualize.GPU;
 
+
 /// <summary>Backend-neutral source provenance attached to a serialized Visualizer frame.</summary>
 /// <remarks>Renderer adapters should copy their sidecar identity/revision here without changing frame semantics.</remarks>
 public sealed record VisualizerFrameProvenance
@@ -86,12 +87,6 @@ public static class VisualizerFrameSubmissionExporter
     /// <summary>Stable version identifier for the browser submission envelope.</summary>
     public const string Schema = "visualize.browser-submission.v1";
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
-    };
-
     /// <summary>Validates and serializes one frame, its referenced resources, and its source provenance.</summary>
     public static string Export(
         VisualizerFrame frame,
@@ -147,7 +142,7 @@ public static class VisualizerFrameSubmissionExporter
                 image.PixelHeight,
                 image.Layer)).ToArray());
 
-        return JsonSerializer.Serialize(envelope, JsonOptions);
+        return JsonSerializer.Serialize(envelope, SubmissionJsonContext.Default.SubmissionEnvelope);
     }
 
     private static IReadOnlyList<ResolvedVisualizerDrawCommand> Resolve(
@@ -282,6 +277,13 @@ public static class VisualizerFrameSubmissionExporter
         VisualizerRepresentation Representation,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SemanticRole);
     private sealed record Instance(float[] WorldTransform, float[] ColorLinear);
+
+    [JsonSourceGenerationOptions(
+        PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+        UseStringEnumConverter = true)]
+    [JsonSerializable(typeof(SubmissionEnvelope))]
+    private sealed partial class SubmissionJsonContext : JsonSerializerContext;
+
     private sealed record ImageComposition(
         ulong ImageId,
         ulong SourceBucket,
