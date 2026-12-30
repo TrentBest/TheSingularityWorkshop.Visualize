@@ -8,32 +8,41 @@ namespace TheSingularityWorkshop.Visualize.Tests;
 public sealed class VulkanBorrowedImageViewTests
 {
     [Fact]
-    public void OwnerDisposal_InvalidatesTheWrapperBeforeItsNativeViewIsDestroyed()
+    public void Constructor_CapturesImmutableRenderTargetMetadata()
     {
-        var generation = new object();
+        var target = CreateTarget();
         var constructor = typeof(VulkanBorrowedImageView).GetConstructor(
             BindingFlags.Instance | BindingFlags.NonPublic,
             binder: null,
-            types:
-            [
-                typeof(VulkanGpuDevice),
-                typeof(ImageView),
-                typeof(object),
-                typeof(uint),
-                typeof(IVulkanBorrowedImageLease)
-            ],
+            types: [typeof(VulkanGpuDevice), typeof(ImageView), typeof(VulkanBorrowedImageTarget)],
             modifiers: null);
         Assert.NotNull(constructor);
 
-        var view = (VulkanBorrowedImageView)constructor!.Invoke(
-        [
-            null!,
-            default(ImageView),
-            generation,
-            0u,
-            new AlwaysUsableLease()
-        ]);
+        var view = (VulkanBorrowedImageView)constructor!.Invoke([null!, default(ImageView), target]);
 
+        Assert.Same(target.SwapchainGeneration, view.SwapchainGeneration);
+        Assert.Equal(target.ImageIndex, view.ImageIndex);
+        Assert.Equal(target.Extent, view.Extent);
+        Assert.Equal(target.Format, view.Format);
+        Assert.Equal(target.BaseMipLevel, view.BaseMipLevel);
+        Assert.Equal(target.LevelCount, view.LevelCount);
+        Assert.Equal(target.BaseArrayLayer, view.BaseArrayLayer);
+        Assert.Equal(target.LayerCount, view.LayerCount);
+        view.Dispose();
+    }
+
+    [Fact]
+    public void OwnerDisposal_InvalidatesTheWrapperBeforeItsNativeViewIsDestroyed()
+    {
+        var target = CreateTarget();
+        var constructor = typeof(VulkanBorrowedImageView).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            binder: null,
+            types: [typeof(VulkanGpuDevice), typeof(ImageView), typeof(VulkanBorrowedImageTarget)],
+            modifiers: null);
+        Assert.NotNull(constructor);
+
+        var view = (VulkanBorrowedImageView)constructor!.Invoke([null!, default(ImageView), target]);
         var invalidate = typeof(VulkanBorrowedImageView).GetMethod(
             "InvalidateFromOwner",
             BindingFlags.Instance | BindingFlags.NonPublic);
@@ -51,5 +60,26 @@ public sealed class VulkanBorrowedImageViewTests
     private sealed class AlwaysUsableLease : IVulkanBorrowedImageLease
     {
         public bool IsUsableFor(object swapchainGeneration, uint imageIndex) => true;
+    }
+
+    private static VulkanBorrowedImageTarget CreateTarget()
+    {
+        return new VulkanBorrowedImageTarget(
+            new Image { Handle = 1 },
+            Format.R8G8B8A8Unorm,
+            new Extent2D(1440, 1600),
+            ImageAspectFlags.ColorBit,
+            BaseMipLevel: 1,
+            LevelCount: 2,
+            BaseArrayLayer: 3,
+            LayerCount: 2,
+            SwapchainGeneration: new object(),
+            ImageIndex: 4,
+            AcquisitionLease: new AlwaysUsableLease(),
+            QueueFamilyIndex: 2,
+            RuntimeLayout: ImageLayout.ColorAttachmentOptimal)
+        {
+            DeclaredUsage = ImageUsageFlags.ColorAttachmentBit
+        };
     }
 }
