@@ -15,15 +15,20 @@ public sealed class VulkanBorrowedImageView : IDisposable
     internal VulkanBorrowedImageView(
         VulkanGpuDevice owner,
         ImageView handle,
-        object generation,
-        uint imageIndex,
-        IVulkanBorrowedImageLease acquisitionLease)
+        VulkanBorrowedImageTarget target)
     {
+        ArgumentNullException.ThrowIfNull(target);
         _owner = owner;
         _handle = handle;
-        SwapchainGeneration = generation;
-        ImageIndex = imageIndex;
-        _acquisitionLease = acquisitionLease ?? throw new ArgumentNullException(nameof(acquisitionLease));
+        SwapchainGeneration = target.SwapchainGeneration;
+        ImageIndex = target.ImageIndex;
+        Extent = target.Extent;
+        Format = target.Format;
+        BaseMipLevel = target.BaseMipLevel;
+        LevelCount = target.LevelCount;
+        BaseArrayLayer = target.BaseArrayLayer;
+        LayerCount = target.LayerCount;
+        _acquisitionLease = target.AcquisitionLease;
     }
 
     /// <summary>Gets the native image-view handle owned by Visualize while its runtime lease is live.</summary>
@@ -49,6 +54,24 @@ public sealed class VulkanBorrowedImageView : IDisposable
 
     /// <summary>Gets the runtime swapchain image index referenced by this view.</summary>
     public uint ImageIndex { get; }
+
+    /// <summary>Gets the target extent captured when this view was created.</summary>
+    public Extent2D Extent { get; }
+
+    /// <summary>Gets the target format captured when this view was created.</summary>
+    public Format Format { get; }
+
+    /// <summary>Gets the first mip level represented by this view.</summary>
+    public uint BaseMipLevel { get; }
+
+    /// <summary>Gets the number of mip levels represented by this view.</summary>
+    public uint LevelCount { get; }
+
+    /// <summary>Gets the first array layer represented by this view.</summary>
+    public uint BaseArrayLayer { get; }
+
+    /// <summary>Gets the number of array layers represented by this view.</summary>
+    public uint LayerCount { get; }
 
     /// <summary>Destroys the Visualize-owned image view. The host must ensure GPU use has completed.</summary>
     public void Dispose()
