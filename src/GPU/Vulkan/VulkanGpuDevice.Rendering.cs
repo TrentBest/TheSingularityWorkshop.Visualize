@@ -113,6 +113,8 @@ public sealed unsafe partial class VulkanGpuDevice
             if (computeShaderSpirV.HasValue)
                 ValidateSpirV(computeShaderSpirV.Value, nameof(computeShaderSpirV));
             cancellationToken.ThrowIfCancellationRequested();
+            var renderTarget = VulkanRenderTargetDescription.FromOffscreen(image);
+            renderTarget.RequireDepthAttachment();
 
             VulkanGpuBuffer? vertexBuffer = null;
             VulkanGpuBuffer? indexBuffer = null;
@@ -314,7 +316,7 @@ public sealed unsafe partial class VulkanGpuDevice
 
                 var attachment = new AttachmentDescription
                 {
-                    Format = image.Format,
+                    Format = renderTarget.ColorFormat,
                     Samples = SampleCountFlags.Count1Bit,
                     LoadOp = AttachmentLoadOp.Clear,
                     StoreOp = AttachmentStoreOp.Store,
@@ -325,7 +327,7 @@ public sealed unsafe partial class VulkanGpuDevice
                 };
                 var depthAttachment = new AttachmentDescription
                 {
-                    Format = image.DepthFormat,
+                    Format = renderTarget.DepthFormat!.Value,
                     Samples = SampleCountFlags.Count1Bit,
                     LoadOp = AttachmentLoadOp.Clear,
                     StoreOp = AttachmentStoreOp.DontCare,
@@ -382,16 +384,16 @@ public sealed unsafe partial class VulkanGpuDevice
                 renderPassCreated = true;
 
                 var imageViews = stackalloc ImageView[2];
-                imageViews[0] = image.NativeView;
-                imageViews[1] = image.NativeDepthView;
+                imageViews[0] = renderTarget.ColorView;
+                imageViews[1] = renderTarget.DepthView!.Value;
                 var framebufferInfo = new FramebufferCreateInfo
                 {
                     SType = StructureType.FramebufferCreateInfo,
                     RenderPass = renderPass,
                     AttachmentCount = 2,
                     PAttachments = imageViews,
-                    Width = image.Width,
-                    Height = image.Height,
+                    Width = renderTarget.Extent.Width,
+                    Height = renderTarget.Extent.Height,
                     Layers = 1
                 };
                 var framebufferResult = _vk.CreateFramebuffer(_device, &framebufferInfo, null, out framebuffer);
@@ -473,8 +475,8 @@ public sealed unsafe partial class VulkanGpuDevice
                     {
                         X = 0,
                         Y = 0,
-                        Width = image.Width,
-                        Height = image.Height,
+                        Width = renderTarget.Extent.Width,
+                        Height = renderTarget.Extent.Height,
                         MinDepth = 0,
                         MaxDepth = 1
                     };
