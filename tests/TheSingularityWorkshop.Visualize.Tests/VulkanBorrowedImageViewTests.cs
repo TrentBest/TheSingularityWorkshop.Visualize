@@ -37,19 +37,16 @@ public sealed class VulkanBorrowedImageViewTests
         var type = typeof(VulkanBorrowedImageView).Assembly.GetType(
             "TheSingularityWorkshop.Visualize.GPU.Vulkan.VulkanRenderTargetDescription");
         Assert.NotNull(type);
-        var constructor = type!.GetConstructor(
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            types:
-            [
-                typeof(ImageView),
-                typeof(Extent2D),
-                typeof(Format),
-                typeof(ImageView?),
-                typeof(Format?),
-                typeof(uint)
-            ],
-            modifiers: null);
+        var constructor = type!.GetConstructors(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .SingleOrDefault(candidate =>
+            {
+                var parameters = candidate.GetParameters();
+                return parameters.Length == 6 &&
+                    parameters.Select(parameter => parameter.Name).SequenceEqual(
+                        ["ColorView", "Extent", "ColorFormat", "DepthView", "DepthFormat", "LayerCount"],
+                        StringComparer.Ordinal);
+            });
         Assert.NotNull(constructor);
         var requireDepth = type.GetMethod("RequireDepthAttachment", BindingFlags.Instance | BindingFlags.Public);
         Assert.NotNull(requireDepth);
