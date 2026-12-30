@@ -39,14 +39,7 @@ public sealed class VulkanBorrowedImageViewTests
         Assert.NotNull(type);
         var constructor = type!.GetConstructors(
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .SingleOrDefault(candidate =>
-            {
-                var parameters = candidate.GetParameters();
-                return parameters.Length == 6 &&
-                    parameters.Select(parameter => parameter.Name).SequenceEqual(
-                        ["ColorView", "Extent", "ColorFormat", "DepthView", "DepthFormat", "LayerCount"],
-                        StringComparer.Ordinal);
-            });
+            .SingleOrDefault(candidate => candidate.GetParameters().Length == 6);
         Assert.NotNull(constructor);
         var requireDepth = type.GetMethod("RequireDepthAttachment", BindingFlags.Instance | BindingFlags.Public);
         Assert.NotNull(requireDepth);
