@@ -32,6 +32,46 @@ public sealed class VulkanBorrowedImageViewTests
     }
 
     [Fact]
+    public void RenderTargetDescription_RequiresDepthBeforeEnteringTheCurrentRenderer()
+    {
+        var type = typeof(VulkanBorrowedImageView).Assembly.GetType(
+            "TheSingularityWorkshop.Visualize.GPU.Vulkan.VulkanRenderTargetDescription");
+        Assert.NotNull(type);
+        var constructor = type!.GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            binder: null,
+            types:
+            [
+                typeof(ImageView),
+                typeof(Extent2D),
+                typeof(Format),
+                typeof(ImageView?),
+                typeof(Format?),
+                typeof(uint)
+            ],
+            modifiers: null);
+        Assert.NotNull(constructor);
+        var requireDepth = type.GetMethod("RequireDepthAttachment", BindingFlags.Instance | BindingFlags.Public);
+        Assert.NotNull(requireDepth);
+
+        var colorOnly = constructor!.Invoke(
+            [new ImageView { Handle = 1 }, new Extent2D(1440, 1600), Format.R8G8B8A8Unorm, null, null, 1u]);
+        var missingDepth = Assert.Throws<TargetInvocationException>(() => requireDepth!.Invoke(colorOnly, null));
+        Assert.IsType<InvalidOperationException>(missingDepth.InnerException);
+
+        var withDepth = constructor.Invoke(
+            [
+                new ImageView { Handle = 1 },
+                new Extent2D(1440, 1600),
+                Format.R8G8B8A8Unorm,
+                new ImageView { Handle = 2 },
+                Format.D32Sfloat,
+                1u
+            ]);
+        requireDepth.Invoke(withDepth, null);
+    }
+
+    [Fact]
     public void OwnerDisposal_InvalidatesTheWrapperBeforeItsNativeViewIsDestroyed()
     {
         var target = CreateTarget();
