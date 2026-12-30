@@ -483,7 +483,7 @@ public sealed unsafe partial class VulkanGpuDevice
                     var scissor = new Rect2D
                     {
                         Offset = new Offset2D(0, 0),
-                        Extent = new Extent2D(image.Width, image.Height)
+                        Extent = renderTarget.Extent
                     };
                     var viewportState = new PipelineViewportStateCreateInfo
                     {
@@ -623,7 +623,7 @@ public sealed unsafe partial class VulkanGpuDevice
                 var renderArea = new Rect2D
                 {
                     Offset = new Offset2D(0, 0),
-                    Extent = new Extent2D(image.Width, image.Height)
+                    Extent = renderTarget.Extent
                 };
                 var renderBegin = new RenderPassBeginInfo
                 {
