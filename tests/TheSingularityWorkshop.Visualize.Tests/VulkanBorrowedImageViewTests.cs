@@ -38,7 +38,7 @@ public sealed class VulkanBorrowedImageViewTests
             "TheSingularityWorkshop.Visualize.GPU.Vulkan.VulkanRenderTargetDescription");
         Assert.NotNull(type);
         var constructor = type!.GetConstructor(
-            BindingFlags.Instance | BindingFlags.NonPublic,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
             binder: null,
             types:
             [
