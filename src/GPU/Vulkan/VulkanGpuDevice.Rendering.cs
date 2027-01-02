@@ -112,7 +112,7 @@ public sealed unsafe partial class VulkanGpuDevice
     }
 
     private ValueTask<byte[]> RenderIndexedCoreAsync(
-        VulkanOffscreenImage image,
+        VulkanOffscreenImage? image,
         VisualizerWorkloadBytes workload,
         ReadOnlyMemory<byte> vertexShaderSpirV,
         ReadOnlyMemory<byte> fragmentShaderSpirV,
