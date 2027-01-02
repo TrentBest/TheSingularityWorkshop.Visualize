@@ -109,7 +109,15 @@ public sealed class VulkanBorrowedImageViewTests
             [owner, new ImageView { Handle = 11 }, target]);
 
         var depthConstructor = typeof(VulkanBorrowedDepthAttachment).GetConstructor(
-            BindingFlags.Instance | BindingFlags.NonPublic);
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            binder: null,
+            types:
+            [
+                typeof(VulkanGpuDevice), typeof(object), typeof(uint), typeof(Extent2D),
+                typeof(uint), typeof(Image), typeof(DeviceMemory), typeof(ImageView),
+                typeof(Format), typeof(ulong)
+            ],
+            modifiers: null);
         Assert.NotNull(depthConstructor);
         var depth = (VulkanBorrowedDepthAttachment)depthConstructor!.Invoke(
             [
