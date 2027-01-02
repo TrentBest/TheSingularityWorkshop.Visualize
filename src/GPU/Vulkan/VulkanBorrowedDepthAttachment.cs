@@ -86,7 +86,7 @@ public sealed class VulkanBorrowedDepthAttachment : IDisposable
         owner?.DisposeBorrowedDepthAttachment(this);
     }
 
-    internal void DestroyNative(Vk vk, Device device)
+    internal unsafe void DestroyNative(Vk vk, Device device)
     {
         if (NativeView.Handle != 0)
         {
