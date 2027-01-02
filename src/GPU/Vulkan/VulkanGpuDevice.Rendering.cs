@@ -84,7 +84,7 @@ public sealed unsafe partial class VulkanGpuDevice
     /// This first external-target path supports one framebuffer layer per call; stereo eyes are rendered
     /// independently using their respective OpenXR swapchain images and view/projection constants.
     /// </remarks>
-    public async ValueTask<VulkanBorrowedRenderCompletion> RenderBorrowedAsync(
+    public ValueTask<VulkanBorrowedRenderCompletion> RenderBorrowedAsync(
         VulkanBorrowedImageView colorImage,
         VulkanBorrowedDepthAttachment depthAttachment,
         VisualizerWorkloadBytes workload,
@@ -102,13 +102,15 @@ public sealed unsafe partial class VulkanGpuDevice
             throw new NotSupportedException(
                 "The current borrowed renderer submits one framebuffer layer per call; array-layer multiview is not enabled.");
 
-        await RenderIndexedCoreAsync(
+        RenderIndexedCoreAsync(
             null, workload, vertexShaderSpirV, fragmentShaderSpirV, null, null,
-            view, cancellationToken, renderTarget, colorImage, depthAttachment).ConfigureAwait(false);
+            view, cancellationToken, renderTarget, colorImage, depthAttachment)
+            .GetAwaiter()
+            .GetResult();
 
-        return new VulkanBorrowedRenderCompletion(
+        return ValueTask.FromResult(new VulkanBorrowedRenderCompletion(
             colorImage.SwapchainGeneration,
-            colorImage.ImageIndex);
+            colorImage.ImageIndex));
     }
 
     private ValueTask<byte[]> RenderIndexedCoreAsync(
