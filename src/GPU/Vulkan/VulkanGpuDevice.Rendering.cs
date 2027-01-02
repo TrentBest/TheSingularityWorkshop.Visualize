@@ -104,7 +104,7 @@ public sealed unsafe partial class VulkanGpuDevice
 
         await RenderIndexedCoreAsync(
             null, workload, vertexShaderSpirV, fragmentShaderSpirV, null, null,
-            view, cancellationToken, renderTarget).ConfigureAwait(false);
+            view, cancellationToken, renderTarget, colorImage, depthAttachment).ConfigureAwait(false);
 
         return new VulkanBorrowedRenderCompletion(
             colorImage.SwapchainGeneration,
@@ -120,7 +120,9 @@ public sealed unsafe partial class VulkanGpuDevice
         IReadOnlyList<VisualizerFrameDrawRange>? frameDraws,
         VisualizerView frameView,
         CancellationToken cancellationToken,
-        VulkanRenderTargetDescription? borrowedRenderTarget = null)
+        VulkanRenderTargetDescription? borrowedRenderTarget = null,
+        VulkanBorrowedImageView? borrowedColorImage = null,
+        VulkanBorrowedDepthAttachment? borrowedDepthAttachment = null)
     {
         lock (_sync)
         {
@@ -729,6 +731,13 @@ public sealed unsafe partial class VulkanGpuDevice
                     CommandBufferCount = 1,
                     PCommandBuffers = &commandBuffer
                 };
+                // Uploads and pipeline creation can take time. Revalidate the exact OpenXR
+                // acquisition immediately before queue submission, not only at API entry.
+                if (borrowedColorImage is not null)
+                {
+                    borrowedColorImage.ValidateForUse();
+                    borrowedDepthAttachment!.ValidateFor(borrowedColorImage);
+                }
                 var submitResult = SubmitQueue(1, &submitInfo, fence);
                 if (submitResult != Result.Success)
                     throw new InvalidOperationException($"Vulkan indexed-draw queue submission failed: {submitResult}.");
