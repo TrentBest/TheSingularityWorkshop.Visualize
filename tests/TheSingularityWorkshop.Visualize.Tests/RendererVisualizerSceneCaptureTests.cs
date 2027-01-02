@@ -40,7 +40,7 @@ public sealed class RendererVisualizerSceneCaptureTests
     [Fact]
     public void ExportPresentation_RejectsCaptureWithoutVisualizerResources()
     {
-        var capture = new RendererVisualizerSceneCapture(CreateSnapshot("source", 1));
+        var capture = new RendererVisualizerSceneCapture(CreateSnapshot("source", 6));
 
         var error = Assert.Throws<InvalidOperationException>(() =>
             RendererFrameSubmissionExporter.ExportPresentation(
@@ -72,8 +72,8 @@ public sealed class RendererVisualizerSceneCaptureTests
     [Fact]
     public void SceneCapture_RejectsResourceProviderFromAnotherSourceRevision()
     {
-        var snapshot = CreateSnapshot("source", 2);
-        var provider = new RevisionBoundResources("source", 1, CreateResources());
+        var snapshot = CreateSnapshot("source", 6);
+        var provider = new RevisionBoundResources("source", 5, CreateResources());
 
         var error = Assert.Throws<ArgumentException>(() =>
             new RendererVisualizerSceneCapture(snapshot, provider));
