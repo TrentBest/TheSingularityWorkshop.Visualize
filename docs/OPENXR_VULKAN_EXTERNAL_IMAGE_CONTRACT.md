@@ -95,14 +95,15 @@ MyVR now source-references the Visualize Vulkan adapter. Its Quest host creates 
 
 ## Acceptance gates
 
-1. Descriptor validation rejects null handles, zero extents, invalid subresource ranges, missing generation/lease, absent declared color-attachment usage, wrong queue family, and stale/released leases before native submission; image-view creation additionally rejects formats without optimal-tiling color-attachment support. The declared usage remains a host-provided assertion.
-2. A fake/native test proves the external `VkImage` is never destroyed or memory-freed by Visualize.
-3. A Vulkan software/device proof creates a Visualize-owned view over a host-created external image, verifies the external image is never destroyed, then later proves rendered pixels/readback and completion-fence ordering before the host release callback.
-4. Tests prove queue submissions use the exact shared host synchronization gate.
-5. Tests prove old-generation views/framebuffers are disposed before host swapchain destruction and never reused after recreation.
-6. Layout tests prove the target returns to the runtime-required color-attachment-compatible layout and binding-queue ownership.
-7. MyVR tests continue to require both eyes acquired, waited, rendered, and released before preparing a projection layer.
-8. Android packaging and host integration are verified separately from CI; physical Quest 2 visual confirmation remains a later gate.
+1. **Descriptor validation — implemented:** reject null handles, zero extents, invalid subresource ranges, missing generation/lease, absent declared color-attachment usage, wrong queue family, and stale/released leases before native submission. Image-view creation also rejects formats without optimal-tiling color-attachment support.
+2. **Runtime image ownership — source-integrated:** Visualize creates/destroys image views only; it never destroys or frees the runtime `VkImage`. A focused native ownership proof is still desirable.
+3. **External-image software/device pixel proof — pending:** render into a host-created external image, verify pixels, prove the external image is never destroyed, and prove completion-fence ordering before host release.
+4. **Queue synchronization — source-integrated:** MyVR supplies the shared gate and Visualize routes queue submissions through it. Add a direct regression test proving every borrowed-path submission uses the exact host gate.
+5. **Generation retirement — source-integrated:** MyVR retires Visualize depth attachments and views before destroying each OpenXR swapchain. Add/retain a focused lifecycle test proving no old-generation wrapper survives recreation.
+6. **Runtime layout and queue ownership — source-integrated:** the Vulkan 2 binding path waits before drawing and preserves `ColorAttachmentOptimal` on the binding queue. Physical runtime validation remains pending.
+7. **Stereo frame lifecycle — source-integrated:** MyVR requires both eyes acquired, waited, rendered, fence-completed, and released before preparing the projection layer. MyVR.Core frame-guard tests cover the state transitions.
+8. **Exact-head CI and APK packaging — pending:** Visualize build/test and the Quest Android host workflow must pass on the current development heads; the APK must contain both compiled shaders and the ARM64 OpenXR loader.
+9. **Physical Quest 2 pixels — pending:** install the resulting APK, confirm the stereo smoke triangle is visible, and confirm it remains anchored in world space while the user moves their head.
 
 ## Explicit non-claims
 
