@@ -56,7 +56,7 @@ public sealed class RendererVisualizerSceneCaptureTests
     public void ExportPresentation_RejectsUnboundResourceProvider()
     {
         var capture = new RendererVisualizerSceneCapture(
-            CreateSnapshot("source", 1),
+            CreateSnapshot("source", 6),
             CreateResources());
 
         var error = Assert.Throws<InvalidOperationException>(() =>
