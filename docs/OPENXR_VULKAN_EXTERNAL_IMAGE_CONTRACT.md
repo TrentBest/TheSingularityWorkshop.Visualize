@@ -1,10 +1,10 @@
 # OpenXR Vulkan External Swapchain Image Contract
 
-**Status:** design contract for the next Visualize/MyVR integration slice. This document is not an implementation or Quest-rendering claim.
+**Status (2027-01-01):** borrowed Vulkan drawing and MyVR's two-eye projection submission are source-integrated on `development`. The exact-head Visualize/Android CI runs are pending, and physical Quest 2 pixel confirmation has not yet occurred. The smoke triangle is a pipeline diagnostic, not the canonical Workshop or Foundry scene.
 
 ## Purpose
 
-Visualize already supports a borrowed Vulkan device and a host-shared queue synchronization gate. MyVR creates the OpenXR session and runtime-owned swapchains. The next step is to let Visualize render into one already-acquired OpenXR image without taking ownership of that image or moving OpenXR lifecycle into Visualize.
+Visualize borrows the OpenXR-negotiated Vulkan device and host-shared queue synchronization gate. MyVR creates the OpenXR session and runtime-owned swapchains, maintains per-eye acquisition leases, invokes Visualize for each waited color image, and owns projection-layer submission. Visualize creates only its own image views, generation-scoped depth attachments, pipelines, buffers, framebuffers, command resources, and fences; it never takes ownership of the runtime color image or OpenXR lifecycle.
 
 The ownership boundary is:
 
@@ -21,7 +21,7 @@ For each swapchain image index, the host must preserve OpenXR's order:
 2. `xrWaitSwapchainImage` must succeed before Visualize submits commands that write the image. A timeout is not a successful wait; retry the same acquired image according to OpenXR rules.
 3. The host resolves the enumerated `VkImage` for that exact swapchain generation and index, then lends it to Visualize for the bounded render operation.
 4. Visualize submits all commands that reference the image on the Vulkan queue specified by the OpenXR graphics binding. The first implementation waits for its submission fence before returning success.
-5. Visualize restores the runtime-required image layout and queue ownership before reporting completion.
+5. Visualize preserves the runtime-required image layout and queue ownership before reporting completion. The current Vulkan 2 path renders with `ColorAttachmentOptimal` as both the render-pass initial and final color layout; no ownership transfer is performed.
 6. Core OpenXR requires the host to release after it is done submitting commands that reference the image. Visualize v1 deliberately uses the stricter rule of waiting for its completion fence before returning success, so MyVR releases only after GPU completion. This conservative first implementation avoids an unproven asynchronous handoff; it is not a claim that core OpenXR universally requires a CPU fence wait before every release.
 7. MyVR prepares the projection view(s) from the released image(s), submits the layer through `xrEndFrame`, and retains all session/frame authority.
 
@@ -75,21 +75,23 @@ A cached view is keyed by the host's swapchain-generation identity plus image in
 - Session stopping, session loss, device loss, Android pause/resume, and swapchain destruction remain host lifecycle decisions. Visualize reports failure/completion; it does not call OpenXR.
 - No target descriptor, view, framebuffer, or cached image handle may be used after its generation is invalidated.
 
-## Implemented v1 descriptor and image-view slice
+## Implemented v1 borrowed-target and MyVR projection path
 
 The public API lives only in `TheSingularityWorkshop.Visualize.GPU.Vulkan`; it does not leak Vulkan handles into Renderer or MyVR.Core.
 
 `IVulkanBorrowedImageLease` is implemented and owned by the host. Its `IsUsableFor(generation, imageIndex)` method must return true only while that exact image is currently acquired, successfully waited, and unreleased; Visualize calls it during descriptor validation immediately before any future native use. A false result rejects the descriptor. This is a host assertion boundary, not an OpenXR call or a substitute for the host's serialized frame lifecycle. The adapter should expose a render result that distinguishes submission, GPU completion, and failure. For v1, successful return means the completion fence has signaled and the target is safe for MyVR to release. Do not make the API look like an owned `VulkanOffscreenImage`.
 
-The lease interface, descriptor validation, and `VulkanGpuDevice.CreateBorrowedImageView` are implemented. The returned `VulkanBorrowedImageView` owns only the `VkImageView`; disposing it never destroys or frees the runtime `VkImage`. The device wrapper also retires tracked borrowed views during disposal. The host must ensure GPU use has completed before disposing a view or the borrowed device wrapper.
+The host-owned `IVulkanBorrowedImageLease`, descriptor validation, and `VulkanGpuDevice.CreateBorrowedImageView` are implemented. The returned `VulkanBorrowedImageView` owns only the `VkImageView`; disposing it never destroys or frees the runtime `VkImage`. The descriptor carries `DeclaredUsage`, a host assertion copied from the actual image-creation usage flags. Color-target validation fails closed unless `ColorAttachmentBit` is declared, and view creation independently checks optimal-tiling color-attachment format support.
 
-The descriptor now carries `DeclaredUsage`, a host assertion copied from the actual image-creation usage flags. Color-target validation fails closed unless `ColorAttachmentBit` is declared. `CreateBorrowedImageView` independently queries the selected physical device's format properties and rejects formats without optimal-tiling color-attachment support. This does not independently prove the runtime image's creation flags; that remains the host's responsibility.
+`VulkanGpuDevice.CreateBorrowedDepthAttachment` allocates a Visualize-owned, device-local depth image and view matched to one borrowed color image's extent, array-layer count, swapchain-generation identity, and image index. Repeated requests for the same generation/index reuse the existing attachment; mismatched metadata is rejected. `DisposeBorrowedDepthAttachments(generation)` provides explicit generation retirement.
 
-`VulkanGpuDevice.CreateBorrowedDepthAttachment` allocates a Visualize-owned, device-local depth image and view matched to one borrowed color image's extent, array-layer count, swapchain-generation identity, and image index. Repeated requests for the same generation/index reuse the existing attachment; mismatched metadata is rejected. `DisposeBorrowedDepthAttachments(generation)` provides explicit generation retirement, and device disposal also retires any remaining depth attachments.
+`VulkanGpuDevice.RenderBorrowedAsync` builds the indexed graphics path against the borrowed color view plus its paired Visualize-owned depth view. It currently accepts one framebuffer layer per call (array-layer multiview is not enabled), preserves `ColorAttachmentOptimal`, revalidates the exact acquisition lease immediately before queue submission, submits through the host-provided queue synchronization gate, and waits for a Visualize-owned fence before returning `VulkanBorrowedRenderCompletion`. The runtime color image is never destroyed or freed by Visualize.
 
-`VulkanGpuDevice.RenderBorrowedAsync` builds the indexed graphics pipeline and framebuffer against the borrowed color view plus its paired Visualize-owned depth view. It accepts one framebuffer layer per call (array-layer multiview is not enabled), preserves the runtime-declared `ColorAttachmentOptimal` color layout, revalidates the exact acquisition lease immediately before queue submission, submits through the host-provided queue synchronization gate, and waits for a Visualize-owned fence before returning a `VulkanBorrowedRenderCompletion`. Successful return is the completion handoff that permits the host to release that acquired image. The runtime color image is never destroyed or freed by Visualize.
+The device-scoped rendering cache reuses graphics pipeline/render-pass/layout resources by shader fingerprint, attachment formats, and framebuffer extent. A bounded cache reuses small immutable vertex/index/instance buffers; compute-written instance buffers and larger buffers remain per-submission resources. Cache entries are retired with the borrowed device wrapper after frame completion.
 
-This is the first external-target draw API, not an end-to-end OpenXR projection path. It has not been proven against a live OpenXR runtime or Quest hardware. Renderer-to-Visualize workload integration, MyVR invocation for both eyes, projection-view construction/submission, Android packaging with the adapter, and physical headset pixel confirmation remain separate gates. The host must keep the lease live through successful return and retire generation resources only after GPU completion.
+MyVR now source-references the Visualize Vulkan adapter. Its Quest host creates generation/index-specific leases and borrowed targets for both eyes, uses a shared world-space smoke triangle with per-eye located views/FOVs, waits for both Visualize completions, releases both images, and submits a two-view OpenXR projection layer. MyVR retains session, swapchain, frame pacing, and projection authority. The Android workflow checks out Visualize/FSM_API/MicroBundleDomain source, compiles the existing Visualize triangle shaders into APK assets, and verifies those assets plus the ARM64 OpenXR loader in the APK.
+
+**Still unverified:** exact-head Visualize build/test and MyVR Android APK workflows are pending; no external-image software/device pixel proof or physical Quest 2 pixel confirmation has been claimed. Renderer-produced production workload integration, canonical Experience identity/Moniker presentation, visible hand rendering, and the ConstructorBots Foundry interaction loop remain future gates. The smoke triangle is a temporary pipeline diagnostic only.
 
 ## Acceptance gates
 
@@ -104,8 +106,12 @@ This is the first external-target draw API, not an end-to-end OpenXR projection 
 
 ## Explicit non-claims
 
-This document does not implement a complete OpenXR host frame loop, two-eye projection-layer submission, or physical Quest presentation. Visualize now exposes a single-layer borrowed-target draw API with a fence-completion result; its integration into MyVR and physical-device validation remain open.
+The source now includes a complete two-eye frame submission path, but that is not a physical Quest rendering claim. No successful exact-head Android APK build, external-image software pixel proof, or physical Quest 2 pixel observation is recorded yet. The smoke triangle is not a Workshop Experience, a Foundry scene, a Renderer-produced production workload, or a visible-hand interaction demo. Canonical Experience identity/Moniker resolution and the ConstructorBots machine-dispatch loop remain unimplemented.
 
+
+## Historical development verification checkpoints (superseded by the 2027-01-01 status above)
+
+The following entries preserve prior verification snapshots. Statements that rendering or MyVR integration was still unimplemented describe those historical commits, not the current source tree.
 
 ## Development verification checkpoint — 2026-12-24
 
