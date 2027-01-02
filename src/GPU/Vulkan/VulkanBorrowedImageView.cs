@@ -85,6 +85,8 @@ public sealed class VulkanBorrowedImageView : IDisposable
 
     internal bool IsDisposed => _owner is null;
 
+    internal VulkanGpuDevice? Owner => _owner;
+
     /// <summary>Revalidates that the runtime still owns a live acquisition for this image.</summary>
     /// <exception cref="ObjectDisposedException">The Visualize image view has been disposed.</exception>
     /// <exception cref="InvalidOperationException">The runtime acquisition is no longer usable.</exception>
