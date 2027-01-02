@@ -120,23 +120,42 @@ public sealed class VulkanBorrowedImageViewTests
 
         depth.ValidateFor(view);
 
-        var otherGeneration = new VulkanBorrowedDepthAttachment(
-            owner, new object(), 4, new Extent2D(1440, 1600), 2,
-            new Image { Handle = 31 }, new DeviceMemory { Handle = 32 },
-            new ImageView { Handle = 33 }, Format.D32Sfloat, 4096);
+        var otherGeneration = CreateDepth(owner, new object(), 4, new Extent2D(1440, 1600), 2, 31);
         Assert.Throws<ArgumentException>(() => otherGeneration.ValidateFor(view));
 
-        var wrongExtent = new VulkanBorrowedDepthAttachment(
-            owner, generation, 4, new Extent2D(1440, 1599), 2,
-            new Image { Handle = 41 }, new DeviceMemory { Handle = 42 },
-            new ImageView { Handle = 43 }, Format.D32Sfloat, 4096);
+        var wrongExtent = CreateDepth(owner, generation, 4, new Extent2D(1440, 1599), 2, 41);
         Assert.Throws<ArgumentException>(() => wrongExtent.ValidateFor(view));
 
-        var wrongIndex = new VulkanBorrowedDepthAttachment(
-            owner, generation, 5, new Extent2D(1440, 1600), 2,
-            new Image { Handle = 51 }, new DeviceMemory { Handle = 52 },
-            new ImageView { Handle = 53 }, Format.D32Sfloat, 4096);
+        var wrongIndex = CreateDepth(owner, generation, 5, new Extent2D(1440, 1600), 2, 51);
         Assert.Throws<ArgumentException>(() => wrongIndex.ValidateFor(view));
+    }
+
+    private static VulkanBorrowedDepthAttachment CreateDepth(
+        VulkanGpuDevice owner,
+        object generation,
+        uint imageIndex,
+        Extent2D extent,
+        uint layers,
+        ulong handleBase)
+    {
+        var constructor = typeof(VulkanBorrowedDepthAttachment).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            binder: null,
+            types:
+            [
+                typeof(VulkanGpuDevice), typeof(object), typeof(uint), typeof(Extent2D), typeof(uint),
+                typeof(Image), typeof(DeviceMemory), typeof(ImageView), typeof(Format), typeof(ulong)
+            ],
+            modifiers: null);
+        Assert.NotNull(constructor);
+        return (VulkanBorrowedDepthAttachment)constructor!.Invoke(
+            [
+                owner, generation, imageIndex, extent, layers,
+                new Image { Handle = handleBase },
+                new DeviceMemory { Handle = handleBase + 1 },
+                new ImageView { Handle = handleBase + 2 },
+                Format.D32Sfloat, 4096ul
+            ]);
     }
 
     private sealed class AlwaysUsableLease : IVulkanBorrowedImageLease
