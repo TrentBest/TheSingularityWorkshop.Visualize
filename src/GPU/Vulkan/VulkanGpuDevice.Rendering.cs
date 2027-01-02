@@ -175,6 +175,13 @@ public sealed unsafe partial class VulkanGpuDevice
             cancellationToken.ThrowIfCancellationRequested();
             var renderTarget = borrowedRenderTarget ?? VulkanRenderTargetDescription.FromOffscreen(image!);
             renderTarget.RequireDepthAttachment();
+            var graphicsPipelineKey = new VulkanGraphicsPipelineKey(
+                renderTarget.ColorFormat,
+                renderTarget.DepthFormat!.Value,
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(vertexShaderSpirV.Span)),
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fragmentShaderSpirV.Span)));
+            var hasCachedGraphicsPipeline = _graphicsPipelineCache.TryGetValue(
+                graphicsPipelineKey, out var cachedGraphicsPipeline);
 
             VulkanGpuBuffer? vertexBuffer = null;
             VulkanGpuBuffer? indexBuffer = null;
@@ -204,9 +211,18 @@ public sealed unsafe partial class VulkanGpuDevice
             var renderPassCreated = false;
             var framebufferCreated = false;
             var pipelineCreated = false;
+            var pipelineResourcesCached = false;
             var commandAllocated = false;
             var submitted = false;
             var completed = false;
+
+            if (hasCachedGraphicsPipeline)
+            {
+                pipeline = cachedGraphicsPipeline.Pipeline;
+                pipelineLayout = cachedGraphicsPipeline.PipelineLayout;
+                renderPass = cachedGraphicsPipeline.RenderPass;
+                pipelineResourcesCached = true;
+            }
 
             try
             {
@@ -243,10 +259,13 @@ public sealed unsafe partial class VulkanGpuDevice
                 UploadAsync(instanceBuffer, workload.Instances, 0, cancellationToken).GetAwaiter().GetResult();
                 cancellationToken.ThrowIfCancellationRequested();
 
-                vertexModule = CreateShaderModule(vertexShaderSpirV);
-                vertexModuleCreated = true;
-                fragmentModule = CreateShaderModule(fragmentShaderSpirV);
-                fragmentModuleCreated = true;
+                if (!pipelineResourcesCached)
+                {
+                    vertexModule = CreateShaderModule(vertexShaderSpirV);
+                    vertexModuleCreated = true;
+                    fragmentModule = CreateShaderModule(fragmentShaderSpirV);
+                    fragmentModuleCreated = true;
+                }
 
                 if (computeShaderSpirV.HasValue)
                 {
@@ -357,6 +376,8 @@ public sealed unsafe partial class VulkanGpuDevice
                     }
                 }
 
+                if (!pipelineResourcesCached)
+                {
                 var framePushConstantRange = new PushConstantRange
                 {
                     StageFlags = ShaderStageFlags.VertexBit,
@@ -443,6 +464,8 @@ public sealed unsafe partial class VulkanGpuDevice
                     throw new InvalidOperationException($"Vulkan offscreen render-pass creation failed: {renderPassResult}.");
                 renderPassCreated = true;
 
+                }
+
                 var imageViews = stackalloc ImageView[2];
                 imageViews[0] = renderTarget.ColorView;
                 imageViews[1] = renderTarget.DepthView!.Value;
@@ -461,6 +484,8 @@ public sealed unsafe partial class VulkanGpuDevice
                     throw new InvalidOperationException($"Vulkan offscreen framebuffer creation failed: {framebufferResult}.");
                 framebufferCreated = true;
 
+                if (!pipelineResourcesCached)
+                {
                 var entryPoint = Encoding.ASCII.GetBytes("main\0");
                 fixed (byte* pEntryPoint = entryPoint)
                 {
@@ -609,6 +634,13 @@ public sealed unsafe partial class VulkanGpuDevice
                     if (pipelineResult != Result.Success)
                         throw new InvalidOperationException($"Vulkan indexed graphics-pipeline creation failed: {pipelineResult}.");
                     pipelineCreated = true;
+                }
+
+                    _graphicsPipelineCache.Add(
+                        graphicsPipelineKey,
+                        new VulkanGraphicsPipelineResources(pipeline, pipelineLayout, renderPass));
+                    pipelineResourcesCached = true;
+
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
@@ -777,7 +809,7 @@ public sealed unsafe partial class VulkanGpuDevice
                     _vk.DestroyFence(_device, fence, null);
                 if (commandAllocated)
                     _vk.FreeCommandBuffers(_device, _commandPool, 1, &commandBuffer);
-                if (pipelineCreated)
+                if (pipelineCreated && !pipelineResourcesCached)
                     _vk.DestroyPipeline(_device, pipeline, null);
                 if (computePipelineCreated)
                     _vk.DestroyPipeline(_device, computePipeline, null);
@@ -791,9 +823,9 @@ public sealed unsafe partial class VulkanGpuDevice
                     _vk.DestroyShaderModule(_device, computeModule, null);
                 if (framebufferCreated)
                     _vk.DestroyFramebuffer(_device, framebuffer, null);
-                if (renderPassCreated)
+                if (renderPassCreated && !pipelineResourcesCached)
                     _vk.DestroyRenderPass(_device, renderPass, null);
-                if (pipelineLayoutCreated)
+                if (pipelineLayoutCreated && !pipelineResourcesCached)
                     _vk.DestroyPipelineLayout(_device, pipelineLayout, null);
                 if (fragmentModuleCreated)
                     _vk.DestroyShaderModule(_device, fragmentModule, null);
