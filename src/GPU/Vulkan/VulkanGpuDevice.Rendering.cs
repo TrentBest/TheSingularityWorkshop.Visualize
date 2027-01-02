@@ -74,6 +74,43 @@ public sealed unsafe partial class VulkanGpuDevice
             frameWorkload.View, cancellationToken);
     }
 
+    /// <summary>
+    /// Renders one indexed Visualize workload into a currently acquired and waited runtime-owned color image.
+    /// </summary>
+    /// <remarks>
+    /// The paired depth attachment is Visualize-owned and generation-scoped. The host retains ownership
+    /// of the color image and must keep its acquisition lease live until this method returns successfully.
+    /// A successful result means the submission fence has signaled and the host may release that image.
+    /// This first external-target path supports one framebuffer layer per call; stereo eyes are rendered
+    /// independently using their respective OpenXR swapchain images and view/projection constants.
+    /// </remarks>
+    public async ValueTask<VulkanBorrowedRenderCompletion> RenderBorrowedAsync(
+        VulkanBorrowedImageView colorImage,
+        VulkanBorrowedDepthAttachment depthAttachment,
+        VisualizerWorkloadBytes workload,
+        ReadOnlyMemory<byte> vertexShaderSpirV,
+        ReadOnlyMemory<byte> fragmentShaderSpirV,
+        VisualizerView view,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(colorImage);
+        ArgumentNullException.ThrowIfNull(depthAttachment);
+        colorImage.ValidateForUse();
+        depthAttachment.ValidateFor(colorImage);
+        var renderTarget = VulkanRenderTargetDescription.FromBorrowedColor(colorImage, depthAttachment);
+        if (renderTarget.LayerCount != 1)
+            throw new NotSupportedException(
+                "The current borrowed renderer submits one framebuffer layer per call; array-layer multiview is not enabled.");
+
+        await RenderIndexedCoreAsync(
+            null, workload, vertexShaderSpirV, fragmentShaderSpirV, null, null,
+            view, cancellationToken, renderTarget).ConfigureAwait(false);
+
+        return new VulkanBorrowedRenderCompletion(
+            colorImage.SwapchainGeneration,
+            colorImage.ImageIndex);
+    }
+
     private ValueTask<byte[]> RenderIndexedCoreAsync(
         VulkanOffscreenImage image,
         VisualizerWorkloadBytes workload,
@@ -82,17 +119,22 @@ public sealed unsafe partial class VulkanGpuDevice
         ReadOnlyMemory<byte>? computeShaderSpirV,
         IReadOnlyList<VisualizerFrameDrawRange>? frameDraws,
         VisualizerView frameView,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        VulkanRenderTargetDescription? borrowedRenderTarget = null)
     {
         lock (_sync)
         {
             ThrowIfDisposed();
-            ArgumentNullException.ThrowIfNull(image);
+            if (image is null && borrowedRenderTarget is null)
+                throw new ArgumentNullException(nameof(image), "An owned offscreen image or validated borrowed render target is required.");
             ArgumentNullException.ThrowIfNull(workload);
-            if (!ReferenceEquals(image.Owner, this) || image.IsDisposed)
-                throw new ArgumentException("The image is not a live resource owned by this Vulkan device.", nameof(image));
-            if (image.CurrentLayout != ImageLayout.ColorAttachmentOptimal)
-                throw new InvalidOperationException("The offscreen image must be in ColorAttachmentOptimal before rendering.");
+            if (image is not null)
+            {
+                if (!ReferenceEquals(image.Owner, this) || image.IsDisposed)
+                    throw new ArgumentException("The image is not a live resource owned by this Vulkan device.", nameof(image));
+                if (image.CurrentLayout != ImageLayout.ColorAttachmentOptimal)
+                    throw new InvalidOperationException("The offscreen image must be in ColorAttachmentOptimal before rendering.");
+            }
             if (computeShaderSpirV.HasValue && !SupportsCompute)
                 throw new InvalidOperationException("Compute-to-render requires a queue family with both graphics and compute capabilities.");
             if (workload.VertexCount < 3 || workload.IndexCount < 3)
@@ -113,7 +155,7 @@ public sealed unsafe partial class VulkanGpuDevice
             if (computeShaderSpirV.HasValue)
                 ValidateSpirV(computeShaderSpirV.Value, nameof(computeShaderSpirV));
             cancellationToken.ThrowIfCancellationRequested();
-            var renderTarget = VulkanRenderTargetDescription.FromOffscreen(image);
+            var renderTarget = borrowedRenderTarget ?? VulkanRenderTargetDescription.FromOffscreen(image!);
             renderTarget.RequireDepthAttachment();
 
             VulkanGpuBuffer? vertexBuffer = null;
@@ -695,6 +737,9 @@ public sealed unsafe partial class VulkanGpuDevice
                 if (waitResult != Result.Success)
                     throw new InvalidOperationException($"Vulkan indexed-draw fence wait failed: {waitResult}.");
                 completed = true;
+
+                if (image is null)
+                    return ValueTask.FromResult(Array.Empty<byte>());
 
                 TransitionOffscreenImageLayoutAsync(image, ImageLayout.TransferSrcOptimal).GetAwaiter().GetResult();
                 return ValueTask.FromResult(ReadbackOffscreenImageAsync(image, cancellationToken).GetAwaiter().GetResult());
