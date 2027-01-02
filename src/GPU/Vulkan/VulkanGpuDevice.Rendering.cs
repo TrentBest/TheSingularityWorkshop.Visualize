@@ -178,6 +178,8 @@ public sealed unsafe partial class VulkanGpuDevice
             var graphicsPipelineKey = new VulkanGraphicsPipelineKey(
                 renderTarget.ColorFormat,
                 renderTarget.DepthFormat!.Value,
+                renderTarget.Extent.Width,
+                renderTarget.Extent.Height,
                 Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(vertexShaderSpirV.Span)),
                 Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fragmentShaderSpirV.Span)));
             var hasCachedGraphicsPipeline = _graphicsPipelineCache.TryGetValue(
