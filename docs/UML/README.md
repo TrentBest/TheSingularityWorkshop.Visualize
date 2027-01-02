@@ -70,6 +70,7 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `src/GPU/Vulkan/VulkanGpuBuffer.cs` | [VulkanGpuBuffer](GPU/Vulkan/VulkanGpuBuffer.cs.md) |
 | `src/GPU/Vulkan/VulkanGpuDevice.cs` | [VulkanGpuDevice](GPU/Vulkan/VulkanGpuDevice.cs.md) |
 | `src/GPU/Vulkan/VulkanGpuDevice.Rendering.cs` | [VulkanGpuDevice.Rendering](GPU/Vulkan/VulkanGpuDevice.Rendering.cs.md) |
+| `src/GPU/Vulkan/VulkanGpuDevice.RenderingCache.cs` | [VulkanGpuDevice.RenderingCache](GPU/Vulkan/VulkanGpuDevice.RenderingCache.cs.md) |
 | `src/GPU/Vulkan/VulkanMemoryTypeSelector.cs` | [VulkanMemoryTypeSelector](GPU/Vulkan/VulkanMemoryTypeSelector.cs.md) |
 | `src/GPU/Vulkan/VulkanOffscreenColorFormatSelector.cs` | [VulkanOffscreenColorFormatSelector](GPU/Vulkan/VulkanOffscreenColorFormatSelector.cs.md) |
 | `src/GPU/Vulkan/VulkanOffscreenDepthFormatSelector.cs` | [VulkanOffscreenDepthFormatSelector](GPU/Vulkan/VulkanOffscreenDepthFormatSelector.cs.md) |
