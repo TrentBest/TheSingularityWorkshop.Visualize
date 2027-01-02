@@ -1,6 +1,6 @@
 # OpenXR Vulkan External Swapchain Image Contract
 
-**Status (2027-01-01):** borrowed Vulkan drawing and MyVR's two-eye projection submission are source-integrated on `development`. The exact-head Visualize/Android CI runs are pending, and physical Quest 2 pixel confirmation has not yet occurred. The smoke triangle is a pipeline diagnostic, not the canonical Workshop or Foundry scene.
+**Status (2027-01-01):** borrowed Vulkan drawing and MyVR's two-eye projection submission are source-integrated. Visualize's exact-head build/test passed 318/318 tests plus GUI/SVG, Vulkan software-transfer, and Drone Construction proofs; Observer and Capsule Clinic proofs passed. MyVR's exact-head CI passed and produced a signed ARM64 Quest APK. Physical Quest 2 pixel confirmation remains outstanding. The smoke triangle is a pipeline diagnostic, not the canonical Workshop or Foundry scene.
 
 ## Purpose
 
@@ -102,12 +102,12 @@ MyVR now source-references the Visualize Vulkan adapter. Its Quest host creates 
 5. **Generation retirement — source-integrated:** MyVR retires Visualize depth attachments and views before destroying each OpenXR swapchain. Add/retain a focused lifecycle test proving no old-generation wrapper survives recreation.
 6. **Runtime layout and queue ownership — source-integrated:** the Vulkan 2 binding path waits before drawing and preserves `ColorAttachmentOptimal` on the binding queue. Physical runtime validation remains pending.
 7. **Stereo frame lifecycle — source-integrated:** MyVR requires both eyes acquired, waited, rendered, fence-completed, and released before preparing the projection layer. MyVR.Core frame-guard tests cover the state transitions.
-8. **Exact-head CI and APK packaging — pending:** Visualize build/test and the Quest Android host workflow must pass on the current development heads; the APK must contain both compiled shaders and the ARM64 OpenXR loader.
+8. **Exact-head CI and APK packaging — passed:** Visualize build/test passed 318/318 tests plus its GUI/SVG, Vulkan software-transfer, and Drone Construction proofs; Observer and Capsule Clinic proofs passed. MyVR's exact-head CI passed 114/114 tests and its signed ARM64 APK verified both shaders and the ARM64 OpenXR loader.
 9. **Physical Quest 2 pixels — pending:** install the resulting APK, confirm the stereo smoke triangle is visible, and confirm it remains anchored in world space while the user moves their head.
 
 ## Explicit non-claims
 
-The source now includes a complete two-eye frame submission path, but that is not a physical Quest rendering claim. No successful exact-head Android APK build, external-image software pixel proof, or physical Quest 2 pixel observation is recorded yet. The smoke triangle is not a Workshop Experience, a Foundry scene, a Renderer-produced production workload, or a visible-hand interaction demo. Canonical Experience identity/Moniker resolution and the ConstructorBots machine-dispatch loop remain unimplemented.
+The source now includes a complete two-eye frame submission path and a signed ARM64 APK has been built, but that is not a physical Quest rendering claim. No external-image software pixel proof or physical Quest 2 pixel observation is recorded yet. The smoke triangle is not a Workshop Experience, a Foundry scene, a Renderer-produced production workload, or a visible-hand interaction demo. Canonical Experience identity/Moniker resolution and the ConstructorBots machine-dispatch loop remain unimplemented.
 
 
 ## Historical development verification checkpoints (superseded by the 2027-01-01 status above)
