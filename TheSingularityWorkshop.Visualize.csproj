@@ -8,11 +8,15 @@
     <!-- Visualize is delivered as an FSM_COS-composed MicroBundle capability, not a NuGet capability package. -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <PropertyGroup>
-    <!-- In the standalone repository CI, FSM_API is checked out beneath this repository.
-         In a Workshop workspace, FSM_API is a sibling repository beside Visualize. -->
+  <PropertyGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+    <WorkshopUseFsmApiRepositorySource Condition="'$(WorkshopUseFsmApiRepositorySource)' == ''">true</WorkshopUseFsmApiRepositorySource>
+    <WorkshopUseMicroBundleDomainRepositorySource Condition="'$(WorkshopUseMicroBundleDomainRepositorySource)' == ''">true</WorkshopUseMicroBundleDomainRepositorySource>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(WorkshopUseFsmApiRepositorySource)' == 'true'">
+    <!-- In standalone CI FSM_API is checked out beneath Visualize; in a Workshop workspace it is a sibling. -->
     <FsmApiProjectReference Condition="Exists('FSM_API/FSM_API/FSM_API.csproj')">FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
     <FsmApiProjectReference Condition="'$(FsmApiProjectReference)' == '' and Exists('../FSM_API/FSM_API/FSM_API.csproj')">../FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
+    <FsmApiProjectReference Condition="'$(FsmApiProjectReference)' == '' and Exists('$(WorkshopSourceRoot)/FSM_API/FSM_API/FSM_API.csproj')">$(WorkshopSourceRoot)/FSM_API/FSM_API/FSM_API.csproj</FsmApiProjectReference>
   </PropertyGroup>
   <PropertyGroup>
     <WorkshopSourceRoot Condition="'$(WorkshopSourceRoot)' == '' and Exists('$(MSBuildThisFileDirectory)../TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj')">$(MSBuildThisFileDirectory)..</WorkshopSourceRoot>
@@ -22,13 +26,16 @@
   <PropertyGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
     <DefineConstants>$(DefineConstants);WORKSHOP_USE_REPOSITORY_SOURCES</DefineConstants>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(WorkshopUseFsmApiRepositorySource)' == 'true'">
     <ProjectReference Include="$(FsmApiProjectReference)" />
   </ItemGroup>
-  <ItemGroup Condition="'$(WorkshopUseRepositorySources)' != 'true'">
+  <ItemGroup Condition="'$(WorkshopUseFsmApiRepositorySource)' != 'true'">
+    <PackageReference Include="TheSingularityWorkshop.FSM_API" Version="1.0.13" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorkshopUseMicroBundleDomainRepositorySource)' != 'true'">
     <PackageReference Include="TheSingularityWorkshop.MicroBundleDomain" Version="1.0.1" />
   </ItemGroup>
-  <ItemGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+  <ItemGroup Condition="'$(WorkshopUseMicroBundleDomainRepositorySource)' == 'true'">
     <ProjectReference Include="$(WorkshopSourceRoot)/TheSingularityWorkshop.MicroBundleDomain/TheSingularityWorkshop.MicroBundleDomain.csproj" />
   </ItemGroup>
   <ItemGroup>
