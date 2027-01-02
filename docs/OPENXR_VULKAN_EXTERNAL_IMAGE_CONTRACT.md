@@ -83,7 +83,13 @@ The public API lives only in `TheSingularityWorkshop.Visualize.GPU.Vulkan`; it d
 
 The lease interface, descriptor validation, and `VulkanGpuDevice.CreateBorrowedImageView` are implemented. The returned `VulkanBorrowedImageView` owns only the `VkImageView`; disposing it never destroys or frees the runtime `VkImage`. The device wrapper also retires tracked borrowed views during disposal. The host must ensure GPU use has completed before disposing a view or the borrowed device wrapper.
 
-The descriptor now carries `DeclaredUsage`, a host assertion copied from the actual image-creation usage flags. Color-target validation fails closed unless `ColorAttachmentBit` is declared. `CreateBorrowedImageView` independently queries the selected physical device's format properties and rejects formats without optimal-tiling color-attachment support. This does not independently prove the runtime image's creation flags; that remains the host's responsibility. Generation-scoped cache policy, framebuffer/depth creation, external-target rendering, layout restoration, and completion-fence handoff remain unimplemented.
+The descriptor now carries `DeclaredUsage`, a host assertion copied from the actual image-creation usage flags. Color-target validation fails closed unless `ColorAttachmentBit` is declared. `CreateBorrowedImageView` independently queries the selected physical device's format properties and rejects formats without optimal-tiling color-attachment support. This does not independently prove the runtime image's creation flags; that remains the host's responsibility.
+
+`VulkanGpuDevice.CreateBorrowedDepthAttachment` allocates a Visualize-owned, device-local depth image and view matched to one borrowed color image's extent, array-layer count, swapchain-generation identity, and image index. Repeated requests for the same generation/index reuse the existing attachment; mismatched metadata is rejected. `DisposeBorrowedDepthAttachments(generation)` provides explicit generation retirement, and device disposal also retires any remaining depth attachments.
+
+`VulkanGpuDevice.RenderBorrowedAsync` builds the indexed graphics pipeline and framebuffer against the borrowed color view plus its paired Visualize-owned depth view. It accepts one framebuffer layer per call (array-layer multiview is not enabled), preserves the runtime-declared `ColorAttachmentOptimal` color layout, revalidates the exact acquisition lease immediately before queue submission, submits through the host-provided queue synchronization gate, and waits for a Visualize-owned fence before returning a `VulkanBorrowedRenderCompletion`. Successful return is the completion handoff that permits the host to release that acquired image. The runtime color image is never destroyed or freed by Visualize.
+
+This is the first external-target draw API, not an end-to-end OpenXR projection path. It has not been proven against a live OpenXR runtime or Quest hardware. Renderer-to-Visualize workload integration, MyVR invocation for both eyes, projection-view construction/submission, Android packaging with the adapter, and physical headset pixel confirmation remain separate gates. The host must keep the lease live through successful return and retire generation resources only after GPU completion.
 
 ## Acceptance gates
 
@@ -98,7 +104,7 @@ The descriptor now carries `DeclaredUsage`, a host assertion copied from the act
 
 ## Explicit non-claims
 
-This document does not implement an OpenXR render loop, framebuffer creation, external-target rendering, eye rendering, projection-layer submission, or physical Quest presentation. Existing owned offscreen Vulkan rendering and borrowed-device synchronization remain separate validated paths until the acceptance gates above pass.
+This document does not implement a complete OpenXR host frame loop, two-eye projection-layer submission, or physical Quest presentation. Visualize now exposes a single-layer borrowed-target draw API with a fence-completion result; its integration into MyVR and physical-device validation remain open.
 
 
 ## Development verification checkpoint — 2026-12-24
