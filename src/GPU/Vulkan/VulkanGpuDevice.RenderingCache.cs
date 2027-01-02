@@ -1,4 +1,5 @@
 using Silk.NET.Vulkan;
+using TheSingularityWorkshop.Visualize.GPU;
 
 namespace TheSingularityWorkshop.Visualize.GPU.Vulkan;
 
