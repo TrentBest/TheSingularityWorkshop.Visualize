@@ -113,6 +113,45 @@ public sealed unsafe partial class VulkanGpuDevice
             colorImage.ImageIndex));
     }
 
+    /// <summary>Renders every ordered draw in a packed Visualizer frame into one borrowed OpenXR color image.</summary>
+    /// <remarks>
+    /// The frame workload is resolved and packed by Visualize's existing resource planner and workload
+    /// encoder. Each original Renderer draw remains a distinct indexed draw in command order. The host
+    /// retains the runtime image lease until this method returns after the submission fence signals.
+    /// </remarks>
+    public ValueTask<VulkanBorrowedRenderCompletion> RenderBorrowedFrameAsync(
+        VulkanBorrowedImageView colorImage,
+        VulkanBorrowedDepthAttachment depthAttachment,
+        VisualizerFrameWorkload frameWorkload,
+        ReadOnlyMemory<byte> vertexShaderSpirV,
+        ReadOnlyMemory<byte> fragmentShaderSpirV,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(colorImage);
+        ArgumentNullException.ThrowIfNull(depthAttachment);
+        ArgumentNullException.ThrowIfNull(frameWorkload);
+        colorImage.ValidateForUse();
+        depthAttachment.ValidateFor(colorImage);
+        var renderTarget = VulkanRenderTargetDescription.FromBorrowedColor(colorImage, depthAttachment);
+        if (renderTarget.LayerCount != 1)
+            throw new NotSupportedException(
+                "The current borrowed renderer submits one framebuffer layer per call; array-layer multiview is not enabled.");
+
+        var workload = new VisualizerWorkloadBytes(
+            frameWorkload.Vertices,
+            frameWorkload.Indices,
+            frameWorkload.Instances);
+        RenderIndexedCoreAsync(
+            null, workload, vertexShaderSpirV, fragmentShaderSpirV, null, frameWorkload.Draws,
+            frameWorkload.View, cancellationToken, renderTarget, colorImage, depthAttachment)
+            .GetAwaiter()
+            .GetResult();
+
+        return ValueTask.FromResult(new VulkanBorrowedRenderCompletion(
+            colorImage.SwapchainGeneration,
+            colorImage.ImageIndex));
+    }
+
     private ValueTask<byte[]> RenderIndexedCoreAsync(
         VulkanOffscreenImage? image,
         VisualizerWorkloadBytes workload,
