@@ -13,6 +13,9 @@ namespace TheSingularityWorkshop.Renderer.VisualizeAdapter;
 /// </remarks>
 public sealed class RendererVisualizerSceneCapture
 {
+    /// <summary>Creates a capture pairing one Renderer snapshot with its matching Visualize resources.</summary>
+    /// <param name="snapshot">The immutable Renderer scene snapshot.</param>
+    /// <param name="resources">Resources bound to the same scene revision, or null for Renderer-only sources.</param>
     public RendererVisualizerSceneCapture(
         RenderSceneSnapshot snapshot,
         IVisualizerResourceProvider? resources = null)
