@@ -22,6 +22,8 @@ public sealed unsafe partial class VulkanGpuDevice
 internal readonly record struct VulkanGraphicsPipelineKey(
     Format ColorFormat,
     Format DepthFormat,
+    uint Width,
+    uint Height,
     string VertexShaderHash,
     string FragmentShaderHash);
 
