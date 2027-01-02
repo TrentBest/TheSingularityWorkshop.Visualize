@@ -120,6 +120,21 @@ public sealed class VulkanBorrowedImageViewTests
 
         depth.ValidateFor(view);
 
+        var descriptorType = typeof(VulkanBorrowedImageView).Assembly.GetType(
+            "TheSingularityWorkshop.Visualize.GPU.Vulkan.VulkanRenderTargetDescription");
+        Assert.NotNull(descriptorType);
+        var fromBorrowed = descriptorType!.GetMethod(
+            "FromBorrowedColor",
+            BindingFlags.Static | BindingFlags.Public,
+            binder: null,
+            types: [typeof(VulkanBorrowedImageView), typeof(VulkanBorrowedDepthAttachment)],
+            modifiers: null);
+        Assert.NotNull(fromBorrowed);
+        var renderTarget = fromBorrowed!.Invoke(null, [view, depth]);
+        var requireDepth = descriptorType.GetMethod("RequireDepthAttachment", BindingFlags.Instance | BindingFlags.Public);
+        Assert.NotNull(requireDepth);
+        requireDepth!.Invoke(renderTarget, null);
+
         var otherGeneration = CreateDepth(owner, new object(), 4, new Extent2D(1440, 1600), 2, 31);
         Assert.Throws<ArgumentException>(() => otherGeneration.ValidateFor(view));
 
@@ -128,6 +143,10 @@ public sealed class VulkanBorrowedImageViewTests
 
         var wrongIndex = CreateDepth(owner, generation, 5, new Extent2D(1440, 1600), 2, 51);
         Assert.Throws<ArgumentException>(() => wrongIndex.ValidateFor(view));
+
+        var wrongLayers = CreateDepth(owner, generation, 4, new Extent2D(1440, 1600), 1, 61);
+        Assert.Throws<ArgumentException>(() => wrongLayers.ValidateFor(view));
+
     }
 
     private static VulkanBorrowedDepthAttachment CreateDepth(
