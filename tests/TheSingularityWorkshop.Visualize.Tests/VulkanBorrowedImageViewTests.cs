@@ -88,6 +88,30 @@ public sealed class VulkanBorrowedImageViewTests
     }
 
     [Fact]
+    public void BorrowedFrameRenderer_AcceptsPackedOrderedVisualizerFrameWorkload()
+    {
+        var method = typeof(VulkanGpuDevice).GetMethod(
+            "RenderBorrowedFrameAsync",
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types:
+            [
+                typeof(VulkanBorrowedImageView),
+                typeof(VulkanBorrowedDepthAttachment),
+                typeof(TheSingularityWorkshop.Visualize.GPU.VisualizerFrameWorkload),
+                typeof(ReadOnlyMemory<byte>),
+                typeof(ReadOnlyMemory<byte>),
+                typeof(CancellationToken)
+            ],
+            modifiers: null);
+
+        Assert.NotNull(method);
+        Assert.Equal(
+            typeof(ValueTask<VulkanBorrowedRenderCompletion>),
+            method!.ReturnType);
+    }
+
+    [Fact]
     public void BorrowedDepthAttachment_ValidatesGenerationImageExtentAndLayers()
     {
         var owner = (VulkanGpuDevice)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(VulkanGpuDevice));
