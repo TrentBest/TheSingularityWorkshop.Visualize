@@ -1351,6 +1351,7 @@ public sealed unsafe partial class VulkanGpuDevice : IGpuDevice
             var idleResult = _ownsDevice ? _vk.DeviceWaitIdle(_device) : Result.Success;
             // Graphics pipelines are device-owned and are safe to retire after all frame fences complete.
             DisposeGraphicsPipelineCache();
+            DisposeStaticBufferCache();
             // Generation-scoped depth attachments are Visualize-owned child objects. The host
             // must have completed all GPU use before disposing a borrowed device wrapper.
             DisposeAllBorrowedDepthAttachments();
