@@ -24,6 +24,15 @@ public sealed unsafe partial class VulkanGpuDevice
             if (!_borrowedImageViews.Contains(colorImage))
                 throw new ArgumentException("The color view is not a live borrowed image view owned by this Vulkan device.", nameof(colorImage));
 
+            var existing = _borrowedDepthAttachments.SingleOrDefault(item =>
+                ReferenceEquals(item.SwapchainGeneration, colorImage.SwapchainGeneration) &&
+                item.ImageIndex == colorImage.ImageIndex);
+            if (existing is not null)
+            {
+                existing.ValidateFor(colorImage);
+                return existing;
+            }
+
             var format = SelectOffscreenDepthFormat();
             _vk.GetPhysicalDeviceFormatProperties(_physicalDevice, format, out var formatProperties);
             if ((formatProperties.OptimalTilingFeatures & FormatFeatureFlags.DepthStencilAttachmentBit) == 0)
