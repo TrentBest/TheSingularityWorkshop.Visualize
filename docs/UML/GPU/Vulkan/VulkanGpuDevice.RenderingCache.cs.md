@@ -16,6 +16,7 @@ classDiagram
   class VulkanStaticBufferKey {
     GpuBufferUsage Usage
     int ByteLength
+    string Name
     string ContentHash
   }
   class VulkanGraphicsPipelineKey {
