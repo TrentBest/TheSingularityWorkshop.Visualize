@@ -144,6 +144,10 @@ public sealed class VulkanBorrowedImageViewTests
         var wrongIndex = CreateDepth(owner, generation, 5, new Extent2D(1440, 1600), 2, 51);
         Assert.Throws<ArgumentException>(() => wrongIndex.ValidateFor(view));
 
+        var otherOwner = (VulkanGpuDevice)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(VulkanGpuDevice));
+        var wrongOwner = CreateDepth(otherOwner, generation, 4, new Extent2D(1440, 1600), 2, 71);
+        Assert.Throws<ArgumentException>(() => wrongOwner.ValidateFor(view));
+
         var wrongLayers = CreateDepth(owner, generation, 4, new Extent2D(1440, 1600), 1, 61);
         Assert.Throws<ArgumentException>(() => wrongLayers.ValidateFor(view));
 
