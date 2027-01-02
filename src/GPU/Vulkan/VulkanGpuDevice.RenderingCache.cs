@@ -36,6 +36,7 @@ public sealed unsafe partial class VulkanGpuDevice
         var key = new VulkanStaticBufferKey(
             usage,
             data.Length,
+            name,
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data.Span)));
         if (_staticBufferCache.TryGetValue(key, out var cached) && !cached.IsDisposed)
         {
@@ -88,6 +89,7 @@ public sealed unsafe partial class VulkanGpuDevice
 internal readonly record struct VulkanStaticBufferKey(
     GpuBufferUsage Usage,
     int ByteLength,
+    string Name,
     string ContentHash);
 
 internal readonly record struct VulkanGraphicsPipelineKey(
