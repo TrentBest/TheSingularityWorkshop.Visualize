@@ -36,8 +36,12 @@ function harness() {
   };
   const backendFactory = ({ device, context, format }) => {
     const backend = {
-      device, context, format, rendered: [], disposedCount: 0,
-      async render(frame) { this.rendered.push(frame.source.sourceRevision); return { drawCalls: 1 }; },
+      device, context, format, rendered: [], renderedObservers: [], disposedCount: 0,
+      async render(frame) {
+        this.rendered.push(frame.source.sourceRevision);
+        this.renderedObservers.push(frame.observer?.observerRevision ?? null);
+        return { drawCalls: 1 };
+      },
       dispose() { this.disposedCount += 1; }
     };
     backends.push(backend);
@@ -52,7 +56,9 @@ function harness() {
   const parseSubmission = value => Object.freeze({
     schema: "test",
     source: Object.freeze({ sourceId: "runtime-test", sourceRevision: value.revision }),
-    observer: null
+    observer: value.observerRevision == null
+      ? null
+      : Object.freeze({ observerId: value.observerId, observerRevision: value.observerRevision })
   });
   const runtime = createVisualizerBrowserRuntime({
     canvas, gpu, backendFactory, parseSubmission, resizeObserverFactory,
@@ -87,6 +93,43 @@ test("initializes a host-owned device and submits immutable frames through the o
   assert.equal(h.backends[0].disposedCount, 1);
   assert.equal(h.devices[0].destroyCount, 1);
   assert.equal(h.runtime.state, "disposed");
+});
+
+test("submits successive source revisions with the host observer revision current at each submission", async () => {
+  const h = harness();
+  await h.runtime.initialize();
+  const identity = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+
+  h.runtime.setObserverSample({
+    observerId: "capsule-clinic/front",
+    observerRevision: 11,
+    observerPosition: [0, 0, 5],
+    viewMatrix: [...identity],
+    projectionMatrix: [...identity]
+  });
+  const first = await h.runtime.submit({
+    revision: 42,
+    observerId: "capsule-clinic/front",
+    observerRevision: 11
+  });
+
+  h.runtime.setObserverSample({
+    observerId: "capsule-clinic/front",
+    observerRevision: 12,
+    observerPosition: [0, 0, 4],
+    viewMatrix: [...identity],
+    projectionMatrix: [...identity]
+  });
+  const second = await h.runtime.submit({
+    revision: 43,
+    observerId: "capsule-clinic/front",
+    observerRevision: 12
+  });
+
+  assert.deepEqual([first.sourceRevision, second.sourceRevision], [42, 43]);
+  assert.deepEqual(h.backends[0].rendered, [42, 43]);
+  assert.deepEqual(h.backends[0].renderedObservers, [11, 12]);
+  await h.runtime.dispose();
 });
 
 test("resizes the canvas in device pixels and observes later layout changes", async () => {
