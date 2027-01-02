@@ -34,6 +34,48 @@ public static class RendererFrameSubmissionExporter
         return Export(rendererFrame, resources);
     }
 
+    /// <summary>
+    /// Exports a coherent scene capture and its revision-bound Visualize resources through browser v1.
+    /// </summary>
+    /// <remarks>
+    /// Composite scene sources should use this overload instead of independently passing a snapshot
+    /// and resource provider. The provider must expose the same source identity and revision as the
+    /// captured snapshot; unbound or cross-revision providers are rejected before frame export.
+    /// </remarks>
+    public static string ExportPresentation(
+        RendererVisualizerSceneCapture capture,
+        RenderView view,
+        string observerId,
+        long observerRevision,
+        RendererFrameAdapter? adapter = null)
+    {
+        ArgumentNullException.ThrowIfNull(capture);
+        var resources = capture.Resources
+            ?? throw new InvalidOperationException(
+                "The Renderer scene capture does not include Visualize resources for browser presentation.");
+
+        if (resources is not IRendererVisualizerSceneResourceRevision revision)
+        {
+            throw new InvalidOperationException(
+                "Browser presentation requires a revision-bound Visualize resource provider.");
+        }
+
+        if (!StringComparer.Ordinal.Equals(revision.SourceId, capture.Snapshot.SourceId) ||
+            revision.SourceRevision != capture.Snapshot.SourceRevision)
+        {
+            throw new InvalidOperationException(
+                "The Visualize resource provider does not match the captured Renderer source revision.");
+        }
+
+        return ExportSnapshot(
+            capture.Snapshot,
+            view,
+            observerId,
+            observerRevision,
+            resources,
+            adapter);
+    }
+
     /// <summary>Exports the adapted frame and its exact Renderer source/observer provenance.</summary>
     public static string Export(
         RendererVisualizerFrame rendererFrame,
