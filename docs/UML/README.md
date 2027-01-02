@@ -60,6 +60,10 @@ This folder records source-backed UML for individual C# files. Pages describe im
 | `src/GPU/Vulkan/IVulkanBorrowedImageLease.cs` | [IVulkanBorrowedImageLease](GPU/Vulkan/IVulkanBorrowedImageLease.cs.md) |
 | `src/GPU/Vulkan/VulkanBorrowedImageTarget.cs` | [VulkanBorrowedImageTarget](GPU/Vulkan/VulkanBorrowedImageTarget.cs.md) |
 | `src/GPU/Vulkan/VulkanBorrowedImageView.cs` | [VulkanBorrowedImageView](GPU/Vulkan/VulkanBorrowedImageView.cs.md) |
+| `src/GPU/Vulkan/VulkanBorrowedDepthAttachment.cs` | [VulkanBorrowedDepthAttachment](GPU/Vulkan/VulkanBorrowedDepthAttachment.cs.md) |
+| `src/GPU/Vulkan/VulkanBorrowedRenderCompletion.cs` | [VulkanBorrowedRenderCompletion](GPU/Vulkan/VulkanBorrowedRenderCompletion.cs.md) |
+| `src/GPU/Vulkan/VulkanGpuDevice.BorrowedDepthAttachments.cs` | [VulkanGpuDevice.BorrowedDepthAttachments](GPU/Vulkan/VulkanGpuDevice.BorrowedDepthAttachments.cs.md) |
+| `src/GPU/Vulkan/VulkanRenderTargetDescription.cs` | [VulkanRenderTargetDescription](GPU/Vulkan/VulkanRenderTargetDescription.cs.md) |
 | `src/GPU/Vulkan/VulkanGpuDevice.BorrowedImages.cs` | [VulkanGpuDevice.BorrowedImages](GPU/Vulkan/VulkanGpuDevice.BorrowedImages.cs.md) |
 | `src/GPU/Vulkan/VulkanAdapterProvider.cs` | [VulkanAdapterProvider](GPU/Vulkan/VulkanAdapterProvider.cs.md) |
 | `src/GPU/Vulkan/VulkanBufferUsageMapper.cs` | [VulkanBufferUsageMapper](GPU/Vulkan/VulkanBufferUsageMapper.cs.md) |
