@@ -42,6 +42,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sith-gate:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Require exactly development and master before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/branches?per_page=100" --jq '.[].name' | LC_ALL=C sort)"
+          expected="$(printf 'development\\nmaster')"
+          if [[ "$actual" != "$expected" ]]; then
+            printf 'Sith deployment gate blocked: expected exactly development and master; found:\\n%s\\n' "$actual"
+            exit 1
+          fi
+          echo "Sith deployment gate passed: exactly development and master."
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -287,7 +306,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true))
-    needs: build
+    needs: [build, sith-gate]
     permissions:
       pages: write
       id-token: write
