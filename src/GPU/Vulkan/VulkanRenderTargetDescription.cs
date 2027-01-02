@@ -56,6 +56,24 @@ internal readonly record struct VulkanRenderTargetDescription(
             image.LayerCount);
     }
 
+    public static VulkanRenderTargetDescription FromBorrowedColor(
+        VulkanBorrowedImageView image,
+        VulkanBorrowedDepthAttachment depth)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(depth);
+        image.ValidateForUse();
+        depth.ValidateFor(image);
+
+        return new VulkanRenderTargetDescription(
+            image.Handle,
+            image.Extent,
+            image.Format,
+            depth.NativeView,
+            depth.Format,
+            image.LayerCount);
+    }
+
     public void RequireDepthAttachment()
     {
         if (DepthView is null || DepthFormat is null || DepthView.Value.Handle == 0 ||
