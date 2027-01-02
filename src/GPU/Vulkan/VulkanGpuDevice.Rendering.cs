@@ -137,6 +137,20 @@ public sealed unsafe partial class VulkanGpuDevice
                 if (image.CurrentLayout != ImageLayout.ColorAttachmentOptimal)
                     throw new InvalidOperationException("The offscreen image must be in ColorAttachmentOptimal before rendering.");
             }
+            if (borrowedColorImage is not null)
+            {
+                if (!ReferenceEquals(borrowedColorImage.Owner, this) ||
+                    !_borrowedImageViews.Contains(borrowedColorImage))
+                    throw new ArgumentException("The borrowed color view is not owned by this Vulkan device.", nameof(borrowedColorImage));
+                if (borrowedDepthAttachment is null ||
+                    !_borrowedDepthAttachments.Contains(borrowedDepthAttachment))
+                    throw new ArgumentException("The borrowed depth attachment is not owned by this Vulkan device.", nameof(borrowedDepthAttachment));
+                borrowedDepthAttachment.ValidateFor(borrowedColorImage);
+            }
+            else if (borrowedDepthAttachment is not null)
+            {
+                throw new ArgumentException("A borrowed depth attachment requires its paired borrowed color view.", nameof(borrowedDepthAttachment));
+            }
             if (computeShaderSpirV.HasValue && !SupportsCompute)
                 throw new InvalidOperationException("Compute-to-render requires a queue family with both graphics and compute capabilities.");
             if (workload.VertexCount < 3 || workload.IndexCount < 3)
