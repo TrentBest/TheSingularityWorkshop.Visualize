@@ -214,6 +214,9 @@ public sealed unsafe partial class VulkanGpuDevice
             var framebufferCreated = false;
             var pipelineCreated = false;
             var pipelineResourcesCached = false;
+            var vertexBufferCached = false;
+            var indexBufferCached = false;
+            var instanceBufferCached = false;
             var commandAllocated = false;
             var submitted = false;
             var completed = false;
@@ -228,37 +231,37 @@ public sealed unsafe partial class VulkanGpuDevice
 
             try
             {
-                vertexBuffer = AllocateBuffer(
-                    new GpuBufferDescriptor(
-                        checked((ulong)workload.Vertices.Length),
-                        GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination,
-                        "Vulkan indexed triangle vertices"),
-                    0,
-                    MemoryPropertyFlags.DeviceLocalBit,
-                    cancellationToken);
-                indexBuffer = AllocateBuffer(
-                    new GpuBufferDescriptor(
-                        checked((ulong)workload.Indices.Length),
-                        GpuBufferUsage.Index | GpuBufferUsage.TransferDestination,
-                        "Vulkan indexed draw indices"),
-                    0,
-                    MemoryPropertyFlags.DeviceLocalBit,
-                    cancellationToken);
-                instanceBuffer = AllocateBuffer(
-                    new GpuBufferDescriptor(
-                        checked((ulong)workload.Instances.Length),
-                        GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination |
-                        (computeShaderSpirV.HasValue
-                            ? GpuBufferUsage.ShaderRead | GpuBufferUsage.ShaderWrite
-                            : GpuBufferUsage.None),
-                        "Vulkan indexed draw instances"),
-                    0,
-                    MemoryPropertyFlags.DeviceLocalBit,
-                    cancellationToken);
+                var vertexUsage = GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination;
+                var indexUsage = GpuBufferUsage.Index | GpuBufferUsage.TransferDestination;
+                vertexBuffer = GetOrCreateStaticBuffer(
+                    workload.Vertices, vertexUsage, "Vulkan indexed triangle vertices", cancellationToken);
+                vertexBufferCached = workload.Vertices.Length <= MaximumStaticBufferCacheEntryBytes;
+                indexBuffer = GetOrCreateStaticBuffer(
+                    workload.Indices, indexUsage, "Vulkan indexed draw indices", cancellationToken);
+                indexBufferCached = workload.Indices.Length <= MaximumStaticBufferCacheEntryBytes;
 
-                UploadAsync(vertexBuffer, workload.Vertices, 0, cancellationToken).GetAwaiter().GetResult();
-                UploadAsync(indexBuffer, workload.Indices, 0, cancellationToken).GetAwaiter().GetResult();
-                UploadAsync(instanceBuffer, workload.Instances, 0, cancellationToken).GetAwaiter().GetResult();
+                var instanceUsage = GpuBufferUsage.Vertex | GpuBufferUsage.TransferDestination |
+                    (computeShaderSpirV.HasValue
+                        ? GpuBufferUsage.ShaderRead | GpuBufferUsage.ShaderWrite
+                        : GpuBufferUsage.None);
+                if (computeShaderSpirV.HasValue)
+                {
+                    instanceBuffer = AllocateBuffer(
+                        new GpuBufferDescriptor(
+                            checked((ulong)workload.Instances.Length),
+                            instanceUsage,
+                            "Vulkan indexed draw instances"),
+                        0,
+                        MemoryPropertyFlags.DeviceLocalBit,
+                        cancellationToken);
+                    UploadAsync(instanceBuffer, workload.Instances, 0, cancellationToken).GetAwaiter().GetResult();
+                }
+                else
+                {
+                    instanceBuffer = GetOrCreateStaticBuffer(
+                        workload.Instances, instanceUsage, "Vulkan indexed draw instances", cancellationToken);
+                    instanceBufferCached = workload.Instances.Length <= MaximumStaticBufferCacheEntryBytes;
+                }
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (!pipelineResourcesCached)
@@ -833,11 +836,11 @@ public sealed unsafe partial class VulkanGpuDevice
                     _vk.DestroyShaderModule(_device, fragmentModule, null);
                 if (vertexModuleCreated)
                     _vk.DestroyShaderModule(_device, vertexModule, null);
-                if (instanceBuffer is not null)
+                if (instanceBuffer is not null && !instanceBufferCached)
                     ReleaseBuffer(instanceBuffer);
-                if (indexBuffer is not null)
+                if (indexBuffer is not null && !indexBufferCached)
                     ReleaseBuffer(indexBuffer);
-                if (vertexBuffer is not null)
+                if (vertexBuffer is not null && !vertexBufferCached)
                     ReleaseBuffer(vertexBuffer);
             }
         }
